@@ -3,10 +3,15 @@
 import { h } from './dom.js';
 import { tableLayout, FAMILIES, isFBlockRow, groupLabel } from '../core/elements.js';
 
+const STATE_CLASSES = ['state-correct', 'state-wrong', 'state-answer', 'state-found', 'is-revealed'];
 const STATE_ICONS = { correct: '✓', answer: '✓', wrong: '✗' };
 
-export function createTableView({ elements, i18n, onPick }) {
-  const buttons = new Map();
+/**
+ * @param {Set<number>} [found] elements answered correctly this round; they stay visible (SPEC §2.2).
+ *   Pass the same Set to keep them across table instances (main round → makeover).
+ */
+export function createTableView({ elements, i18n, onPick, found = new Set() }) {
+  const cells = new Map(); // number → { button, el, sym, num, mark }
   let enabled = false;
 
   const grid = h('div', { class: 'ptable', role: 'group', 'aria-label': i18n.t('table.label') });
@@ -26,15 +31,18 @@ export function createTableView({ elements, i18n, onPick }) {
       const label = isFBlockRow(el)
         ? i18n.t('table.cellF', { family: i18n.t(`family.${el.family}`), col: el.fCol })
         : i18n.t('table.cell', { groupLabel: groupLabel(el.group), period: el.period });
+      const num = h('span', { class: 'num' });
+      const sym = h('span', { class: 'sym' });
+      const mark = h('span', { class: 'mark', 'aria-hidden': 'true' });
       const button = h('button', {
         class: `cell fam-${el.family}`,
         style: pos,
         type: 'button',
         'aria-label': label,
         onclick: () => enabled && onPick(el.number),
-      }, h('span', { class: 'sym' }), h('span', { class: 'mark', 'aria-hidden': 'true' }));
+      }, num, sym, mark);
       button.dataset.number = el.number;
-      buttons.set(el.number, { button, el });
+      cells.set(el.number, { button, el, sym, num, mark });
       grid.append(button);
     }
   }
@@ -43,6 +51,18 @@ export function createTableView({ elements, i18n, onPick }) {
     FAMILIES.map((f) => h('li', {}, h('span', { class: `swatch fam-${f}` }), i18n.t(`family.${f}`))));
 
   const root = h('div', { class: 'table-wrap' }, h('div', { class: 'table-scroll' }, grid), legend);
+
+  function show(entry) {
+    entry.sym.textContent = entry.el.symbol;
+    entry.num.textContent = entry.el.number;
+  }
+
+  function hide(entry) {
+    entry.sym.textContent = '';
+    entry.num.textContent = '';
+    entry.mark.textContent = '';
+    entry.button.classList.remove(...STATE_CLASSES);
+  }
 
   return {
     root,
@@ -54,18 +74,38 @@ export function createTableView({ elements, i18n, onPick }) {
 
     /** state: 'correct' | 'wrong' | 'answer' (the right cell after a wrong answer) */
     mark(number, state) {
-      const entry = buttons.get(number);
+      const entry = cells.get(number);
       if (!entry) return;
       entry.button.classList.add(`state-${state}`);
-      entry.button.querySelector('.sym').textContent = entry.el.symbol;
-      entry.button.querySelector('.mark').textContent = STATE_ICONS[state];
+      entry.mark.textContent = STATE_ICONS[state];
+      show(entry);
     },
 
+    /** Shows every symbol, e.g. after an answer, so the player can study the whole table. */
+    revealAll() {
+      for (const entry of cells.values()) {
+        entry.button.classList.add('is-revealed');
+        show(entry);
+      }
+    },
+
+    /** Keeps this element visible until resetFound(). */
+    addFound(number) {
+      found.add(number);
+    },
+
+    resetFound() {
+      found.clear();
+    },
+
+    /** Back to a blank table, except elements already found this round. */
     clear() {
-      for (const { button } of buttons.values()) {
-        button.classList.remove('state-correct', 'state-wrong', 'state-answer');
-        button.querySelector('.sym').textContent = '';
-        button.querySelector('.mark').textContent = '';
+      for (const [number, entry] of cells) {
+        hide(entry);
+        if (found.has(number)) {
+          entry.button.classList.add('state-found');
+          show(entry);
+        }
       }
     },
   };

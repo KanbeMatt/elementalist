@@ -94,10 +94,12 @@ test('progress: best score, missed items and language are saved', () => {
   assert.equal(progress.weightOf('locate:1'), 1);
   assert.equal(progress.missedCount('locate'), 2);
   progress.language = 'en';
+  progress.settings = { ...settings, options: { locate: { byNumber: true } } };
 
   const reloaded = createProgress(storage, { missedWeight: 3 });
   assert.deepEqual(reloaded.getBest(settings), { score: 8, total: 10 });
   assert.equal(reloaded.language, 'en');
+  assert.deepEqual(reloaded.settings.options, { locate: { byNumber: true } });
 
   // A later round that gets 9 right clears it from the missed list; a lower score is not a new best.
   const r2 = new Round({ mode: locateMode, questions: questions(10) });

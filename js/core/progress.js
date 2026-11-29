@@ -3,7 +3,7 @@
 
 const STORAGE_KEY = 'elementalist.progress.v1';
 
-const empty = () => ({ best: {}, missed: {}, language: null });
+const empty = () => ({ best: {}, missed: {}, language: null, settings: null });
 
 export function bestKey({ mode, difficulty, length }) {
   return `${mode}:${difficulty}:${length}`;
@@ -61,6 +61,16 @@ export function createProgress(storage, { missedWeight = 3 } = {}) {
 
     set language(lang) {
       data.language = lang;
+      save();
+    },
+
+    /** Last used setup (mode, difficulty, length, question-type options). */
+    get settings() {
+      return data.settings;
+    },
+
+    set settings(value) {
+      data.settings = value;
       save();
     },
   };

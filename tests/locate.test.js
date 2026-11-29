@@ -9,11 +9,13 @@ import { config } from '../js/config.js';
 
 const i18n = createI18n(en);
 const mix = config.LOCATE_VARIANT_MIX;
-const many = (difficulty, rounds = 40) => {
+const ALL_ON = { byMass: true, byNumber: true };
+const many = (difficulty, rounds = 40, options = ALL_ON) => {
   const rng = createRng(42);
   return Array.from({ length: rounds }, () =>
-    locateMode.generateRound({ elements, difficulty, length: 'all', variantMix: mix, rng })).flat();
+    locateMode.generateRound({ elements, difficulty, length: 'all', variantMix: mix, options, rng })).flat();
 };
+const variantsOf = (qs) => [...new Set(qs.map((q) => q.variant))].sort();
 
 test('prompts', () => {
   const ne = bySymbol('Ne');
@@ -57,9 +59,14 @@ test('a round of 20 in Easy has 20 different elements, all from the pool', () =>
   assert.equal(new Set(qs.map((q) => q.id)).size, 20);
 });
 
-test('all variants appear', () => {
-  const variants = new Set(many('medium').map((q) => q.variant));
-  assert.deepEqual([...variants].sort(), ['byMass', 'byName', 'byNumber']);
+test('question types follow the setup toggles (§2.1)', () => {
+  // Default: name + mass, atomic number off.
+  assert.deepEqual(variantsOf(many('medium', 20, {})), ['byMass', 'byName']);
+  assert.deepEqual(variantsOf(many('medium', 20, ALL_ON)), ['byMass', 'byName', 'byNumber']);
+  assert.deepEqual(variantsOf(many('medium', 20, { byMass: false })), ['byName']);
+  assert.deepEqual(variantsOf(many('medium', 20, { byMass: false, byNumber: true })), ['byName', 'byNumber']);
+  // "By name" can't be switched off.
+  assert.ok(variantsOf(many('easy', 5, { byName: false })).includes('byName'));
 });
 
 test('missed items are picked more often', () => {

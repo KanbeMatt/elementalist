@@ -15,21 +15,22 @@ the player answers questions by **clicking on a blank periodic table**.
 ## 2. Locate mode
 
 ### 2.1 Questions
-Prompt variants (picked at random within a round):
-| Variant | Example prompt | Answer |
-|---|---|---|
-| By name | "Where is **Neon**?" | Ne |
-| By atomic number | "Where is the element with **atomic number 8**?" | O |
-| By atomic mass | "Where is the element with **atomic mass ≈ 16**?" | O |
+Prompt variants (question types), switched on/off in setup:
+| Variant | Example prompt | Answer | Setup |
+|---|---|---|---|
+| By name | "Where is **Neon**?" | Ne | always on |
+| By atomic mass | "Where is the element with **atomic mass ≈ 16**?" | O | on by default |
+| By atomic number | "Where is the element with **atomic number 8**?" | O | **off** by default |
 
-Default mix: 50% by name, 25% by atomic number, 25% by atomic mass (set in `config.js`). If a mass question isn't allowed for an element (§4.3), another variant is used.
+Within a round, each question picks one of the switched-on variants at random, weighted by `LOCATE_VARIANT_MIX` in `config.js` (by name counts double). If a mass question isn't allowed for an element (§4.3), another switched-on variant is used.
 
 ### 2.2 Answering
 - The table shows **no symbols or names**, only colored empty cells and group/period labels (§3).
 - The player clicks one cell. **One attempt per question.** Any element cell can be clicked, including ones outside the current difficulty's pool.
-- **Correct** → the cell is marked correct (green, ✓) and shows its symbol.
-- **Wrong** → the clicked cell is marked wrong (red, ✗) **and shows its own symbol**, and the correct cell is marked and shows its symbol.
-- Revealed symbols are cleared when the player moves on, so they can't be used as hints for later questions.
+- After every answer (or timeout), **the whole board is revealed**: every cell shows its symbol and atomic number, so the player can study it.
+- **Correct** → the cell is marked correct (green, ✓).
+- **Wrong** → the clicked cell is marked wrong (red, ✗) and the correct cell is highlighted (dashed green, ✓).
+- When the player moves on, the board goes blank again, **except elements answered correctly earlier in the round**: they stay visible (symbol and a green edge) until the round ends, including through the makeover round.
 
 ### 2.3 Timer
 - Each question has **20 seconds** (`QUESTION_TIME_SECONDS` in `config.js`, easy to change).
@@ -45,8 +46,10 @@ Default mix: 50% by name, 25% by atomic number, 25% by atomic mass (set in `conf
 
 ### 2.5 Round setup
 - Mode: **Locate** (the only mode in v1; the menu is built so new modes appear automatically, §11).
+- Question types: by name (always), atomic mass, atomic number (§2.1).
 - Difficulty: **Easy / Medium / Hard / Impossible** (§4.2).
 - Round length: 10, 20, or "all" (every element in the difficulty's pool).
+- The last-used setup is remembered.
 
 ## 3. Periodic table layout
 
@@ -125,7 +128,7 @@ The player moves on with a **Next** button or the Enter key.
 - The current streak is shown during the round; the best streak is shown at the end.
 - The results screen shows the main score, accuracy %, the makeover result (§2.4), and the list of questions still wrong.
 - **Missed-item weighting:** items still wrong after the makeover are 3× more likely to appear in the player's next rounds. An item stops being "missed" once it is answered correctly.
-- Progress (best score per mode + difficulty + length, missed items, chosen language) is saved in `localStorage`. No accounts.
+- Progress (best score per mode + difficulty + length, missed items, chosen language, last setup) is saved in `localStorage`. No accounts.
 
 ## 7. Acceptance examples (v1)
 
@@ -202,7 +205,7 @@ These become automated tests.
 
 ## 11. Room for expansion
 
-- **Question types are plug-ins.** Each type (`js/core/modes/locate.js` today) exports the same shape: `id`, `generateRound(options)`, `check(question, response)`, and `itemKey(question)`. The setup menu, round engine, makeover round, scoring and progress work with any type registered in `js/core/modes/index.js`.
+- **Question types are plug-ins.** Each type (`js/core/modes/locate.js` today) exports the same shape: `id`, `options` (setup switches), `generateRound(options)`, `check(question, response)`, and `itemKey(question)`. The setup menu, round engine, makeover round, scoring and progress work with any type registered in `js/core/modes/index.js`.
 - **The round engine** (`js/core/round.js`) only knows about questions and results, not about chemistry, so typed-answer modes reuse it unchanged.
 - **The table view** (`js/ui/tableView.js`) is reusable for modes that highlight a cell (Identify).
 

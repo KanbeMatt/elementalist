@@ -14,13 +14,25 @@ const app = {
   i18n: null,
   fallbackLocale: null,
   progress: null,
-  settings: { mode: config.DEFAULT_MODE, difficulty: config.DEFAULT_DIFFICULTY, length: config.DEFAULT_ROUND_LENGTH },
+  settings: {
+    mode: config.DEFAULT_MODE,
+    difficulty: config.DEFAULT_DIFFICULTY,
+    length: config.DEFAULT_ROUND_LENGTH,
+    options: {}, // per mode: { locate: { byMass: true, byNumber: false } }
+  },
   round: null,
+  found: new Set(), // elements answered correctly this round (stay visible)
   play: null, // per-screen handles while playing
 };
 
 const main = () => document.getElementById('app');
 const t = (key, params) => app.i18n.t(key, params);
+
+/** The question-type switches for a mode: its defaults overridden by what the player chose. */
+function modeOptions(mode) {
+  const defaults = Object.fromEntries((mode.options ?? []).map((o) => [o.id, o.default]));
+  return { ...defaults, ...app.settings.options[mode.id] };
+}
 
 async function loadJson(url) {
   const res = await fetch(url);
@@ -76,7 +88,13 @@ function renderSetup() {
   const mode = getMode(s.mode);
   const poolSize = mode.maxQuestions({ elements: app.elements, difficulty: s.difficulty });
   if (s.length !== 'all' && s.length >= poolSize) s.length = 'all';
-  const update = (patch) => { Object.assign(app.settings, patch); renderSetup(); };
+  const update = (patch) => {
+    Object.assign(app.settings, patch);
+    app.progress.settings = app.settings;
+    renderSetup();
+  };
+  const opts = modeOptions(mode);
+  const toggleOption = (id, on) => update({ options: { ...s.options, [mode.id]: { ...opts, [id]: on } } });
 
   const best = app.progress.getBest(s);
   const missed = app.progress.missedCount(s.mode);
@@ -84,6 +102,18 @@ function renderSetup() {
   clear(main()).append(h('section', { class: 'card setup' },
     h('h2', {}, t('setup.title')),
     optionGroup(t('setup.mode'), MODES.map((m) => ({ value: m.id, title: t(`mode.${m.id}.name`), desc: t(`mode.${m.id}.desc`) })), s.mode, (mode) => update({ mode })),
+    mode.options?.length && h('fieldset', { class: 'options' },
+      h('legend', {}, t('setup.questionTypes')),
+      h('div', { class: 'toggle-row' },
+        mode.options.map((o) => h('label', { class: 'toggle' },
+          h('input', {
+            type: 'checkbox',
+            checked: Boolean(o.locked || opts[o.id]),
+            disabled: Boolean(o.locked),
+            onchange: (e) => toggleOption(o.id, e.target.checked),
+          }),
+          h('span', {}, h('span', { class: 'option-title' }, t(`mode.${mode.id}.option.${o.id}`)),
+            h('span', { class: 'option-desc' }, t(`mode.${mode.id}.option.${o.id}.desc`))))))),
     optionGroup(t('setup.difficulty'), DIFFICULTIES.map((d) => ({ value: d, title: t(`difficulty.${d}`), desc: t(`difficulty.${d}.desc`) })), s.difficulty, (difficulty) => update({ difficulty })),
     optionGroup(t('setup.length'), config.ROUND_LENGTHS
       .filter((l) => l === 'all' || l < poolSize)
@@ -103,9 +133,11 @@ function startRound() {
     difficulty: app.settings.difficulty,
     length: app.settings.length,
     variantMix: config.LOCATE_VARIANT_MIX,
+    options: modeOptions(mode),
     weightOf: (key) => app.progress.weightOf(key),
   });
   app.round = new Round({ mode, questions });
+  app.found = new Set();
   renderPlay();
 }
 
@@ -118,7 +150,7 @@ function renderPlay() {
   const timerText = h('span', { class: 'timer-text' });
   const timerBox = h('div', { class: 'timer' }, h('div', { class: 'timer-track' }, timerFill), timerText);
   const feedback = h('div', { class: 'feedback', hidden: true });
-  const table = createTableView({ elements: app.elements, i18n: app.i18n, onPick: (n) => answer({ clicked: n }) });
+  const table = createTableView({ elements: app.elements, i18n: app.i18n, found: app.found, onPick: (n) => answer({ clicked: n }) });
   const timer = createTimer({
     seconds: config.QUESTION_TIME_SECONDS,
     onTick: (ms, fraction) => {
@@ -171,7 +203,10 @@ function answer(response) {
   const question = round.current();
   const result = round.submit(response);
 
+  // Show the whole board so the player can study it, then highlight this answer (SPEC §2.2).
+  play.table.revealAll();
   if (result.correct) {
+    app.found.add(question.answer);
     play.table.mark(question.answer, 'correct');
   } else {
     play.table.mark(question.answer, 'answer');
@@ -273,6 +308,10 @@ async function init() {
     app.elements = elements;
     app.fallbackLocale = en;
     app.progress = createProgress(window.localStorage, { missedWeight: config.MISSED_ITEM_WEIGHT });
+    const savedSettings = app.progress.settings;
+    if (savedSettings && MODES.some((m) => m.id === savedSettings.mode) && DIFFICULTIES.includes(savedSettings.difficulty)) {
+      Object.assign(app.settings, savedSettings, { options: savedSettings.options ?? {} });
+    }
     const saved = app.progress.language;
     await setLanguage(config.LANGUAGES.includes(saved) ? saved : config.DEFAULT_LANGUAGE);
     renderSetup();

@@ -28,6 +28,13 @@ function makeQuestion(el, variant, index) {
 export const locateMode = {
   id: 'locate',
 
+  /** Prompt variants the player can switch on/off in setup. Locked ones are always on. */
+  options: [
+    { id: 'byName', default: true, locked: true },
+    { id: 'byMass', default: true },
+    { id: 'byNumber', default: false },
+  ],
+
   /** How many distinct questions a round can have at this difficulty. */
   maxQuestions({ elements, difficulty }) {
     return elementPool(difficulty, elements).length;
@@ -38,17 +45,22 @@ export const locateMode = {
    * @param {Array}  o.elements      all 118 elements
    * @param {string} o.difficulty
    * @param {number|'all'} o.length
-   * @param {object} o.variantMix    e.g. { byName: 2, byNumber: 1, byMass: 1 }
+   * @param {object} o.variantMix    relative weights, e.g. { byName: 2, byNumber: 1, byMass: 1 }
+   * @param {object} [o.options]     which optional variants are on, e.g. { byMass: true, byNumber: false }
    * @param {(itemKey: string) => number} [o.weightOf]  weighting for missed items
    * @param {() => number} [o.rng]
    */
-  generateRound({ elements, difficulty, length, variantMix, weightOf = () => 1, rng = Math.random }) {
+  generateRound({ elements, difficulty, length, variantMix, options = {}, weightOf = () => 1, rng = Math.random }) {
+    const enabledMix = {};
+    for (const opt of this.options) {
+      if (opt.locked || (options[opt.id] ?? opt.default)) enabledMix[opt.id] = variantMix[opt.id] ?? 1;
+    }
     const pool = elementPool(difficulty, elements);
     const count = length === 'all' ? pool.length : Math.min(length, pool.length);
     const chosen = weightedSample(pool, count, (el) => weightOf(`locate:${el.number}`), rng);
     const massOk = massAskable(pool);
     return shuffle(chosen, rng).map((el, i) => {
-      const mix = { ...variantMix };
+      const mix = { ...enabledMix };
       if (!massOk.has(el.number)) delete mix.byMass;
       return makeQuestion(el, pickWeighted(mix, rng), i);
     });

@@ -92,6 +92,12 @@ button.link { border: none; background: none; color: var(--muted); text-decorati
 .option { display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 120px; }
 .option[aria-pressed="true"] { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .option-title { font-weight: 600; }
+.toggle-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.toggle { display: flex; align-items: flex-start; gap: .5rem; border: 1px solid var(--border); border-radius: 8px; padding: .55rem .8rem; cursor: pointer; min-width: 170px; }
+.toggle > span { display: flex; flex-direction: column; }
+.toggle input { margin-top: .25rem; accent-color: var(--accent); }
+.toggle:has(input:checked) { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.toggle:has(input:disabled) { cursor: default; opacity: .85; }
 .option-desc { font-size: .82rem; color: var(--muted); }
 
 /* ---------- Play ---------- */
@@ -146,6 +152,13 @@ button.cell:hover { outline: 2px solid var(--text); outline-offset: -2px; z-inde
 .cell.placeholder { font-size: .62rem; color: var(--muted); opacity: .8; }
 .cell .sym { font-weight: 700; font-size: calc(var(--cell) * .32); }
 .cell .mark { position: absolute; top: 1px; right: 3px; font-size: .7rem; font-weight: 700; }
+.cell .num { position: absolute; top: 1px; left: 3px; font-size: .58rem; color: var(--muted); }
+
+/* After an answer the whole board is shown (SPEC §2.2); other cells are quieter than the answer. */
+.cell.is-revealed .sym { font-weight: 600; opacity: .75; }
+.cell.state-correct .sym, .cell.state-answer .sym, .cell.state-wrong .sym, .cell.state-found .sym { opacity: 1; font-weight: 700; }
+/* Found earlier in this round: stays visible, with a green edge. */
+.cell.state-found { box-shadow: inset 0 0 0 2px var(--good); }
 
 .cell.state-correct { background: var(--good-bg); border: 2px solid var(--good); }
 .cell.state-answer  { background: var(--good-bg); border: 3px dashed var(--good); animation: pulse 1s ease-in-out 2; }

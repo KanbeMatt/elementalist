@@ -43,6 +43,7 @@ test('dynamic keys exist (families, difficulties, modes, languages)', () => {
     ...FAMILIES.map((f) => `family.${f}`),
     ...DIFFICULTIES.flatMap((d) => [`difficulty.${d}`, `difficulty.${d}.desc`]),
     ...MODES.flatMap((m) => [`mode.${m.id}.name`, `mode.${m.id}.desc`]),
+    ...MODES.flatMap((m) => (m.options ?? []).flatMap((o) => [`mode.${m.id}.option.${o.id}`, `mode.${m.id}.option.${o.id}.desc`])),
     ...config.LANGUAGES.map((l) => `lang.${l}`),
   ];
   assert.deepEqual(keys.filter((k) => !(k in en.messages)), []);
