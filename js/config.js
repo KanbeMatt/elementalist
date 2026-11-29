@@ -1,6 +1,7 @@
 // Values meant to be tuned without touching game logic (SPEC §9).
 export const config = {
-  QUESTION_TIME_SECONDS: 20,
+  QUESTION_TIME_SECONDS: 20, // Locate
+  COMPOUND_TIME_SECONDS: 30, // Compounds (SPEC §B2)
 
   // Round length choices. 'all' = every element in the difficulty's pool.
   ROUND_LENGTHS: [10, 20, 'all'],

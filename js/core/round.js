@@ -10,9 +10,11 @@ export const PHASES = Object.freeze({
 });
 
 export class Round {
-  constructor({ mode, questions, rng = Math.random }) {
+  /** ctx is passed to mode.check (e.g. compound data and translations). */
+  constructor({ mode, questions, rng = Math.random, ctx = {} }) {
     if (!questions.length) throw new Error('A round needs at least one question');
     this.mode = mode;
+    this.ctx = ctx;
     this.rng = rng;
     this.phase = PHASES.MAIN;
     this.mainQuestions = questions;
@@ -56,7 +58,7 @@ export class Round {
     if (!this.inProgress) throw new Error(`Cannot answer in phase ${this.phase}`);
     if (this.answered) throw new Error('Question already answered');
     const question = this.current();
-    const result = this.mode.check(question, response);
+    const result = this.mode.check(question, response, this.ctx);
     this.currentResults.push({ question, result });
     if (this.phase === PHASES.MAIN) {
       this.streak = result.correct ? this.streak + 1 : 0;

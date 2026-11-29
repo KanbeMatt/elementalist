@@ -17,12 +17,17 @@ npm test      # game-logic tests
 ```
 index.html, css/style.css
 data/elements.json        118 elements: position, family, masses (no names)
-locales/en.json           all UI text + element names (add vi.json for Vietnamese)
+data/ions.json            cations/anions with charges and difficulty levels
+data/compounds.json       nonmetal oxides, acids, exclusion rules
+data/reactions.json       curated acid + salt reactions
+locales/en.json           all UI text, element names, ion/compound names
 js/config.js              timer length, round lengths, variant mix, languages
 js/core/                  pure game logic, tested in Node
   elements.js             group labels, families, grid layout
   pools.js                difficulty → element pool
   modes/locate.js         Locate questions, checking, feedback
+  modes/compounds.js      Compounds: names & formulas, reaction products
+  chem/                   formulas, name checker, reactions, solubility, explanations
   modes/index.js          mode registry — add new question types here
   round.js                main round → makeover → done
   progress.js             best scores, missed items, language (localStorage)

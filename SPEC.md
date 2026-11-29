@@ -215,43 +215,252 @@ Everything in Part B, Mixed mode, accounts, online leaderboards, speed bonuses, 
 
 ---
 
-# Part B — Planned for later versions
+# Part B — v2: Compounds mode (draft 2)
 
-Kept here so v1 is built with these in mind. Details will be confirmed before each version.
+> Status: **Approved.** Built in two steps: **v2.0** = Names & formulas + Reactions (being built), **v2.1** = Classification + Balancing.
 
-## B1. Identify mode — "What is this element?"
-- One cell is highlighted on the blank table; the player types the **symbol or the name**.
-- **Symbol:** a case-only difference (`NE` for Ne) is correct with a gentle warning that capital letters matter.
-- **Name:** case-insensitive. British and American / IUPAC spellings are accepted: `aluminium`/`aluminum`, `sulphur`/`sulfur`, `caesium`/`cesium`.
-- Vietnamese: both IUPAC names and traditional names are accepted (Natri/Sodium, Kali/Potassium, Sắt/Iron); typing without diacritics (`sat`) is accepted with a gentle warning.
+## B1. Overview
 
-## B2. Formulas mode — "Potassium + chlorine → ?"
-| Template | Example prompt | Answer |
+A second mode, **Compounds**, plugs into the same setup → round → makeover → results flow as Locate (§11).
+The player builds a round by ticking **categories**, grouped like this:
+
+| Group | Categories | The player… |
 |---|---|---|
-| Ionic compound from two ions | "Write the formula of the compound formed by potassium and chlorine." | `KCl` |
-| Oxide of an element | "What is the formula of sodium oxide?" | `Na2O` |
-| Named compound → formula | "Write the formula of calcium hydroxide." | `Ca(OH)2` |
+| **Names & formulas** | Oxides · Acids · Bases · Salts | types a formula from a name, or a name from a formula |
+| **Classification** | Compound type · Oxide type · Solubility · Will it react? | picks one of a few labelled buttons |
+| **Reactions** | Oxide + water · Metal + nonmetal · Acid + base · Acid + salt · Base + salt · Metal + water | types the products |
+| **Balancing** | Balance an equation (reactions from any reaction category) | fills in the coefficients |
 
-**Ion pools:**
+## B2. Setup
+
+- **Categories:** each group is a box of checkboxes with a **"select all"** box for the group. Any combination can be ticked; at least one category must be on. A round mixes questions from every ticked category. The last selection is remembered.
+- **Directions** (only shown when a Names & formulas category is ticked):
+  - **Name → formula:** on by default.
+  - **Formula → name:** on by default.
+- **Difficulty:** Easy / Medium / Hard (§B5).
+- **Round length:** 10 or 20.
+- **Timer:** **30 s per question** for every category (`COMPOUND_TIME_SECONDS` in `config.js`, can be set per category later).
+
+## B3. Answer types
+
+### B3.1 Typing a formula (Name → formula)
+- A text box with a **live preview** that shows subscripts as you type: `Al2(SO4)3` shows Al₂(SO₄)₃.
+- Checking compares a parsed structure, not raw text:
+  - Whitespace ignored; Unicode subscripts accepted (`Na₂O`).
+  - **Capitalization:** a case-only difference (`na2o`) is correct with a gentle warning ("Co is cobalt, CO is carbon monoxide").
+  - **Order:** cation first (H first for acids). `ClK` is wrong, hint "write the metal/cation first".
+  - **Brackets:** `CaO2H2` for `Ca(OH)2` is wrong, hint "use brackets around polyatomic ions". Extra brackets around a single ion (`Na(OH)`) are accepted.
+- Submit with Enter or a **Check** button. One attempt, like Locate.
+
+### B3.2 Typing a name (Formula → name) — lenient checker
+Names are typed, not chosen. The checker forgives form but not chemistry:
+
+| Accepted silently | Example |
+|---|---|
+| Upper/lower case, extra spaces, hyphens | `Iron(III)  Oxide` |
+| British / American spellings | sulphate = sulfate, aluminum = aluminium, caesium = cesium |
+| Roman numeral written in other ways | iron(III) = iron (III) = iron III = iron(iii) |
+| Vowel dropping in prefixes | pentoxide = pentaoxide, monoxide = monooxide |
+| Listed alternative names | nitric oxide = nitrogen monoxide, hydrogen sulfide = hydrosulfuric acid |
+
+| Accepted **with a warning** (counts as correct) | Warning |
+|---|---|
+| Small spelling slip: one letter wrong, missing or extra, in a word of 5+ letters (`sulfat`, `chloirde`) | "Check the spelling: **sulfate**" |
+| Arabic number instead of a Roman numeral (`iron(3) oxide`) | "Write charges as Roman numerals: **iron(III)**" |
+| Old names (`ferric oxide`, `cupric sulfate`) | "The modern name is **iron(III) oxide**" |
+| Missing "acid" in an acid name (`sulfuric`) | "Add **acid**: sulfuric acid" |
+| Vietnamese without diacritics (later, §10) | "Check the accents" |
+
+| Always **wrong** | Why |
+|---|---|
+| Wrong ion ending: `sulfite` for sulfate, `nitrite` for nitrate, `chloride` for chlorate | Different compounds. A word that exactly matches another real name is never "corrected" as a typo. |
+| Wrong Roman numeral: `iron(II) oxide` for Fe₂O₃ | Different compound |
+| Missing Roman numeral for a metal with two charges: `iron oxide` | Ambiguous — hint "which charge? iron(II) or iron(III)" |
+| Wrong prefix: `sulfur dioxide` for SO₃ | Different compound |
+
+How the slip rule works: the answer is split into words; a word that is a known chemistry word is kept as typed; an unknown word is corrected only if exactly **one** known word is one edit away. This is what keeps `sulfite` from being "corrected" to `sulfate`.
+
+### B3.3 Classification buttons
+Short questions answered by clicking one labelled button (these are categories, not distractors):
+- **Compound type:** "What kind of compound is Ca(OH)₂?" → Oxide / Acid / Base / Salt.
+- **Oxide type:** "What kind of oxide is SO₂?" → Acidic / Basic / Amphoteric / Neutral.
+- **Solubility:** "Is BaSO₄ soluble in water?" → Soluble / Insoluble. (Salts and bases; slightly soluble counts as insoluble, e.g. Ca(OH)₂ — to confirm, §B10.)
+- **Will it react?** "Does BaCl₂ + Na₂SO₄ react?" → Yes / No. Covers acid + salt and base + salt; the explanation says why ("BaSO₄ is insoluble and precipitates").
+
+### B3.4 Typing reaction products (Reactions)
+- The reactants are shown: "Na₂O + H₂O → ?"
+- The player types the **products only**, separated by `+` or commas, in any order: `NaCl + H2O` = `H2O, NaCl`.
+- Coefficients are **not needed** and are ignored if typed (`2NaOH` = `NaOH`). ↑ and ↓ are ignored.
+- Each product is checked with the formula rules in §B3.1 (same capitalization warning, order and bracket hints).
+- Unstable acids: writing `H2CO3` instead of `H2O + CO2` (or `H2SO3` instead of `H2O + SO2`) is correct with the warning "H₂CO₃ breaks down into H₂O + CO₂".
+- Missing or extra products are wrong, and the feedback shows which ones.
+
+### B3.5 Filling in coefficients (Balancing)
+- The full equation is shown with an empty box before each formula: `[ ] Al + [ ] O₂ → [ ] Al₂O₃`.
+- The player types a number in each box (empty = 1).
+- Correct if the atoms balance **and** the coefficients are the smallest whole numbers. `8Al + 6O₂ → 4Al₂O₃` balances but isn't lowest: wrong with the hint "divide everything by 2".
+
+## B4. Content data
+
+All compounds and reactions come from data; there are no hand-written questions except the curated lists noted below.
+
+### B4.1 Ions
 | Level | Cations | Anions |
 |---|---|---|
-| Easy | Li⁺, Na⁺, K⁺, Mg²⁺, Ca²⁺, Al³⁺ | F⁻, Cl⁻, O²⁻, S²⁻, N³⁻ |
-| Medium | + Ba²⁺, Ag⁺, Zn²⁺, Cu⁺/Cu²⁺, Fe²⁺/Fe³⁺, Pb²⁺, Sn²⁺/Sn⁴⁺, Mn²⁺, Cr³⁺, Hg²⁺, Ni²⁺, NH₄⁺ | + Br⁻, I⁻, OH⁻, NO₃⁻, SO₄²⁻, CO₃²⁻ |
-| Hard / Impossible | + Ti⁴⁺, Co²⁺, Cr²⁺ | + PO₄³⁻, HCO₃⁻, HSO₄⁻, SO₃²⁻, NO₂⁻, MnO₄⁻, CrO₄²⁻, Cr₂O₇²⁻ |
+| **Easy** | Li⁺, Na⁺, K⁺, Mg²⁺, Ca²⁺, Al³⁺ | Cl⁻, O²⁻, S²⁻, OH⁻, NO₃⁻, SO₄²⁻, CO₃²⁻ |
+| **Medium** | + Ba²⁺, Ag⁺, Zn²⁺, Cu²⁺, Fe²⁺, Fe³⁺, Pb²⁺, NH₄⁺ | + F⁻, Br⁻, I⁻, PO₄³⁻ |
+| **Hard** | + Cu⁺, Sn²⁺, Sn⁴⁺, Mn²⁺, Cr³⁺, Hg²⁺, Ni²⁺ | + SO₃²⁻, NO₂⁻, HCO₃⁻, HSO₄⁻, H₂PO₄⁻, HPO₄²⁻ |
 
-Metals with more than one possible charge are always named with a Roman numeral ("iron(III) oxide").
+Metals with more than one charge are always named with a Roman numeral: iron(II), iron(III), copper(I), copper(II), tin(II), tin(IV).
 
-**Generator:** for cation `+a` and anion `−b`, `L = lcm(a, b)`; counts are `L/a` and `L/b`; cation first; count 1 omitted; polyatomic ions with a count > 1 are bracketed (`Ca(OH)2`, `(NH4)2SO4`), with a count of 1 they are not (`NaOH`).
+### B4.2 Oxides
+- **Metal oxides** (generated): each cation in the pool + O²⁻ → Na₂O, MgO, Al₂O₃, FeO, Fe₂O₃, CuO, Cu₂O… (NH₄⁺ skipped).
+- **Nonmetal oxides** (curated, prefix names):
+  | Level | Oxides |
+  |---|---|
+  | Easy | CO₂ carbon dioxide, SO₂ sulfur dioxide |
+  | Medium | + CO carbon monoxide, SO₃ sulfur trioxide, P₂O₅ diphosphorus pentoxide, NO₂ nitrogen dioxide |
+  | Hard | + NO nitrogen monoxide, N₂O₅ dinitrogen pentoxide, SiO₂ silicon dioxide |
+- **Oxide type** data: basic (most metal oxides), acidic (CO₂, SO₂, SO₃, P₂O₅, N₂O₅, SiO₂, NO₂), amphoteric (Al₂O₃, ZnO, Cr₂O₃, PbO, SnO, SnO₂), neutral (CO, NO).
 
-**Checker:** compares a parsed structure, not strings.
-- Whitespace ignored; Unicode subscripts accepted (`Na₂O`).
-- Case-only difference → correct with warning ("Co is cobalt, CO is carbon monoxide").
-- Reversed order (`ClK`) → wrong, hint "write the cation first".
-- Missing brackets (`CaO2H2`) → wrong, hint "use brackets around polyatomic ions"; extra brackets around a single ion (`Na(OH)`) accepted.
+### B4.3 Acids (curated)
+| Level | Acids |
+|---|---|
+| Easy | HCl hydrochloric, H₂SO₄ sulfuric, HNO₃ nitric |
+| Medium | + H₂CO₃ carbonic, H₃PO₄ phosphoric, H₂S hydrosulfuric, HBr hydrobromic, HF hydrofluoric |
+| Hard | + HI hydroiodic, H₂SO₃ sulfurous, HNO₂ nitrous |
 
-**Explanation:** "**Al₂O₃** — Al is +3, O is −2. LCM is 6 → 2 Al (+6) and 3 O (−6)."
+### B4.4 Bases (generated)
+Each cation in the pool + OH⁻: NaOH, Ca(OH)₂, Al(OH)₃, Fe(OH)₃…
+Skipped (not stable compounds): AgOH, CuOH, Hg(OH)₂, NH₄OH.
 
-**Reference answers (future tests):** KCl, Na2O, MgO, Al2O3, CaCl2, AlCl3, Mg3N2, Li2S, BaF2, Fe2O3, FeCl2, CuO, AgCl, Ca(OH)2, Na2SO4, Al2(SO4)3, NH4Cl, (NH4)2SO4, Mg3(PO4)2, Ca(NO3)2, SnO2, Cr2O3, K2Cr2O7.
+### B4.5 Salts (generated)
+Each cation in the pool + each anion in the pool **except O²⁻ and OH⁻**.
+An exclusion list removes salts that don't exist or aren't taught, e.g. Al₂(CO₃)₃, Fe₂(CO₃)₃, CuCO₃, CuI₂, FeI₃, copper(I) salts other than the halides, and acid salts (HCO₃⁻, HSO₄⁻, H₂PO₄⁻, HPO₄²⁻) of metals other than Li, Na, K, NH₄, Mg, Ca, Ba.
 
-## B3. Other ideas
-Mixed mode, naming compounds from formulas, balancing equations, electron configurations, sound, leaderboards.
+### B4.6 Solubility table
+Standard school solubility table for bases and salts (soluble / insoluble, with "slightly soluble" mapped per §B10). Used by Solubility, Will it react?, and Base + salt.
+
+### B4.7 Formula rule
+For cation `+a` and anion `−b`: `L = lcm(a, b)`; counts are `L/a` and `L/b`; cation first; a count of 1 is omitted; a polyatomic ion with a count > 1 is bracketed (`Ca(OH)2`, `(NH4)2SO4`), with a count of 1 it is not (`NaOH`, `NH4Cl`).
+
+### B4.8 Names
+Names of ions, acids and nonmetal oxides live in the locale files, each with a list of accepted alternatives (first one is shown), like element names. Compound names are built from templates (`{cation} {anion}`, `{metal} hydroxide`, `{metal} oxide`) so Vietnamese only needs translated templates and ion names.
+
+## B5. Difficulty
+
+Difficulty decides **which ions and compounds can appear**, using the pools in §B4. It means the same thing in every category, so mixing categories stays fair.
+
+| Level | What the player meets | Examples |
+|---|---|---|
+| **Easy** | Common ions with one charge, the three main acids, two nonmetal oxides | NaCl, CaCO₃, MgO, H₂SO₄, NaOH + HCl → NaCl + H₂O |
+| **Medium** | Metals with two charges (Roman numerals), more acids, phosphate, ammonium | FeCl₃, Cu(OH)₂, (NH₄)₂SO₄, P₂O₅ + H₂O → H₃PO₄ |
+| **Hard** | Less common metals, -ite ions, acid salts | SnO₂, Cr₂(SO₄)₃, NaHCO₃, KNO₂, Ca(H₂PO₄)₂ |
+
+- Each reaction is only asked if **all** its reactants and products are in the pool (Easy acid + base uses only Easy acids and bases).
+- **Impossible** is hidden for this mode for now. It can later mean "Hard, with no warnings: capitalization and spelling must be exact".
+- If a category has too few questions at a level (e.g. Metal + water on Easy), the round takes more questions from the other ticked categories.
+
+## B6. Reactions
+
+| Category | Rule | Examples | Source |
+|---|---|---|---|
+| **Oxide + water** | basic oxide + H₂O → base; acidic oxide + H₂O → acid | Na₂O + H₂O → NaOH · SO₃ + H₂O → H₂SO₄ · P₂O₅ + H₂O → H₃PO₄ | generated from Li, Na, K, Ca, Ba oxides and CO₂, SO₂, SO₃, P₂O₅, N₂O₅ |
+| **Metal + nonmetal** | metal + O₂ / Cl₂ / S → oxide / chloride / sulfide | Al + O₂ → Al₂O₃ · Fe + Cl₂ → FeCl₃ · Fe + S → FeS | generated; fixed products for metals with two charges (Fe + Cl₂ → Fe(III), Fe + S → Fe(II), Cu → Cu(II)) |
+| **Acid + base** | → salt + water | NaOH + H₂SO₄ → Na₂SO₄ + H₂O | generated from the acid and base pools |
+| **Acid + salt** | → new salt + new acid, only when a gas or precipitate forms | Na₂CO₃ + HCl → NaCl + H₂O + CO₂ · BaCl₂ + H₂SO₄ → BaSO₄ + HCl · AgNO₃ + HCl → AgCl + HNO₃ | **curated list** (~15 reactions) |
+| **Base + salt** | → new base + new salt, only when a precipitate forms | NaOH + CuSO₄ → Cu(OH)₂ + Na₂SO₄ · KOH + FeCl₃ → Fe(OH)₃ + KCl | generated: soluble base (LiOH, NaOH, KOH, Ba(OH)₂) + soluble salt whose metal hydroxide is insoluble (solubility table) |
+| **Metal + water** | alkali / alkaline earth metal + H₂O → hydroxide + H₂ | Na + H₂O → NaOH + H₂ · Ca + H₂O → Ca(OH)₂ + H₂ | generated from Li, Na, K, Ca, Ba |
+
+The **Balancing** category takes its equations from all six reaction types above (whichever are allowed at the chosen difficulty), whether or not those reaction categories are ticked.
+
+**Explanation after answering** names the rule, shows the balanced equation, and breaks down the main product (§B6a): "SO₃ is an acidic oxide. Acidic oxide + water → acid: SO₃ + H₂O → H₂SO₄."
+
+## B6a. Explanations — every answer is explained
+
+After **every** question, right or wrong, the feedback explains the answer. It never just says right/wrong.
+
+**Ion breakdown** (all ionic compounds, acids and bases): the formula is shown with each ion **underlined in its own colour**, with a key underneath and the charge sum:
+
+> <u>Na</u><u>Cl</u> → **Na⁺** = sodium · **Cl⁻** = chloride · (+1) + (−1) = 0
+>
+> <u>Fe₂</u><u>O₃</u> → **Fe³⁺** = iron(III) ×2 · **O²⁻** = oxide ×3 · 2 × (+3) + 3 × (−2) = 0
+> "Iron can be +2 or +3. Here it is +3, so the name is iron(III)."
+>
+> <u>Al₂</u><u>(SO₄)₃</u> → **Al³⁺** = aluminium ×2 · **SO₄²⁻** = sulfate ×3 · 2 × (+3) + 3 × (−2) = 0
+> "Brackets keep the SO₄ group together: (SO₄)₃ means 3 sulfate ions."
+
+**Acids:** the same breakdown with H⁺, plus the naming rule from the anion: -ide → hydro…ic acid (chloride → hydrochloric acid), -ate → -ic acid (sulfate → sulfuric acid), -ite → -ous acid (sulfite → sulfurous acid).
+
+**Nonmetal oxides:** each element with its count and prefix: <u>S</u><u>O₃</u> → **S** ×1 = sulfur · **O** ×3 = trioxide. "Nonmetal oxides count atoms with prefixes: mono 1, di 2, tri 3, tetra 4, penta 5. The first element drops mono."
+
+**Reactions:** the rule (why it happens: gas, precipitate, neutralisation…), the balanced equation, and the ion breakdown of each ionic product.
+
+**Warnings** (capitalization, spelling, old names) and **hints** (order, brackets, which charge, missing products) appear above the explanation.
+
+## B7. Not in v2
+Metal + acid (Zn + HCl), metal + salt displacement (needs the reactivity series), redox and combustion, organic chemistry, ionic equations. Good candidates for v3.
+
+## B8. Data files (planned)
+- `data/ions.json` — cations and anions: formula, charge, polyatomic, level.
+- `data/compounds.json` — nonmetal oxides, acids, oxide types, salt exclusion list, solubility table.
+- `data/reactions.json` — the curated acid + salt list.
+- `locales/en.json` — ion, acid and oxide names with accepted alternatives; name templates; old names for warnings.
+
+## B9. Acceptance examples (planned tests)
+
+**Formulas:** KCl, Na₂O, MgO, Al₂O₃, CaCl₂, AlCl₃, Li₂S, BaF₂, Fe₂O₃, FeCl₂, CuO, AgCl, Ca(OH)₂, Na₂SO₄, Al₂(SO₄)₃, NH₄Cl, (NH₄)₂SO₄, Mg₃(PO₄)₂, Ca(NO₃)₂, SnO₂, Cr₂O₃, NaHCO₃.
+
+**Formula checker:** `Na₂O` correct · `na2o` correct + warning · `ClK` wrong (order hint) · `CaO2H2` wrong (brackets hint) · `Na(OH)` correct.
+
+**Name checker** (answer for → typed → result):
+| Formula | Typed | Result |
+|---|---|---|
+| Fe₂O₃ | `iron (III) oxide` | correct |
+| Fe₂O₃ | `Iron III Oxide` | correct |
+| Fe₂O₃ | `iron(3) oxide` | correct + Roman numeral warning |
+| Fe₂O₃ | `ferric oxide` | correct + modern name warning |
+| Fe₂O₃ | `iron(II) oxide` | wrong |
+| Fe₂O₃ | `iron oxide` | wrong + "which charge?" hint |
+| CuSO₄ | `copper(II) sulphate` | correct |
+| CuSO₄ | `copper(II) sulfat` | correct + spelling warning |
+| CuSO₄ | `copper(II) sulfite` | wrong |
+| KNO₃ | `potassium nitrite` | wrong |
+| SO₃ | `sulfur trioxide` | correct |
+| SO₃ | `sulfur dioxide` | wrong |
+| N₂O₅ | `dinitrogen pentaoxide` | correct |
+| H₂SO₄ | `sulfuric` | correct + "add acid" warning |
+| NO | `nitric oxide` | correct |
+
+**Reaction products:**
+| Reactants | Typed | Result |
+|---|---|---|
+| Na₂O + H₂O | `NaOH` | correct |
+| Na₂O + H₂O | `2NaOH` | correct |
+| NaOH + HCl | `H2O + NaCl` | correct |
+| NaOH + HCl | `NaCl` | wrong — missing H₂O |
+| Na₂CO₃ + HCl | `NaCl, H2O, CO2` | correct |
+| Na₂CO₃ + HCl | `NaCl + H2CO3` | correct + "breaks down" warning |
+| Fe + Cl₂ | `FeCl2` | wrong |
+| NaOH + CuSO₄ | `Cu(OH)2 + Na2SO4` | correct |
+| K + H₂O | `KOH + H2` | correct |
+
+**Balancing:** Al + O₂ → Al₂O₃: `4, 3, 2` correct · `8, 6, 4` wrong (not lowest) · `2, 3, 1` wrong (doesn't balance). P₂O₅ + H₂O → H₃PO₄: `1, 3, 2`. Ca(OH)₂ + H₃PO₄ → Ca₃(PO₄)₂ + H₂O: `3, 2, 1, 6`.
+
+**Classification:** SO₂ → acidic · Al₂O₃ → amphoteric · CO → neutral · Na₂O → basic · BaSO₄ → insoluble · NaNO₃ → soluble · BaCl₂ + Na₂SO₄ → reacts · NaCl + KNO₃ → doesn't react · Ca(OH)₂ → base.
+
+**Never generated:** Al₂(CO₃)₃ · AgOH · NaOH + KCl (no precipitate) · Fe + Cl₂ → FeCl₂.
+
+## B10. Decisions
+
+1. **Difficulty:** Easy / Medium / Hard as in §B5; Impossible hidden for Compounds.
+2. **Ion levels:** as in §B4.1.
+3. **Slightly soluble** compounds (Ca(OH)₂, CaSO₄, Ag₂SO₄, PbCl₂) count as **insoluble**.
+4. **Build order:** **v2.0** Names & formulas + Reactions; **v2.1** Classification + Balancing.
+
+---
+
+# Part C — Later ideas
+
+- **Identify mode:** a cell is highlighted; the player types the symbol or name, with the same lenient name checking as §B3.2.
+- Mixed mode (Locate + Compounds), metal + acid and displacement reactions, ionic equations, electron configurations, sound, leaderboards.

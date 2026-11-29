@@ -15,6 +15,8 @@ export function createI18n(locale, fallback = null) {
   return {
     locale: locale.locale,
     elementNames,
+    /** Compound/ion names for Compounds mode (SPEC §B4.8). */
+    chem: locale.chem ?? fallback?.chem ?? null,
 
     has(key) {
       return lookup(key) !== undefined;

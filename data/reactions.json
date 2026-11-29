@@ -1,0 +1,20 @@
+{
+  "note": "Curated acid + salt reactions (SPEC §B6). Coefficients are computed by the game. 'reason' is the product that makes the reaction happen.",
+  "acidSalt": [
+    { "reactants": ["Na2CO3", "HCl"],    "products": ["NaCl", "H2O", "CO2"],      "reason": { "type": "gas", "species": "CO2" } },
+    { "reactants": ["CaCO3", "HCl"],     "products": ["CaCl2", "H2O", "CO2"],     "reason": { "type": "gas", "species": "CO2" } },
+    { "reactants": ["MgCO3", "HCl"],     "products": ["MgCl2", "H2O", "CO2"],     "reason": { "type": "gas", "species": "CO2" } },
+    { "reactants": ["K2CO3", "H2SO4"],   "products": ["K2SO4", "H2O", "CO2"],     "reason": { "type": "gas", "species": "CO2" } },
+    { "reactants": ["Na2CO3", "H2SO4"],  "products": ["Na2SO4", "H2O", "CO2"],    "reason": { "type": "gas", "species": "CO2" } },
+    { "reactants": ["CaCO3", "HNO3"],    "products": ["Ca(NO3)2", "H2O", "CO2"],  "reason": { "type": "gas", "species": "CO2" } },
+    { "reactants": ["BaCl2", "H2SO4"],   "products": ["BaSO4", "HCl"],            "reason": { "type": "precipitate", "species": "BaSO4" } },
+    { "reactants": ["Ba(NO3)2", "H2SO4"],"products": ["BaSO4", "HNO3"],           "reason": { "type": "precipitate", "species": "BaSO4" } },
+    { "reactants": ["AgNO3", "HCl"],     "products": ["AgCl", "HNO3"],            "reason": { "type": "precipitate", "species": "AgCl" } },
+    { "reactants": ["Pb(NO3)2", "H2SO4"],"products": ["PbSO4", "HNO3"],           "reason": { "type": "precipitate", "species": "PbSO4" } },
+    { "reactants": ["Na2S", "HCl"],      "products": ["NaCl", "H2S"],             "reason": { "type": "gas", "species": "H2S" } },
+    { "reactants": ["FeS", "HCl"],       "products": ["FeCl2", "H2S"],            "reason": { "type": "gas", "species": "H2S" } },
+    { "reactants": ["Na2SO3", "HCl"],    "products": ["NaCl", "H2O", "SO2"],      "reason": { "type": "gas", "species": "SO2" } },
+    { "reactants": ["NaHCO3", "HCl"],    "products": ["NaCl", "H2O", "CO2"],      "reason": { "type": "gas", "species": "CO2" } },
+    { "reactants": ["Na2CO3", "HNO3"],   "products": ["NaNO3", "H2O", "CO2"],     "reason": { "type": "gas", "species": "CO2" } }
+  ]
+}

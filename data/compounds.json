@@ -1,0 +1,47 @@
+{
+  "nonmetalOxides": [
+    { "formula": "CO2",  "atoms": [["C", 1], ["O", 2]], "level": "easy",   "oxideType": "acidic", "acid": "H2CO3" },
+    { "formula": "SO2",  "atoms": [["S", 1], ["O", 2]], "level": "easy",   "oxideType": "acidic", "acid": "H2SO3" },
+    { "formula": "CO",   "atoms": [["C", 1], ["O", 1]], "level": "medium", "oxideType": "neutral" },
+    { "formula": "SO3",  "atoms": [["S", 1], ["O", 3]], "level": "medium", "oxideType": "acidic", "acid": "H2SO4" },
+    { "formula": "P2O5", "atoms": [["P", 2], ["O", 5]], "level": "medium", "oxideType": "acidic", "acid": "H3PO4" },
+    { "formula": "NO2",  "atoms": [["N", 1], ["O", 2]], "level": "medium", "oxideType": "acidic" },
+    { "formula": "NO",   "atoms": [["N", 1], ["O", 1]], "level": "hard",   "oxideType": "neutral" },
+    { "formula": "N2O5", "atoms": [["N", 2], ["O", 5]], "level": "hard",   "oxideType": "acidic", "acid": "HNO3" },
+    { "formula": "SiO2", "atoms": [["Si", 1], ["O", 2]], "level": "hard",  "oxideType": "acidic" }
+  ],
+
+  "acids": [
+    { "formula": "HCl",   "anion": "Cl^-",    "level": "easy",   "strong": true },
+    { "formula": "H2SO4", "anion": "SO4^2-",  "level": "easy",   "strong": true },
+    { "formula": "HNO3",  "anion": "NO3^-",   "level": "easy",   "strong": true },
+    { "formula": "H2CO3", "anion": "CO3^2-",  "level": "medium", "unstable": ["H2O", "CO2"] },
+    { "formula": "H3PO4", "anion": "PO4^3-",  "level": "medium" },
+    { "formula": "H2S",   "anion": "S^2-",    "level": "medium" },
+    { "formula": "HBr",   "anion": "Br^-",    "level": "medium", "strong": true },
+    { "formula": "HF",    "anion": "F^-",     "level": "medium" },
+    { "formula": "HI",    "anion": "I^-",     "level": "hard",   "strong": true },
+    { "formula": "H2SO3", "anion": "SO3^2-",  "level": "hard",   "unstable": ["H2O", "SO2"] },
+    { "formula": "HNO2",  "anion": "NO2^-",   "level": "hard" }
+  ],
+
+  "amphotericOxides": ["Al2O3", "ZnO", "Cr2O3", "PbO", "SnO", "SnO2"],
+
+  "exclude": [
+    { "note": "carbonates/sulfites of +3/+4 metals don't exist", "cations": ["Al^3+", "Fe^3+", "Cr^3+", "Sn^4+"], "anions": ["CO3^2-", "SO3^2-"] },
+    { "note": "CuCO3 is a basic carbonate; Cu2+ oxidises I- to CuI", "cations": ["Cu^2+"], "anions": ["CO3^2-", "I^-"] },
+    { "note": "Fe3+ oxidises I-", "cations": ["Fe^3+"], "anions": ["I^-"] },
+    { "note": "copper(I): only halides, oxide and sulfide", "cations": ["Cu^+"], "anionsExcept": ["Cl^-", "Br^-", "I^-", "O^2-", "S^2-"] },
+    { "note": "acid salts only for these metals", "cationsExcept": ["Li^+", "Na^+", "K^+", "NH4^+", "Mg^2+", "Ca^2+", "Ba^2+"], "anions": ["HCO3^-", "HSO4^-", "H2PO4^-", "HPO4^2-"] },
+    { "note": "no ammonium oxide; NH4OH is ammonia solution", "cations": ["NH4^+"], "anions": ["O^2-", "OH^-"] },
+    { "note": "unstable hydroxides", "cations": ["Ag^+", "Cu^+", "Hg^2+"], "anions": ["OH^-"] }
+  ],
+
+  "simple": [
+    { "formula": "H2O", "atoms": [["H", 2], ["O", 1]] },
+    { "formula": "H2",  "atoms": [["H", 2]] },
+    { "formula": "O2",  "atoms": [["O", 2]] },
+    { "formula": "Cl2", "atoms": [["Cl", 2]] },
+    { "formula": "S",   "atoms": [["S", 1]] }
+  ]
+}

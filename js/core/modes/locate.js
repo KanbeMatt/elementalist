@@ -27,6 +27,8 @@ function makeQuestion(el, variant, index) {
 
 export const locateMode = {
   id: 'locate',
+  ui: 'table',
+  timeSetting: 'QUESTION_TIME_SECONDS',
 
   /** Prompt variants the player can switch on/off in setup. Locked ones are always on. */
   options: [
@@ -74,6 +76,12 @@ export const locateMode = {
 
   itemKey(question) {
     return `locate:${question.answer}`;
+  },
+
+  /** The correct answer as text (results screen). */
+  answerText(question, { i18n, elements }) {
+    const el = elements[question.answer - 1];
+    return `${i18n.elementName(el.number)} (${el.symbol})`;
   },
 
   prompt(question, i18n) {

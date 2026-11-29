@@ -85,7 +85,7 @@ button.link { border: none; background: none; color: var(--muted); text-decorati
 .badge.good { background: var(--good); }
 
 /* ---------- Setup ---------- */
-.setup { max-width: 760px; margin: 24px auto; }
+.setup { max-width: 880px; margin: 24px auto; }
 .options { border: none; padding: 0; margin: 0 0 1.1rem; }
 .options legend { font-weight: 600; margin-bottom: .4rem; }
 .option-row { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -172,6 +172,53 @@ button.cell:hover { outline: 2px solid var(--text); outline-offset: -2px; z-inde
 .legend { list-style: none; margin: 0 auto; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; font-size: .8rem; color: var(--muted); max-width: 1100px; }
 .legend li { display: flex; align-items: center; gap: .35rem; }
 .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
+
+/* ---------- Compounds (typed answers) ---------- */
+.play-text { max-width: 820px; margin: 16px auto 0; }
+.question-card.is-text { height: auto; overflow: visible; padding: 14px 24px 18px; }
+.question-card.is-text .feedback { align-items: flex-end; margin-top: .6rem; }
+.category { display: inline-block; margin: .4rem 0 0; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); }
+.category[hidden] { display: none; }
+.play-text .prompt { font-size: 1.7rem; }
+
+.answer-box { margin-top: .7rem; }
+.answer-box[hidden] { display: none; }
+.answer-row { display: flex; gap: .5rem; }
+.answer-input { flex: 1; font: inherit; font-size: 1.15rem; padding: .55rem .75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.answer-input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.answer-input:disabled { opacity: .7; }
+.preview { margin: .35rem 0 0; font-size: 1.15rem; }
+.preview[hidden] { display: none; }
+.preview-text { font-weight: 600; }
+
+.feedback-lines .fb-answer { font-weight: 600; font-size: 1.05rem; }
+.fb-warning { color: #9a6700; }
+.fb-hint { color: var(--bad); }
+.fb-typed { color: var(--muted); }
+.feedback-lines .fb-equation { font-size: 1.2rem; font-weight: 600; margin: .3rem 0; }
+@media (prefers-color-scheme: dark) { .fb-warning { color: #e3b341; } }
+
+/* Ion breakdown (SPEC §B6a): each ion underlined in its own colour. */
+.breakdown { margin: .5rem 0; padding: .5rem .75rem; border-radius: 8px; background: color-mix(in srgb, var(--text) 4%, var(--surface)); border: 1px solid var(--border); }
+.feedback-lines .bd-formula { font-size: 1.6rem; font-weight: 700; margin: 0 0 .2rem; letter-spacing: .02em; }
+.seg { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; margin-right: 2px; }
+.bd-legend { list-style: none; padding: 0; margin: .2rem 0; display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; }
+.bd-legend li { border-left: 4px solid; padding-left: .4rem; }
+.bd-sum { margin: .2rem 0 0; font-variant-numeric: tabular-nums; color: var(--muted); }
+.bd-note { margin: .2rem 0 0; font-size: .9rem; }
+.tone-1 { --tone: #d9480f; }
+.tone-2 { --tone: #1971c2; }
+.tone-3 { --tone: #2b8a3e; }
+@media (prefers-color-scheme: dark) { .tone-1 { --tone: #ff922b; } .tone-2 { --tone: #4dabf7; } .tone-3 { --tone: #69db7c; } }
+.seg.tone-1, .seg.tone-2, .seg.tone-3 { text-decoration-color: var(--tone); }
+.bd-legend li.tone-1, .bd-legend li.tone-2, .bd-legend li.tone-3 { border-color: var(--tone); }
+.bd-symbol { color: var(--tone); }
+
+/* ---------- Setup extras ---------- */
+.select-all { font-weight: 400; font-size: .85rem; color: var(--muted); margin-left: .8rem; display: inline-flex; align-items: center; gap: .3rem; cursor: pointer; }
+.error { color: var(--bad); font-weight: 600; }
+button:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ---------- Results ---------- */
 .results { max-width: 760px; margin: 24px auto; }

@@ -5,8 +5,8 @@ const STORAGE_KEY = 'elementalist.progress.v1';
 
 const empty = () => ({ best: {}, missed: {}, language: null, settings: null });
 
-export function bestKey({ mode, difficulty, length }) {
-  return `${mode}:${difficulty}:${length}`;
+export function bestKey({ mode, difficulty, length, optionsKey }) {
+  return `${mode}:${difficulty}:${length}${optionsKey ? `:${optionsKey}` : ''}`;
 }
 
 export function createProgress(storage, { missedWeight = 3 } = {}) {

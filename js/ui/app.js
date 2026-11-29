@@ -5,12 +5,16 @@ import { createProgress } from '../core/progress.js';
 import { MODES, getMode } from '../core/modes/index.js';
 import { DIFFICULTIES } from '../core/pools.js';
 import { Round, PHASES } from '../core/round.js';
+import { buildChem } from '../core/chem/chem.js';
 import { h, clear } from './dom.js';
 import { createTableView } from './tableView.js';
+import { createAnswerBox } from './answerBox.js';
+import { renderFeedbackLines } from './feedbackView.js';
 import { createTimer } from './timer.js';
 
 const app = {
   elements: [],
+  chem: null,
   i18n: null,
   fallbackLocale: null,
   progress: null,
@@ -18,20 +22,41 @@ const app = {
     mode: config.DEFAULT_MODE,
     difficulty: config.DEFAULT_DIFFICULTY,
     length: config.DEFAULT_ROUND_LENGTH,
-    options: {}, // per mode: { locate: { byMass: true, byNumber: false } }
+    options: {}, // per mode: { locate: { byMass: true, byNumber: false }, compounds: { 'cat.oxide': true, … } }
   },
   round: null,
-  found: new Set(), // elements answered correctly this round (stay visible)
+  found: new Set(), // Locate: elements answered correctly this round (stay visible)
   play: null, // per-screen handles while playing
 };
 
 const main = () => document.getElementById('app');
 const t = (key, params) => app.i18n.t(key, params);
 
-/** The question-type switches for a mode: its defaults overridden by what the player chose. */
+/** Everything modes need besides the question itself. */
+function ctx() {
+  const numberBySymbol = new Map(app.elements.map((e) => [e.symbol, e.number]));
+  return {
+    i18n: app.i18n,
+    elements: app.elements,
+    chem: app.chem,
+    elementName: (symbol) => app.i18n.elementName(numberBySymbol.get(symbol)),
+  };
+}
+
+/** The setup switches for a mode: its defaults overridden by what the player chose. */
 function modeOptions(mode) {
   const defaults = Object.fromEntries((mode.options ?? []).map((o) => [o.id, o.default]));
   return { ...defaults, ...app.settings.options[mode.id] };
+}
+
+/** Best scores are kept per mode + difficulty + length (+ category choice for grouped modes). */
+function bestSettings(mode) {
+  const s = { mode: mode.id, difficulty: app.settings.difficulty, length: app.settings.length };
+  if (mode.options?.some((o) => o.group)) {
+    const opts = modeOptions(mode);
+    s.optionsKey = Object.keys(opts).filter((k) => opts[k]).sort().join(',');
+  }
+  return s;
 }
 
 async function loadJson(url) {
@@ -81,46 +106,77 @@ function optionGroup(label, options, current, onPick) {
       }, h('span', { class: 'option-title' }, o.title), o.desc && h('span', { class: 'option-desc' }, o.desc)))));
 }
 
+/** Checkbox groups for a mode's switches, with "select all" for bigger groups (SPEC §B2). */
+function switchGroups(mode, opts, setOptions) {
+  const groups = new Map();
+  for (const o of mode.options ?? []) {
+    const g = o.group ?? 'questionTypes';
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(o);
+  }
+  const visible = mode.visibleGroups?.(opts) ?? [...groups.keys()];
+  return visible.filter((g) => groups.has(g)).map((g) => {
+    const list = groups.get(g);
+    const free = list.filter((o) => !o.locked);
+    const allOn = free.every((o) => opts[o.id]);
+    return h('fieldset', { class: 'options' },
+      h('legend', {}, t(`setup.group.${g}`),
+        free.length > 2 && h('label', { class: 'select-all' },
+          h('input', {
+            type: 'checkbox',
+            checked: allOn,
+            onchange: (e) => setOptions(Object.fromEntries(free.map((o) => [o.id, e.target.checked]))),
+          }), t('setup.selectAll'))),
+      h('div', { class: 'toggle-row' },
+        list.map((o) => h('label', { class: 'toggle' },
+          h('input', {
+            type: 'checkbox',
+            checked: Boolean(o.locked || opts[o.id]),
+            disabled: Boolean(o.locked),
+            onchange: (e) => setOptions({ [o.id]: e.target.checked }),
+          }),
+          h('span', {}, h('span', { class: 'option-title' }, t(`mode.${mode.id}.option.${o.id}`)),
+            h('span', { class: 'option-desc' }, t(`mode.${mode.id}.option.${o.id}.desc`)))))));
+  });
+}
+
 function renderSetup() {
   app.round = null;
   renderHeader();
   const s = app.settings;
   const mode = getMode(s.mode);
-  const poolSize = mode.maxQuestions({ elements: app.elements, difficulty: s.difficulty });
-  if (s.length !== 'all' && s.length >= poolSize) s.length = 'all';
+  const difficulties = mode.difficulties ?? DIFFICULTIES;
+  if (!difficulties.includes(s.difficulty)) s.difficulty = difficulties[difficulties.length - 1];
+  const opts = modeOptions(mode);
+  const error = mode.validateOptions?.(opts) ?? null;
+  const poolSize = error ? 0 : mode.maxQuestions({ elements: app.elements, chem: app.chem, difficulty: s.difficulty, options: opts });
+
+  const lengths = (mode.roundLengths ?? config.ROUND_LENGTHS).filter((l) => l === 'all' || l < poolSize);
+  if (!lengths.length && poolSize > 0) lengths.push('all');
+  if (lengths.length && !lengths.includes(s.length)) s.length = lengths[0];
+
   const update = (patch) => {
     Object.assign(app.settings, patch);
     app.progress.settings = app.settings;
     renderSetup();
   };
-  const opts = modeOptions(mode);
-  const toggleOption = (id, on) => update({ options: { ...s.options, [mode.id]: { ...opts, [id]: on } } });
+  const setOptions = (patch) => update({ options: { ...s.options, [mode.id]: { ...opts, ...patch } } });
+  const descKey = (d) => (app.i18n.has(`difficulty.${d}.desc.${mode.id}`) ? `difficulty.${d}.desc.${mode.id}` : `difficulty.${d}.desc`);
 
-  const best = app.progress.getBest(s);
+  const best = app.progress.getBest(bestSettings(mode));
   const missed = app.progress.missedCount(s.mode);
+  const problem = error ?? (poolSize === 0 ? 'setup.error.noQuestions' : null);
 
   clear(main()).append(h('section', { class: 'card setup' },
     h('h2', {}, t('setup.title')),
     optionGroup(t('setup.mode'), MODES.map((m) => ({ value: m.id, title: t(`mode.${m.id}.name`), desc: t(`mode.${m.id}.desc`) })), s.mode, (mode) => update({ mode })),
-    mode.options?.length && h('fieldset', { class: 'options' },
-      h('legend', {}, t('setup.questionTypes')),
-      h('div', { class: 'toggle-row' },
-        mode.options.map((o) => h('label', { class: 'toggle' },
-          h('input', {
-            type: 'checkbox',
-            checked: Boolean(o.locked || opts[o.id]),
-            disabled: Boolean(o.locked),
-            onchange: (e) => toggleOption(o.id, e.target.checked),
-          }),
-          h('span', {}, h('span', { class: 'option-title' }, t(`mode.${mode.id}.option.${o.id}`)),
-            h('span', { class: 'option-desc' }, t(`mode.${mode.id}.option.${o.id}.desc`))))))),
-    optionGroup(t('setup.difficulty'), DIFFICULTIES.map((d) => ({ value: d, title: t(`difficulty.${d}`), desc: t(`difficulty.${d}.desc`) })), s.difficulty, (difficulty) => update({ difficulty })),
-    optionGroup(t('setup.length'), config.ROUND_LENGTHS
-      .filter((l) => l === 'all' || l < poolSize)
-      .map((l) => ({ value: l, title: l === 'all' ? t('setup.lengthAll', { count: poolSize }) : String(l) })), s.length, (length) => update({ length })),
-    h('p', { class: 'muted' }, best ? t('setup.best', best) : t('setup.bestNone')),
-    missed > 0 && h('p', { class: 'muted' }, t('setup.missedHint', { count: missed })),
-    h('button', { type: 'button', class: 'primary big', onclick: startRound }, t('setup.start')),
+    switchGroups(mode, opts, setOptions),
+    optionGroup(t('setup.difficulty'), difficulties.map((d) => ({ value: d, title: t(`difficulty.${d}`), desc: t(descKey(d)) })), s.difficulty, (difficulty) => update({ difficulty })),
+    !problem && optionGroup(t('setup.length'), lengths.map((l) => ({ value: l, title: l === 'all' ? t('setup.lengthAll', { count: poolSize }) : String(l) })), s.length, (length) => update({ length })),
+    !problem && h('p', { class: 'muted' }, best ? t('setup.best', best) : t('setup.bestNone')),
+    !problem && missed > 0 && h('p', { class: 'muted' }, t('setup.missedHint', { count: missed })),
+    problem && h('p', { class: 'error', role: 'alert' }, t(problem)),
+    h('button', { type: 'button', class: 'primary big', disabled: Boolean(problem), onclick: startRound }, t('setup.start')),
   ));
 }
 
@@ -130,29 +186,31 @@ function startRound() {
   const mode = getMode(app.settings.mode);
   const questions = mode.generateRound({
     elements: app.elements,
+    chem: app.chem,
     difficulty: app.settings.difficulty,
     length: app.settings.length,
     variantMix: config.LOCATE_VARIANT_MIX,
     options: modeOptions(mode),
     weightOf: (key) => app.progress.weightOf(key),
   });
-  app.round = new Round({ mode, questions });
+  if (!questions.length) return;
+  app.round = new Round({ mode, questions, ctx: ctx() });
   app.found = new Set();
   renderPlay();
 }
 
 function renderPlay() {
   renderHeader();
-  const round = app.round;
+  const mode = app.round.mode;
   const status = h('div', { class: 'status' });
+  const category = h('p', { class: 'category', hidden: true });
   const promptText = h('p', { class: 'prompt', 'aria-live': 'polite' });
   const timerFill = h('div', { class: 'timer-fill' });
   const timerText = h('span', { class: 'timer-text' });
   const timerBox = h('div', { class: 'timer' }, h('div', { class: 'timer-track' }, timerFill), timerText);
   const feedback = h('div', { class: 'feedback', hidden: true });
-  const table = createTableView({ elements: app.elements, i18n: app.i18n, found: app.found, onPick: (n) => answer({ clicked: n }) });
   const timer = createTimer({
-    seconds: config.QUESTION_TIME_SECONDS,
+    seconds: config[mode.timeSetting] ?? config.QUESTION_TIME_SECONDS,
     onTick: (ms, fraction) => {
       timerFill.style.width = `${fraction * 100}%`;
       timerBox.classList.toggle('is-low', ms <= 5000);
@@ -161,12 +219,17 @@ function renderPlay() {
     onExpire: () => answer({ timeout: true }),
   });
 
-  app.play = { status, promptText, timerBox, feedback, table, timer };
+  const isTable = mode.ui !== 'text';
+  const table = isTable
+    ? createTableView({ elements: app.elements, i18n: app.i18n, found: app.found, onPick: (n) => answer({ clicked: n }) })
+    : null;
+  const answerBox = isTable ? null : createAnswerBox({ i18n: app.i18n, onSubmit: (text) => answer({ text }) });
 
-  clear(main()).append(h('section', { class: 'play' },
-    h('div', { class: 'card question-card' }, status, promptText, timerBox, feedback),
-    table.root,
-  ));
+  app.play = { status, category, promptText, timerBox, feedback, table, answerBox, timer };
+
+  const card = h('div', { class: `card question-card${isTable ? '' : ' is-text'}` },
+    status, category, promptText, timerBox, answerBox?.root, feedback);
+  clear(main()).append(h('section', { class: `play${isTable ? '' : ' play-text'}` }, card, table?.root));
   showQuestion();
 }
 
@@ -186,11 +249,16 @@ function renderStatus() {
 
 function showQuestion() {
   const { round, play } = app;
-  play.table.clear();
-  play.table.setEnabled(true);
+  const q = round.current();
+  play.table?.clear();
+  play.table?.setEnabled(true);
   play.feedback.hidden = true;
   play.timerBox.hidden = false;
-  play.promptText.textContent = round.mode.prompt(round.current(), app.i18n);
+  const label = round.mode.categoryLabel?.(q, app.i18n);
+  play.category.hidden = !label;
+  play.category.textContent = label ?? '';
+  play.promptText.textContent = round.mode.prompt(q, app.i18n, ctx());
+  play.answerBox?.reset(round.mode.inputKind(q));
   renderStatus();
   play.timer.start();
 }
@@ -199,26 +267,31 @@ function answer(response) {
   const { round, play } = app;
   if (!round?.inProgress || round.answered) return;
   play.timer.stop();
-  play.table.setEnabled(false);
+  play.table?.setEnabled(false);
+  play.answerBox?.disable();
   const question = round.current();
   const result = round.submit(response);
 
-  // Show the whole board so the player can study it, then highlight this answer (SPEC §2.2).
-  play.table.revealAll();
-  if (result.correct) {
-    app.found.add(question.answer);
-    play.table.mark(question.answer, 'correct');
-  } else {
-    play.table.mark(question.answer, 'answer');
-    if (result.clicked !== null) play.table.mark(result.clicked, 'wrong');
+  if (play.table) {
+    // Show the whole board so the player can study it, then highlight this answer (SPEC §2.2).
+    play.table.revealAll();
+    if (result.correct) {
+      app.found.add(question.answer);
+      play.table.mark(question.answer, 'correct');
+    } else {
+      play.table.mark(question.answer, 'answer');
+      if (result.clicked !== null) play.table.mark(result.clicked, 'wrong');
+    }
   }
 
-  const lines = round.mode.feedback(question, result, { i18n: app.i18n, elements: app.elements });
+  const lines = round.mode.feedback(question, result, ctx());
   const next = h('button', { type: 'button', class: 'primary', onclick: goNext }, t(round.isLastQuestion ? 'play.finish' : 'play.next'));
   play.timerBox.hidden = true;
   play.feedback.hidden = false;
   clear(play.feedback).append(
-    h('div', { class: 'feedback-lines' }, lines.map((l, i) => h('p', { class: `fb fb-${l.kind}${i === 0 ? ' fb-head' : ''}` }, l.text))),
+    h('div', { class: 'feedback-lines' },
+      result.typed && !result.correct && h('p', { class: 'fb fb-typed' }, t('compounds.input.yourAnswer', { typed: result.typed })),
+      renderFeedbackLines(lines)),
     next,
   );
   renderStatus();
@@ -269,14 +342,12 @@ function renderResults() {
   }
 
   // Phase DONE: save once, then show the final results.
-  const isNewBest = app.progress.recordRound(app.settings, summary, round.mode);
+  const isNewBest = app.progress.recordRound(bestSettings(round.mode), summary, round.mode);
   app.round = null;
   renderHeader();
-  const practise = summary.stillWrong.map((q) => {
-    const el = app.elements[q.answer - 1];
-    return h('li', {}, h('span', { class: 'muted' }, round.mode.prompt(q, app.i18n)), ' → ',
-      h('strong', {}, `${app.i18n.elementName(el.number)} (${el.symbol})`));
-  });
+  const c = ctx();
+  const practise = summary.stillWrong.map((q) =>
+    h('li', {}, h('span', { class: 'muted' }, round.mode.prompt(q, app.i18n, c)), ' → ', h('strong', {}, round.mode.answerText(q, c))));
   clear(main()).append(h('section', { class: 'card results' },
     h('h2', {}, t('results.finalTitle')),
     isNewBest && h('p', { class: 'badge good' }, t('results.newBest')),
@@ -293,8 +364,8 @@ function renderResults() {
 // ---------- Keyboard ----------
 
 document.addEventListener('keydown', (e) => {
-  // Enter moves on after answering, unless a button already has focus (it handles Enter itself).
-  if (e.key === 'Enter' && app.round?.inProgress && app.round.answered && !e.target.closest('button, select')) {
+  // Enter moves on after answering, unless a button or field already has focus (it handles Enter itself).
+  if (e.key === 'Enter' && app.round?.inProgress && app.round.answered && !e.target.closest('button, select, input')) {
     e.preventDefault();
     goNext();
   }
@@ -304,8 +375,12 @@ document.addEventListener('keydown', (e) => {
 
 async function init() {
   try {
-    const [elements, en] = await Promise.all([loadJson('data/elements.json'), loadJson('locales/en.json')]);
+    const [elements, en, ions, compounds, reactions] = await Promise.all([
+      loadJson('data/elements.json'), loadJson('locales/en.json'),
+      loadJson('data/ions.json'), loadJson('data/compounds.json'), loadJson('data/reactions.json'),
+    ]);
     app.elements = elements;
+    app.chem = buildChem({ ions, compounds, reactions });
     app.fallbackLocale = en;
     app.progress = createProgress(window.localStorage, { missedWeight: config.MISSED_ITEM_WEIGHT });
     const savedSettings = app.progress.settings;
