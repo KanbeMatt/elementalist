@@ -1,0 +1,38 @@
+// Translation helpers (SPEC §10). Locale files look like:
+//   { "locale": "en", "messages": { "key": "text with {param}" }, "elements": { "1": ["Hydrogen"] } }
+
+export function createI18n(locale, fallback = null) {
+  const numberFormat = new Intl.NumberFormat(locale.locale, { maximumFractionDigits: 2 });
+
+  function lookup(key) {
+    return locale.messages[key] ?? fallback?.messages[key];
+  }
+
+  function elementNames(number) {
+    return locale.elements[number] ?? fallback?.elements[number] ?? [];
+  }
+
+  return {
+    locale: locale.locale,
+    elementNames,
+
+    has(key) {
+      return lookup(key) !== undefined;
+    },
+
+    t(key, params = {}) {
+      const template = lookup(key);
+      if (template === undefined) return key;
+      return template.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m));
+    },
+
+    /** Display name: the first accepted name. */
+    elementName(number) {
+      return elementNames(number)[0] ?? `#${number}`;
+    },
+
+    formatNumber(n) {
+      return numberFormat.format(n);
+    },
+  };
+}
