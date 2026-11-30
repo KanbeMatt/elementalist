@@ -710,6 +710,115 @@ How accents are checked:
 
 ---
 
+# Part F — v2.1: Balancing (approved)
+
+## F1. Goal
+
+A new Compounds category, **Balancing**: the whole equation is shown, and the player fills in the coefficients. It builds on §B3.5 and §B6, which are already approved. The other v2.1 piece, Classification, is specced separately later.
+
+## F2. Setup
+
+- **Balancing** is a new checkbox in the **Reactions** group (Vietnamese: **Cân bằng phương trình**). It is off by default, like the other reaction categories. "Select all" includes it.
+- **Questions come from all six reaction types**, whether or not those types are ticked (§B6), using whatever the chosen difficulty allows (§B5).
+- **The round spreads questions evenly across the reaction types.** Otherwise Base + salt (180 of the 338 equations) would fill most of the round.
+- **Trivial equations are left out.** Equations where every coefficient is 1 (`NaOH + HCl → NaCl + H₂O`, 70 of 338) have nothing to balance. That leaves about 270 equations.
+- **Timer:** **45 s** for Balancing questions (`BALANCE_TIME_SECONDS`) and 30 s for everything else. In a mixed round, each question uses its own category's time.
+
+## F3. The question
+
+```
+Cân bằng phương trình:            Balance the equation:
+[ ] Al + [ ] O₂ → [ ] Al₂O₃
+```
+
+- **Boxes:** one small box before each formula, which accepts digits only (1–99).
+  - An empty box counts as **1**.
+  - A 0 is not allowed. The box shakes, and a note says "Coefficients start at 1".
+- **Keyboard:**
+  - Tab, →, ← or Space move between boxes;
+  - Enter checks the answer;
+  - typing in the last box doesn't submit on its own.
+- **Power-up keys:** while a box has focus, Alt+1–6 uses a power-up (same as the answer box, §D6).
+- **Live preview:** the formulas stay as they are; a box with a number shows it in front of its formula (`4Al`).
+
+## F4. Checking
+
+| Answer | Result |
+|---|---|
+| Atoms balance **and** the coefficients are the smallest whole numbers | **Correct** |
+| Balances, but every coefficient can be divided by the same number (`8, 6, 4`) | **Wrong**, with the hint "Correct ratio, but divide everything by **2**" |
+| Doesn't balance | **Wrong**. The feedback lists each unbalanced element: "O: 2 on the left, 3 on the right" |
+| Every box empty (all 1s) and that doesn't balance | Wrong, same as above |
+
+- **Any correct answer counts.** Since the coefficients must be the smallest whole numbers, there is only one right answer, so the checker compares atoms rather than a stored answer.
+
+## F5. Explanation after answering (§B6a)
+
+1. **Rule line:** the reaction rule, the same as for Reactions (for example "Kim loại + phi kim → hợp chất ion").
+2. **Balanced equation**, with the coefficients highlighted: **4**Al + **3**O₂ → **2**Al₂O₃.
+3. **Atom check table**, using the correct coefficients:
+
+| | Left | Right |
+|---|---|---|
+| Al | 4 | 2 × 2 = 4 ✓ |
+| O | 3 × 2 = 6 | 2 × 3 = 6 ✓ |
+
+4. **Tip line** from a fixed balancing order:
+   - **metals first**, then nonmetals, then H, then O;
+   - polyatomic ions that appear on both sides (SO₄, PO₄, NO₃ …) are balanced as one unit.
+
+   The tip names the first element that needed a coefficient above 1, for example "Start with O: 2 on the left, 3 on the right → make it 6 on both sides."
+
+## F6. Power-ups
+
+| Power-up | In Balancing |
+|---|---|
+| **Gợi ý / Scan** | Fills in and locks **one coefficient**: the largest one, which is usually the hardest |
+| **Cơ hội thứ hai / Second chance** | Keeps the numbers you typed and shows which elements are unbalanced, then lets you fix them |
+| Freeze, Shield, Double, Skip | Work as they do everywhere else |
+
+## F7. Points, makeover, progress
+
+- **Points:** the same as every other question (§D2). There's no extra for longer equations, for now.
+- **Makeover round:** missed equations come back with empty boxes.
+- **Missed list:** the results list shows the equation with the right coefficients.
+
+## F8. Code changes
+
+- **`compounds.js`:**
+  - a `balance` question type;
+  - generation spread across the reaction types;
+  - removal of equations where every coefficient is 1;
+  - `check`, `feedback` and `hint` for this type.
+- **`chem/balance.js`** (new): `checkCoefficients(reaction, typed)`, which returns one of `{correct}`, `{notLowest, divisor}` or `{unbalanced: [{el, left, right}]}`. It also builds the atom table.
+- **`ui/coefBoxes.js`** (new): the row of boxes, with keyboard handling and a `reset` / `reopen` / `disable` interface like `answerBox`.
+- **Per-question timer:** the time comes from the question's category (`config.BALANCE_TIME_SECONDS`).
+- **Locale:** English and Vietnamese strings for all of the above.
+
+## F9. Acceptance examples (planned tests)
+
+| Equation | Typed | Result |
+|---|---|---|
+| Al + O₂ → Al₂O₃ | 4, 3, 2 | correct |
+| Al + O₂ → Al₂O₃ | 8, 6, 4 | wrong, "divide by 2" |
+| Al + O₂ → Al₂O₃ | 2, 3, 1 | wrong; Al: 2 left, 2 right ✓ · O: 6 left, 3 right ✗ |
+| Al + O₂ → Al₂O₃ | (all empty) | wrong; Al and O unbalanced |
+| P₂O₅ + H₂O → H₃PO₄ | empty, 3, 2 | correct (empty = 1) |
+| Ca(OH)₂ + H₃PO₄ → Ca₃(PO₄)₂ + H₂O | 3, 2, 1, 6 | correct |
+| Na₂CO₃ + HCl → NaCl + H₂O + CO₂ | 1, 2, 2, 1, 1 | correct |
+| Generation | 20 questions, Medium | no equation where every coefficient is 1; at least 4 reaction types appear |
+| Al + O₂ → Al₂O₃ | Scan used | the largest coefficient (4, in front of Al) is filled in and locked |
+
+## F10. Decisions
+
+1. **Timer:** Balancing gets longer, **45 s** (`BALANCE_TIME_SECONDS`).
+2. **Spread:** Balancing questions are spread evenly across reaction types. (Reaction-product questions already are: each ticked reaction type is its own bucket.)
+3. **Scan / Gợi ý:** fills in and locks the largest coefficient.
+4. **Points:** the same as every other question, for now.
+5. **Atom table:** always shown in the explanation.
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** a cell is highlighted; the player types the symbol or name, with the same lenient name checking as §B3.2.

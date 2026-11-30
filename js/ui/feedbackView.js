@@ -4,6 +4,7 @@ import { h } from './dom.js';
 export function renderFeedbackLines(lines) {
   return lines.map((line, i) => {
     if (line.kind === 'breakdown') return renderBreakdown(line);
+    if (line.kind === 'balance') return renderBalance(line);
     if (line.kind === 'headRow') {
       return h('p', { class: 'fb-row' },
         h('span', { class: `fb fb-${line.head.kind} fb-head` }, line.head.text),
@@ -21,6 +22,18 @@ function renderBreakdown(b) {
         h('strong', { class: 'bd-symbol' }, l.symbol), ' = ', l.label,
         l.count > 1 && h('span', { class: 'muted' }, ` ×${l.count}`)))),
     b.sum && h('p', { class: 'bd-sum' }, b.sum),
+    b.notes.map((n) => h('p', { class: 'bd-note' }, n)),
+  );
+}
+
+/** Balanced equation, atom check table and tips (SPEC §F5). */
+function renderBalance(b) {
+  return h('div', { class: 'breakdown balance' },
+    h('p', { class: 'bd-formula bal-equation' }, b.segments.map((s) => (s.coef ? h('strong', { class: 'bal-coef' }, s.text) : s.text))),
+    h('table', { class: 'bal-table' },
+      h('thead', {}, h('tr', {}, h('th', {}, b.head.el), h('th', {}, b.head.left), h('th', {}, b.head.right), h('th', {}, ''))),
+      h('tbody', {}, b.rows.map((r) => h('tr', {},
+        h('th', {}, r.el), h('td', {}, r.left), h('td', {}, r.right), h('td', { class: 'bal-ok' }, '✓'))))),
     b.notes.map((n) => h('p', { class: 'bd-note' }, n)),
   );
 }

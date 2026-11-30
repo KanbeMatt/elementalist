@@ -217,7 +217,23 @@
     "hint.rx.acidSalt": "Acid + salt → new salt + new acid (look for a gas or a precipitate).",
     "hint.rx.baseSalt": "Base + salt → new base + new salt (one of them precipitates).",
     "hint.rx.metalWater": "Metal + water → hydroxide + hydrogen gas.",
-    "hint.productCount": "{count} product(s)."
+    "hint.productCount": "{count} product(s).",
+    "mode.compounds.option.rx.balance": "Balancing",
+    "mode.compounds.option.rx.balance.desc": "[ ] Al + [ ] O₂ → [ ] Al₂O₃",
+    "compounds.category.balance": "Balancing",
+    "compounds.prompt.balance": "Balance the equation.",
+    "compounds.input.coefficients": "Type a coefficient in each box (empty = 1). Tab or Space moves to the next box.",
+    "compounds.input.coefLabel": "Coefficient for {formula}",
+    "check.coefMin": "Coefficients are whole numbers from 1 up.",
+    "check.divide": "Correct ratio, but divide everything by {n}.",
+    "check.unbalanced": "{el}: {left} on the left, {right} on the right.",
+    "hint.balance": "{formula} has coefficient {value}.",
+    "explain.balance.element": "Element",
+    "explain.balance.left": "Left",
+    "explain.balance.right": "Right",
+    "explain.balance.start": "Start with {el}: {left} on the left, {right} on the right → make it {total} on both sides.",
+    "explain.balance.groups": "{groups} appear on both sides: balance each one as a single unit.",
+    "explain.balance.order": "Order: metals first, then nonmetals, then H, and O last."
   },
   "chem": {
     "templates": {

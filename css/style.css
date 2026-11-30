@@ -269,6 +269,31 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .preview[hidden] { display: none; }
 .preview-text { font-family: var(--font-display); font-weight: 600; color: var(--accent); }
 
+/* Balancing: one box before each formula (SPEC §F3) */
+.answer-input[hidden], .coef-equation[hidden] { display: none; }
+.coef-equation { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; font-family: var(--font-display); font-size: 1.45rem; font-weight: 600; }
+.coef-term { display: inline-flex; align-items: center; gap: .2rem; }
+.coef-op { color: var(--muted); padding: 0 .1rem; }
+.coef-box {
+  width: 2.4ch; padding: .25rem .2rem; text-align: center; font: inherit; font-size: 1.3rem; color: var(--accent);
+  border: 1px solid var(--border-strong); border-radius: 7px; background: var(--bg);
+}
+.coef-box::placeholder { color: var(--faint); }
+.coef-box:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--glow-accent); }
+.coef-box.is-locked { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); opacity: 1; }
+.coef-box:disabled:not(.is-locked) { opacity: .7; }
+.coef-box.shake { animation: shake .35s; border-color: var(--hot); }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.coef-note { margin: .35rem 0 0; font-size: .9rem; }
+.coef-note:empty { display: none; }
+.answer-box.is-coef .answer-row { align-items: center; }
+.bal-coef { color: var(--gold); }
+.bal-table { border-collapse: collapse; margin: .35rem 0 .2rem; font-family: var(--font-display); font-size: .98rem; }
+.bal-table th, .bal-table td { padding: .2rem .8rem .2rem 0; text-align: left; }
+.bal-table thead th { color: var(--muted); font-weight: 500; font-size: .85rem; font-family: var(--font-text); }
+.bal-table tbody th { color: var(--accent); }
+.bal-ok { color: var(--accent); }
+
 .feedback-lines .fb-answer { font-weight: 600; font-size: 1.05rem; }
 .fb-warning { color: var(--gold); }
 .fb-hint { color: var(--hot); }

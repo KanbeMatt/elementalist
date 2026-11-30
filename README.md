@@ -26,8 +26,8 @@ js/core/                  pure game logic, tested in Node
   elements.js             group labels, families, grid layout
   pools.js                difficulty → element pool
   modes/locate.js         Locate questions, checking, feedback
-  modes/compounds.js      Compounds: names & formulas, reaction products
-  chem/                   formulas, name checker, reactions, solubility, explanations
+  modes/compounds.js      Compounds: names & formulas, reaction products, balancing
+  chem/                   formulas, name checker, reactions, balancing, solubility, explanations
   modes/index.js          mode registry — add new question types here
   round.js                main round → makeover → done, points, power-ups
   scoring.js              points, combo, speed bonus

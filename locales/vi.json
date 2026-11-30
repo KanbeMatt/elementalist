@@ -217,7 +217,23 @@
     "hint.rx.acidSalt": "Acid + muối → muối mới + acid mới (tìm chất khí hoặc kết tủa).",
     "hint.rx.baseSalt": "Base + muối → base mới + muối mới (một chất kết tủa).",
     "hint.rx.metalWater": "Kim loại + nước → hydroxide + khí hydrogen.",
-    "hint.productCount": "{count} sản phẩm."
+    "hint.productCount": "{count} sản phẩm.",
+    "mode.compounds.option.rx.balance": "Cân bằng phương trình",
+    "mode.compounds.option.rx.balance.desc": "[ ] Al + [ ] O₂ → [ ] Al₂O₃",
+    "compounds.category.balance": "Cân bằng",
+    "compounds.prompt.balance": "Cân bằng phương trình.",
+    "compounds.input.coefficients": "Nhập hệ số vào mỗi ô (để trống = 1). Tab hoặc Space để sang ô tiếp theo.",
+    "compounds.input.coefLabel": "Hệ số của {formula}",
+    "check.coefMin": "Hệ số là số nguyên từ 1 trở lên.",
+    "check.divide": "Đúng tỉ lệ, nhưng hãy chia tất cả cho {n}.",
+    "check.unbalanced": "{el}: vế trái {left}, vế phải {right}.",
+    "hint.balance": "Hệ số của {formula} là {value}.",
+    "explain.balance.element": "Nguyên tố",
+    "explain.balance.left": "Vế trái",
+    "explain.balance.right": "Vế phải",
+    "explain.balance.start": "Bắt đầu với {el}: vế trái {left}, vế phải {right} → cân bằng thành {total} ở cả hai vế.",
+    "explain.balance.groups": "{groups} có ở cả hai vế: cân bằng mỗi nhóm như một khối.",
+    "explain.balance.order": "Thứ tự: kim loại trước, rồi phi kim, rồi H, cuối cùng là O."
   },
   "chem": {
     "templates": {

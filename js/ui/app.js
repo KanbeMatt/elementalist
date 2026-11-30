@@ -244,7 +244,7 @@ function renderPlay() {
   const table = isTable
     ? createTableView({ elements: app.elements, i18n: app.i18n, found: app.found, onPick: (n) => answer({ clicked: n }) })
     : null;
-  const answerBox = isTable ? null : createAnswerBox({ i18n: app.i18n, onSubmit: (text) => answer({ text }) });
+  const answerBox = isTable ? null : createAnswerBox({ i18n: app.i18n, onSubmit: (response) => answer(response) });
 
   app.play = { status, powerBar, category, promptText, hintBox, timerBox, feedback, table, answerBox, timer, retrying: false };
 
@@ -323,6 +323,7 @@ function showHint(hint) {
     play.hintBox.hidden = false;
     clear(play.hintBox).append(h('strong', {}, `${config.POWERUPS.ICONS.scan} ${t('hint.title')}: `), t('hint.row'));
   } else {
+    if (hint.kind === 'coef') play.answerBox?.lockCoefficient(hint.index, hint.value);
     play.hintBox.hidden = false;
     clear(play.hintBox).append(h('strong', {}, `${config.POWERUPS.ICONS.scan} ${t('hint.title')}: `), hint.lines.join(' '));
   }
@@ -341,10 +342,11 @@ function showQuestion() {
   play.category.hidden = !label;
   play.category.textContent = label ?? '';
   play.promptText.textContent = round.mode.prompt(q, app.i18n, ctx());
-  play.answerBox?.reset(round.mode.inputKind(q));
+  play.answerBox?.reset(round.mode.inputKind(q), round.mode.inputData?.(q, ctx()));
   renderStatus();
   renderPowerBar();
-  play.timer.start();
+  const timeKey = round.mode.timeSettingFor?.(q) ?? round.mode.timeSetting;
+  play.timer.start(config[timeKey] ?? config.QUESTION_TIME_SECONDS);
 }
 
 function answer(response) {
@@ -382,8 +384,10 @@ function showRetryOffer(result) {
   play.feedback.hidden = false;
   const retryBtn = h('button', { type: 'button', class: 'primary', onclick: startRetry },
     `${config.POWERUPS.ICONS.retry} ${t('play.secondChance')}`);
+  // Balancing keeps the numbers and says which elements are off (SPEC §F6).
+  const offerHints = result.coefficients ? (result.hints ?? []).map((x) => h('p', { class: 'fb fb-hint' }, t(x.key, x.params))) : [];
   clear(play.feedback).append(
-    h('div', { class: 'feedback-lines' }, h('p', { class: 'fb fb-wrong fb-head' }, t('play.retryOffer'))),
+    h('div', { class: 'feedback-lines' }, h('p', { class: 'fb fb-wrong fb-head' }, t('play.retryOffer')), offerHints),
     h('div', { class: 'retry-actions' }, retryBtn,
       h('button', { type: 'button', onclick: giveUpRetry }, t('play.showAnswer'))),
   );
