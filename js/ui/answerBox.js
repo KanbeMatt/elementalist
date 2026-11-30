@@ -1,12 +1,17 @@
 // Answer box for typed answers (SPEC §B3): formula with live subscript preview, names, products,
-// and a row of coefficient boxes for Balancing (SPEC §F3).
-// onSubmit receives { text } or { coefficients: string[] }.
+// a row of coefficient boxes for Balancing (SPEC §F3), and answer buttons for Classification (SPEC §G3).
+// onSubmit receives { text }, { coefficients: string[] } or { choice }.
 import { h, clear } from './dom.js';
 import { display } from '../core/chem/formula.js';
+
+/** Keys for answer buttons 1–4 (keys 1–6 belong to power-ups, SPEC §G10). */
+export const CHOICE_KEYS = ['a', 's', 'd', 'f'];
 
 export function createAnswerBox({ i18n, onSubmit }) {
   let kind = 'formula';
   let boxes = []; // coefficient inputs, one per formula
+  let choiceButtons = []; // { id, button }
+  let choicesOpen = false;
   const input = h('input', {
     type: 'text',
     class: 'answer-input',
@@ -20,9 +25,36 @@ export function createAnswerBox({ i18n, onSubmit }) {
   const button = h('button', { type: 'button', class: 'primary', onclick: submit }, i18n.t('compounds.input.check'));
   const equation = h('div', { class: 'coef-equation' });
   const coefNote = h('p', { class: 'coef-note muted' });
+  const choiceRow = h('div', { class: 'choice-row' });
   const row = h('div', { class: 'answer-row' }, input, equation, button);
 
   const isCoef = () => kind === 'coefficients';
+  const isChoice = () => kind === 'choice';
+
+  function pick(id) {
+    if (!choicesOpen) return;
+    const c = choiceButtons.find((x) => x.id === id);
+    if (!c || c.button.disabled) return;
+    choicesOpen = false;
+    choiceButtons.forEach((x) => { x.button.disabled = true; });
+    c.button.classList.add('is-picked');
+    onSubmit({ choice: id });
+  }
+
+  function buildChoices(choices) {
+    choiceButtons = choices.map((c, i) => {
+      const key = CHOICE_KEYS[i];
+      const button = h('button', {
+        type: 'button',
+        class: 'choice',
+        'aria-keyshortcuts': key.toUpperCase(),
+        onclick: () => pick(c.id),
+      }, h('span', { class: 'choice-key', 'aria-hidden': 'true' }, key.toUpperCase()), h('span', { class: 'choice-label' }, c.label));
+      return { id: c.id, button };
+    });
+    clear(choiceRow).append(...choiceButtons.map((c) => c.button));
+    choiceRow.style.setProperty('--n', choices.length);
+  }
 
   function submit() {
     if (button.disabled) return;
@@ -98,7 +130,7 @@ export function createAnswerBox({ i18n, onSubmit }) {
     ].filter(Boolean)));
   }
 
-  const root = h('div', { class: 'answer-box' }, row, preview, coefNote);
+  const root = h('div', { class: 'answer-box' }, row, choiceRow, preview, coefNote);
 
   return {
     root,
@@ -106,6 +138,16 @@ export function createAnswerBox({ i18n, onSubmit }) {
     reset(newKind, data = null) {
       kind = newKind;
       root.classList.toggle('is-coef', isCoef());
+      root.classList.toggle('is-choice', isChoice());
+      row.hidden = isChoice();
+      choiceRow.hidden = !isChoice();
+      if (isChoice()) {
+        buildChoices(data.choices);
+        choicesOpen = true;
+        coefNote.textContent = '';
+        preview.hidden = true;
+        return;
+      }
       input.hidden = isCoef();
       equation.hidden = !isCoef();
       coefNote.textContent = '';
@@ -126,6 +168,14 @@ export function createAnswerBox({ i18n, onSubmit }) {
     },
     /** Second chance: unlock again, keeping what was typed. */
     reopen() {
+      if (isChoice()) {
+        choicesOpen = true;
+        choiceButtons.forEach((c) => {
+          c.button.disabled = c.button.classList.contains('is-removed') || c.button.classList.contains('is-picked');
+          if (c.button.classList.contains('is-picked')) c.button.classList.replace('is-picked', 'is-wrong');
+        });
+        return;
+      }
       button.disabled = false;
       if (isCoef()) {
         boxes.forEach((b) => { b.disabled = b.classList.contains('is-locked'); });
@@ -139,6 +189,8 @@ export function createAnswerBox({ i18n, onSubmit }) {
       input.focus({ preventScroll: true });
     },
     disable() {
+      choicesOpen = false;
+      choiceButtons.forEach((c) => { c.button.disabled = true; });
       input.disabled = true;
       button.disabled = true;
       boxes.forEach((b) => { b.disabled = true; });
@@ -152,6 +204,29 @@ export function createAnswerBox({ i18n, onSubmit }) {
       box.classList.add('is-locked');
       const next = boxes.find((b) => !b.disabled);
       next?.focus({ preventScroll: true });
+    },
+    /** Scan on 4 buttons: take two wrong ones away (SPEC §G6). */
+    removeChoices(ids) {
+      for (const c of choiceButtons.filter((x) => ids.includes(x.id))) {
+        c.button.disabled = true;
+        c.button.classList.add('is-removed');
+      }
+    },
+    /** After answering: the right button cyan, a wrong pick magenta. */
+    markChoices(answer, picked) {
+      for (const c of choiceButtons) {
+        c.button.classList.remove('is-picked');
+        if (c.id === answer) c.button.classList.add('is-right');
+        else if (c.id === picked) c.button.classList.add('is-wrong');
+      }
+    },
+    /** A S D F → buttons 1–4. Returns true if the key was used. */
+    pressKey(key) {
+      if (!isChoice() || !choicesOpen) return false;
+      const i = CHOICE_KEYS.indexOf(key.toLowerCase());
+      if (i < 0 || !choiceButtons[i]) return false;
+      pick(choiceButtons[i].id);
+      return true;
     },
     get value() {
       return isCoef() ? boxes.map((b) => b.value) : input.value;

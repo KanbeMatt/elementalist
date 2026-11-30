@@ -1,4 +1,4 @@
-// Compounds mode: names & formulas, reaction products (SPEC Part B) and balancing (SPEC Part F).
+// Compounds mode: names & formulas, reaction products (SPEC Part B), balancing (Part F) and classification (Part G).
 // Same shape as every mode (SPEC §11). Needs ctx.chem (from buildChem) and ctx.i18n.
 
 import { weightedSample } from '../random.js';
@@ -7,6 +7,7 @@ import { compoundNames, checkName } from '../chem/names.js';
 import { checkProducts } from '../chem/products.js';
 import { breakdown } from '../chem/explain.js';
 import { equationText, REACTION_TYPES } from '../chem/chem.js';
+import { isSoluble, solubilityRule, SLIGHTLY_SOLUBLE, DECOMPOSES_IN_WATER } from '../chem/solubility.js';
 import {
   checkCoefficients, atomTotals, termsText, equationSegments, equationWith, startTip, sharedGroups, scanCoefficient, speciesOf,
 } from '../chem/balance.js';
@@ -18,6 +19,49 @@ const catOption = (c) => `cat.${c}`;
 const rxOption = (t) => `rx.${t}`;
 const dirOption = (d) => `dir.${d}`;
 const BALANCE = 'rx.balance';
+
+// Classification (SPEC Part G): button questions. Yes/No puts No on the left (§G10).
+export const CLASSIFY = {
+  compoundType: ['oxide', 'acid', 'base', 'salt'],
+  oxideType: ['acidic', 'basic', 'amphoteric', 'neutral'],
+  solubility: ['soluble', 'insoluble'],
+  react: ['no', 'yes'],
+};
+const CLASSIFY_KINDS = Object.keys(CLASSIFY);
+const clOption = (k) => `cl.${k}`;
+
+/** Weights so every answer (and every group inside an answer) comes up equally often (SPEC §G4). */
+function spreadEvenly(items, groupOf = (it) => it.answer) {
+  const answers = new Map();
+  for (const it of items) {
+    const groups = answers.get(it.answer) ?? new Map();
+    groups.set(groupOf(it), (groups.get(groupOf(it)) ?? 0) + 1);
+    answers.set(it.answer, groups);
+  }
+  for (const it of items) {
+    const groups = answers.get(it.answer);
+    it.share = 1 / (answers.size * groups.size * groups.get(groupOf(it)));
+  }
+  return items;
+}
+
+function classifyItems(kind, chem, difficulty) {
+  const item = (subject, answer, extra = {}) => ({ category: `cl.${kind}`, type: 'classify', kind, subject, answer, ...extra });
+  switch (kind) {
+    case 'compoundType':
+      return spreadEvenly(NAME_CATEGORIES.flatMap((cat) => chem.compoundsFor(cat, difficulty).map((c) => item(c.formula, cat))));
+    case 'oxideType':
+      return spreadEvenly(chem.compoundsFor('oxide', difficulty).map((c) => item(c.formula, c.oxideType)));
+    case 'solubility':
+      return spreadEvenly(['base', 'salt'].flatMap((cat) => chem.compoundsFor(cat, difficulty))
+        .filter((c) => !DECOMPOSES_IN_WATER.includes(c.formula))
+        .map((c) => item(c.formula, isSoluble(c.ions[0].ion.id, c.ions[1].ion.id) ? 'soluble' : 'insoluble')));
+    case 'react':
+      return spreadEvenly(chem.reactPairsFor(difficulty).map((p) => item(p.id, p.reacts ? 'yes' : 'no', { pairType: p.pairType })), (it) => it.pairType);
+    default:
+      return [];
+  }
+}
 
 function enabled(options, id, fallback) {
   return options[id] ?? fallback;
@@ -39,6 +83,11 @@ function buckets({ chem, difficulty, options }) {
     const items = chem.reactionsFor(rx, difficulty).map((r) => ({ category: `rx.${rx}`, type: 'products', subject: r.id }));
     if (items.length) out.push(items);
   }
+  for (const kind of CLASSIFY_KINDS) {
+    if (!opts[clOption(kind)]) continue;
+    const items = classifyItems(kind, chem, difficulty);
+    if (items.length) out.push(items);
+  }
   if (opts[BALANCE]) {
     // Every reaction type, whether or not it is ticked; equations where every coefficient is 1 have nothing to balance.
     const items = REACTION_TYPES.flatMap((rx) => chem.reactionsFor(rx, difficulty))
@@ -56,6 +105,7 @@ function buckets({ chem, difficulty, options }) {
 const OPTIONS = [
   ...NAME_CATEGORIES.map((c) => ({ id: catOption(c), group: 'names', default: true })),
   ...DIRECTIONS.map((d) => ({ id: dirOption(d), group: 'directions', default: true })),
+  ...CLASSIFY_KINDS.map((k) => ({ id: clOption(k), group: 'classify', default: false })),
   ...REACTION_TYPES.map((t) => ({ id: rxOption(t), group: 'reactions', default: false })),
   { id: BALANCE, group: 'reactions', default: false },
 ];
@@ -81,7 +131,8 @@ export const compoundsMode = {
     const o = withDefaults(options);
     const anyNames = NAME_CATEGORIES.some((c) => o[catOption(c)]);
     const anyRx = REACTION_TYPES.some((t) => o[rxOption(t)]) || o[BALANCE];
-    if (!anyNames && !anyRx) return 'setup.error.noCategory';
+    const anyClassify = CLASSIFY_KINDS.some((k) => o[clOption(k)]);
+    if (!anyNames && !anyRx && !anyClassify) return 'setup.error.noCategory';
     if (anyNames && !DIRECTIONS.some((d) => o[dirOption(d)])) return 'setup.error.noDirection';
     return null;
   },
@@ -89,7 +140,7 @@ export const compoundsMode = {
   /** Option groups that should be shown, given the current switches. */
   visibleGroups(options) {
     const o = withDefaults(options);
-    const groups = ['names', 'reactions'];
+    const groups = ['names', 'classify', 'reactions'];
     if (NAME_CATEGORIES.some((c) => o[catOption(c)])) groups.splice(1, 0, 'directions');
     return groups;
   },
@@ -120,16 +171,24 @@ export const compoundsMode = {
 
   /** Timer length for this question: Balancing gets longer (SPEC §F2). */
   timeSettingFor(q) {
-    return q.type === 'balance' ? 'BALANCE_TIME_SECONDS' : 'COMPOUND_TIME_SECONDS';
+    if (q.type === 'balance') return 'BALANCE_TIME_SECONDS';
+    if (q.type === 'classify') return 'CLASSIFY_TIME_SECONDS';
+    return 'COMPOUND_TIME_SECONDS';
+  },
+
+  /** No Second chance on two-button questions: the second try would be a free answer (SPEC §G6). */
+  retryAllowed(q) {
+    return !(q.type === 'classify' && CLASSIFY[q.kind].length < 3);
   },
 
   /** What the answer box should look like: 'formula' (with subscript preview), 'name', 'products' or 'coefficients'. */
   inputKind(q) {
-    return { toFormula: 'formula', toName: 'name', products: 'products', balance: 'coefficients' }[q.type];
+    return { toFormula: 'formula', toName: 'name', products: 'products', balance: 'coefficients', classify: 'choice' }[q.type];
   },
 
   /** Formulas for the coefficient boxes (Balancing). */
   inputData(q, ctx) {
+    if (q.type === 'classify') return { choices: CLASSIFY[q.kind].map((id) => ({ id, label: ctx.i18n.t(`compounds.choice.${q.kind}.${id}`) })) };
     if (q.type !== 'balance') return null;
     const r = reactionOf(ctx.chem, q.subject);
     return { formulas: speciesOf(r), reactants: r.reactants.length };
@@ -141,6 +200,10 @@ export const compoundsMode = {
 
   prompt(q, i18n, ctx) {
     if (q.type === 'balance') return i18n.t('compounds.prompt.balance');
+    if (q.type === 'classify') {
+      if (q.kind === 'react') return i18n.t('compounds.prompt.react', { reactants: pairOf(ctx.chem, q.subject).reactants.map(display).join(' + ') });
+      return i18n.t(`compounds.prompt.${q.kind}`, { formula: display(q.subject) });
+    }
     if (q.type === 'products') {
       const r = reactionOf(ctx.chem, q.subject);
       return i18n.t('compounds.prompt.products', { reactants: r.reactants.map(display).join(' + ') });
@@ -155,6 +218,10 @@ export const compoundsMode = {
   /** response: { text } or { timeout: true } */
   check(q, response, ctx) {
     if (response.timeout) return { correct: false, timeout: true, warnings: [], hints: [], typed: null };
+    if (q.type === 'classify') {
+      const correct = response.choice === q.answer;
+      return { correct, timeout: false, warnings: [], hints: [], choice: response.choice, typed: correct ? null : ctx.i18n.t(`compounds.choice.${q.kind}.${response.choice}`) };
+    }
     if (q.type === 'balance') {
       const r = reactionOf(ctx.chem, q.subject);
       const c = checkCoefficients(r, response.coefficients);
@@ -178,7 +245,8 @@ export const compoundsMode = {
   },
 
   /** Scan power-up (SPEC §D5): text that narrows the answer down without giving it away. */
-  hint(q, { chem, i18n }) {
+  hint(q, { chem, i18n, rng = Math.random }) {
+    if (q.type === 'classify') return classifyHint(q, chem, i18n, rng);
     if (q.type === 'balance') {
       const r = reactionOf(chem, q.subject);
       const { index, value } = scanCoefficient(r);
@@ -201,6 +269,7 @@ export const compoundsMode = {
   /** The correct answer as text (results screen). */
   answerText(q, ctx) {
     if (q.type === 'balance') return equationText(reactionOf(ctx.chem, q.subject));
+    if (q.type === 'classify') return ctx.i18n.t(`compounds.choice.${q.kind}.${q.answer}`);
     if (q.type === 'products') return reactionOf(ctx.chem, q.subject).products.map(display).join(' + ');
     const compound = ctx.chem.get(q.subject);
     return q.type === 'toFormula' ? display(compound.formula) : compoundNames(compound, ctx.i18n.chem, ctx.elementName).display;
@@ -215,6 +284,12 @@ export const compoundsMode = {
     }];
     for (const w of result.warnings ?? []) lines.push({ kind: 'warning', text: i18n.t(w.key, w.params) });
     if (!result.correct) for (const h of result.hints ?? []) lines.push({ kind: 'hint', text: i18n.t(h.key, h.params) });
+
+    if (q.type === 'classify') {
+      lines.push({ kind: 'answer', text: i18n.t('compounds.answer.classify', { question: compoundsMode.prompt(q, i18n, ctx), answer: compoundsMode.answerText(q, ctx) }) });
+      lines.push(...classifyExplanation(q, ctx));
+      return lines;
+    }
 
     if (q.type === 'balance') {
       const r = reactionOf(chem, q.subject);
@@ -243,6 +318,77 @@ export const compoundsMode = {
     return lines;
   },
 };
+
+function pairOf(chem, id) {
+  return chem.reactPairs.find((p) => p.id === id);
+}
+
+/** Scan (SPEC §G6): 4 buttons → two wrong ones go; 2 buttons → the rule to apply. */
+function classifyHint(q, chem, i18n, rng) {
+  const choices = CLASSIFY[q.kind];
+  if (choices.length > 2) {
+    const wrong = choices.filter((c) => c !== q.answer);
+    const keep = wrong[Math.floor(rng() * wrong.length)];
+    return { kind: 'eliminate', remove: wrong.filter((c) => c !== keep), lines: [i18n.t('hint.eliminate')] };
+  }
+  if (q.kind === 'solubility') {
+    const anion = chem.get(q.subject).ions[1].ion;
+    return { kind: 'text', lines: [i18n.t('hint.solubility', { anion: displayIon(anion.formula, anion.charge) })] };
+  }
+  const p = pairOf(chem, q.subject);
+  return { kind: 'text', lines: [i18n.t('hint.react', { products: p.products.map(display).join(' + ') })] };
+}
+
+const upperFirst = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Why the answer is right (SPEC §G5): always shown. */
+function classifyExplanation(q, ctx) {
+  const { i18n, chem, elementName } = ctx;
+  const info = (key, params) => ({ kind: 'info', text: i18n.t(key, params) });
+  const ion = (i) => displayIon(i.formula, i.charge);
+  const f = display(q.subject);
+  switch (q.kind) {
+    case 'compoundType': {
+      const c = chem.get(q.subject);
+      const lines = [info(`explain.type.${q.answer}`)];
+      const anion = c.ions?.[1]?.ion;
+      if (q.answer === 'salt' && anion?.formula.startsWith('H')) lines.push(info('explain.type.acidSalt', { formula: f, anion: ion(anion) }));
+      const b = breakdown(c, { i18n, elementName });
+      if (b) lines.push(b);
+      return lines;
+    }
+    case 'oxideType': {
+      const water = chem.reactions.find((r) => r.type === 'oxideWater' && r.key === q.subject);
+      const params = { formula: f, equation: water ? equationText(water) : '' };
+      if (q.answer === 'acidic' || q.answer === 'basic') return [info(`explain.oxide.${q.answer}${water ? 'Water' : ''}`, params)];
+      return [info(`explain.oxide.${q.answer}`, params)];
+    }
+    case 'solubility': {
+      const c = chem.get(q.subject);
+      const [{ ion: cation }, { ion: anion }] = c.ions;
+      const { rule, exceptions } = solubilityRule(cation.id, anion.id);
+      const group = i18n.t(`anionGroup.${anion.id}`);
+      const list = exceptions.map((id) => ion(chem.cations.get(id))).join(', ');
+      const lines = rule === 'cation'
+        ? [info('explain.sol.cation', { cation: ion(cation) })]
+        : rule === 'mostlyInsoluble' && !exceptions.length
+          ? [info('explain.sol.allInsoluble', { group: upperFirst(group) })] // the group starts this sentence
+          : [info(`explain.sol.${rule}`, { group, cations: list })];
+      if (SLIGHTLY_SOLUBLE.includes(q.subject)) lines.push(info('explain.sol.slightly', { formula: f }));
+      return lines;
+    }
+    case 'react': {
+      const p = pairOf(chem, q.subject);
+      if (!p.reacts) return [info('explain.react.no', { products: p.products.map(display).join(' + ') })];
+      return [
+        info(`explain.react.${p.reason.type}`, { species: display(p.reason.species) }),
+        { kind: 'equation', text: equationText(p) },
+      ];
+    }
+    default:
+      return [];
+  }
+}
 
 /** Balanced equation, atom check table and tips (SPEC §F5): always shown. */
 function balanceBlock(r, { i18n, chem }) {

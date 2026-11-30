@@ -3,6 +3,7 @@
 
 import { lcm, atomCounts, renderUnits, display } from './formula.js';
 import { isSoluble } from './solubility.js';
+import { buildReactPairs } from './react.js';
 
 export const LEVELS = ['easy', 'medium', 'hard'];
 export const levelIndex = (level) => LEVELS.indexOf(level);
@@ -117,6 +118,10 @@ export function buildChem({ ions, compounds: compoundData, reactions: reactionDa
       if (!species.has(c.formula)) species.set(c.formula, c);
     }
   }
+  // Metal oxides: basic, unless listed as amphoteric (SPEC §G4).
+  for (const s of species.values()) {
+    if (s.category === 'oxide') s.oxideType = (compoundData.amphotericOxides ?? []).includes(s.formula) ? 'amphoteric' : 'basic';
+  }
   // Nonmetal oxides.
   for (const o of compoundData.nonmetalOxides) {
     species.set(o.formula, {
@@ -228,8 +233,19 @@ export function buildChem({ ions, compounds: compoundData, reactions: reactionDa
     add('metalWater', [metal, 'H2O'], [ionic(cation.id, 'OH^-').formula, 'H2'], { key: metal });
   }
 
+  // "Will it react?" pairs (SPEC §G4).
+  const reactPairs = buildReactPairs({
+    species, get, ionic, reactions, balance,
+    noAcidSalt: reactionData.noAcidSalt ?? [],
+    levelOf: (...formulas) => maxLevel(...formulas.map((f) => get(f).level)),
+  });
+
   return {
-    cations, anions, species, reactions,
+    cations, anions, species, reactions, reactPairs,
+    /** "Will it react?" pairs available at a difficulty. */
+    reactPairsFor(level) {
+      return reactPairs.filter((p) => levelIndex(p.level) <= levelIndex(level));
+    },
     get,
     /** Compounds of a category (oxide/acid/base/salt) available at a difficulty. */
     compoundsFor(category, level) {

@@ -1,5 +1,10 @@
 {
   "note": "Curated acid + salt reactions (SPEC §B6). Coefficients are computed by the game. 'reason' is the product that makes the reaction happen.",
+  "noAcidSaltNote": "Acid + salt pairs that do NOT react (SPEC §G4): nothing forms a gas or a precipitate. Concentrated-acid cases are left out.",
+  "noAcidSalt": [
+    ["HNO3", "NaCl"], ["HCl", "KNO3"], ["HCl", "NaNO3"], ["HNO3", "KCl"], ["HCl", "Na2SO4"],
+    ["HNO3", "K2SO4"], ["HNO3", "CaCl2"], ["HCl", "Mg(NO3)2"], ["HCl", "Cu(NO3)2"], ["HNO3", "ZnCl2"]
+  ],
   "acidSalt": [
     { "reactants": ["Na2CO3", "HCl"],    "products": ["NaCl", "H2O", "CO2"],      "reason": { "type": "gas", "species": "CO2" } },
     { "reactants": ["CaCO3", "HCl"],     "products": ["CaCl2", "H2O", "CO2"],     "reason": { "type": "gas", "species": "CO2" } },

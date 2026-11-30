@@ -819,6 +819,120 @@ Cân bằng phương trình:            Balance the equation:
 
 ---
 
+# Part G — v2.1: Classification (approved)
+
+## G1. Goal
+
+The last v2.1 piece is a **Classification** group of Compounds categories. The player answers by clicking one labelled button. The buttons are the real categories, not made-up distractors (§B3.3). Classification is quick to play, and it trains the ideas behind Names and Reactions: what kind of compound something is, how an oxide behaves, what dissolves, and what reacts.
+
+## G2. Setup
+
+- **New option group:** **Classification** (Vietnamese: **Phân loại**), shown between Names & formulas and Reactions. It has a "Select all" box, and all of its categories are off by default.
+
+| Category | Vietnamese | Question | Buttons |
+|---|---|---|---|
+| **Compound type** | Loại hợp chất | What kind of compound is Ca(OH)₂? | Oxide · Acid · Base · Salt |
+| **Oxide type** | Loại oxide | What kind of oxide is SO₂? | Acidic · Basic · Amphoteric · Neutral |
+| **Solubility** | Tính tan | Is BaSO₄ soluble in water? | Soluble · Insoluble |
+| **Will it react?** | Có phản ứng không? | Does BaCl₂ + Na₂SO₄ react? | No · Yes (**No always on the left, Yes on the right**) |
+
+- **Mixing:** these categories can be mixed with any other Compounds category.
+- **Difficulty:** the compounds and reactions come from the pools for the chosen difficulty (§B5), the same as everywhere else.
+- **Timer:** **20 s** (`CLASSIFY_TIME_SECONDS`), because one click is quicker than typing.
+
+## G3. Answering
+
+- **Buttons:** one large button per answer, always in the same order. All four Oxide type buttons show even on Easy, where Neutral never comes up, because they are categories.
+- **Keyboard:** the keys **A S D F** pick the 1st to 4th button. Each button shows its key, like the power-up keys. Keys 1–6 stay with power-ups (§D6).
+- **After answering:**
+  - the right button lights up cyan;
+  - a wrong pick lights up magenta;
+  - the explanation appears below (§G5).
+
+## G4. Content and spread
+
+- **Compound type:** every oxide, acid, base and salt in the pool.
+  - **Spread evenly across the four answers.** Otherwise salts (241 of about 300 on Hard) would make "Salt" the right answer almost every time.
+  - Hard includes acid salts such as NaHCO₃ and KHSO₄. They start with a metal, not H, so they are salts.
+- **Oxide type:** every oxide in the pool, spread evenly across the types it allows.
+  - **Basic:** most metal oxides.
+  - **Acidic:** CO₂, SO₂, SO₃, P₂O₅, N₂O₅, NO₂, SiO₂.
+  - **Amphoteric:** Al₂O₃, ZnO, Cr₂O₃, PbO, SnO, SnO₂.
+  - **Neutral:** CO, NO.
+- **Solubility:** every base and salt in the pool, **half soluble and half insoluble**. Compounds that break down in water (Al₂S₃, Fe₂S₃, Cr₂S₃, marked "—" in school tables) are never asked. Slightly soluble compounds count as insoluble (§B10), and the explanation says "slightly soluble".
+- **Will it react?** Half Yes, half No. Pairs are taken from:
+
+| Pair | "Yes" (reacts) | "No" (doesn't react) |
+|---|---|---|
+| Acid + salt | the curated Acid + salt reactions (§B6) | **curated** pairs where nothing forms a gas or precipitate, e.g. HNO₃ + NaCl, HCl + KNO₃. Concentrated-acid cases such as H₂SO₄ + NaCl are left out |
+| Base + salt | the generated Base + salt reactions | generated: soluble base + salt where every product is soluble, e.g. NaOH + KCl |
+| Salt + salt (new) | generated: two soluble salts whose swapped products include a precipitate, e.g. BaCl₂ + Na₂SO₄, AgNO₃ + NaCl | generated: two soluble salts with only soluble products, e.g. NaCl + KNO₃ |
+
+## G5. Explanations (§B6a — always shown)
+
+| Category | Explanation |
+|---|---|
+| Compound type | The rule, then the ion breakdown (§B6a). Rules: "H first (not water) → acid", "metal + OH → base", "two elements, one of them O → oxide", "metal (or NH₄) + anion → salt" |
+| Oxide type | Why: acidic, "with water it forms an acid: SO₂ + H₂O → H₂SO₃"; basic, "reacts with acids to form salt + water (and with water to form a base, if that base is soluble: Na₂O → NaOH)"; amphoteric, "reacts with both acids and bases"; neutral, "doesn't react with water, acids or bases" |
+| Solubility | The solubility rule for the anion, e.g. "Sulfates are soluble except Ba, Pb, Ca*, Ag* (*slightly)", "All nitrates are soluble", "Na, K, NH₄ compounds are always soluble" |
+| Will it react? | Yes: the balanced equation and the reason ("BaSO₄ is insoluble and precipitates"). No: the products it would make, and "all soluble, no gas → no reaction" |
+
+## G6. Power-ups
+
+| Power-up | In Classification |
+|---|---|
+| **Scan / Gợi ý** | 4 buttons: **removes two wrong buttons**. 2 buttons: shows the rule to apply without giving the answer, e.g. "Look up the sulfate rule", "Would either product be a gas or a precipitate?" |
+| **Second chance** | 4 buttons only. On a 2-button question a second try would be a free answer, so Second chance isn't offered there |
+| Freeze, Shield, Double, Skip | Work as they do everywhere else |
+
+## G7. Points, makeover, progress
+
+- **Points:** the same as for every other question (§D2).
+- **Makeover round:** works the same as for other questions.
+- **Missed list:** shows the question and the right button, e.g. "Is BaSO₄ soluble in water? → Insoluble".
+
+## G8. Code changes
+
+- **`compounds.js`:**
+  - a `classify` question type with `kind`: compoundType, oxideType, solubility or react;
+  - generation spread evenly across answers;
+  - `check`, `feedback`, `hint` and `answerText`.
+  - The answer box gets a third look: a row of buttons (`inputKind` = 'choice', with `inputData` = the choices).
+- **Oxide type data:** add `oxideType` to metal oxides. They are basic unless listed as amphoteric; the list goes in `data/compounds.json`.
+- **`chem/react.js`** (new):
+  - builds the Yes/No pairs for "Will it react?" from the solubility table;
+  - adds a curated list of "No" pairs for acid + salt in `data/reactions.json`;
+  - generates salt + salt pairs.
+- **Solubility rule text** in the locales: one line per anion.
+- **Locale:** English and Vietnamese text for all of the above.
+
+## G9. Acceptance examples (planned tests)
+
+From §B9: SO₂ → acidic · Al₂O₃ → amphoteric · CO → neutral · Na₂O → basic · BaSO₄ → insoluble · NaNO₃ → soluble · BaCl₂ + Na₂SO₄ → reacts · NaCl + KNO₃ → doesn't react · Ca(OH)₂ → base. Also:
+
+| Case | Expected |
+|---|---|
+| NaHCO₃, Compound type | Salt |
+| Ca(OH)₂, Solubility | Insoluble, with "slightly soluble" in the explanation |
+| AgNO₃ + NaCl | reacts; AgCl precipitates |
+| NaOH + KCl | doesn't react |
+| HNO₃ + NaCl | doesn't react |
+| Generation, 20 Compound type questions (Hard) | each answer appears 3–7 times |
+| Generation, 20 Solubility questions | 8–12 soluble |
+| Scan on a 4-button question | 2 buttons left, one of them right |
+| Second chance on a 2-button question | not offered |
+| Keys A S D F | pick buttons 1–4; 1–6 still use power-ups |
+
+## G10. Decisions
+
+1. **Keys:** A S D F pick buttons 1–4, and every button shows its key so it's clear which key is which.
+2. **Timer:** 20 s.
+3. **Two-button questions:** no Second chance; same points as everything else.
+4. **Salt + salt:** included in "Will it react?".
+5. **Spread:** answers are spread evenly. For Yes/No, **No is always the left button (A) and Yes the right (S)**.
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** a cell is highlighted; the player types the symbol or name, with the same lenient name checking as §B3.2.

@@ -324,6 +324,7 @@ function showHint(hint) {
     clear(play.hintBox).append(h('strong', {}, `${config.POWERUPS.ICONS.scan} ${t('hint.title')}: `), t('hint.row'));
   } else {
     if (hint.kind === 'coef') play.answerBox?.lockCoefficient(hint.index, hint.value);
+    if (hint.kind === 'eliminate') play.answerBox?.removeChoices(hint.remove);
     play.hintBox.hidden = false;
     clear(play.hintBox).append(h('strong', {}, `${config.POWERUPS.ICONS.scan} ${t('hint.title')}: `), hint.lines.join(' '));
   }
@@ -437,6 +438,7 @@ function showFinal(result) {
   const entry = round.entry;
   play.table?.setEnabled(false);
   play.answerBox?.disable();
+  if (result.choice !== undefined || question.type === 'classify') play.answerBox?.markChoices(question.answer, result.choice);
   if (play.table) play.hintBox.hidden = true; // the lit row stays visible on the board
 
   if (play.table) {
@@ -558,6 +560,12 @@ document.addEventListener('keydown', (e) => {
       if (kind === 'retry') startRetry();
       else usePowerup(kind);
     }
+    return;
+  }
+
+  // A S D F pick answer buttons (SPEC §G3).
+  if (!inField && !e.altKey && !e.ctrlKey && !e.metaKey && !round.answered && app.play?.answerBox?.pressKey(e.key)) {
+    e.preventDefault();
     return;
   }
 

@@ -98,7 +98,8 @@ export class Round {
     if (!this.inProgress) throw new Error(`Cannot answer in phase ${this.phase}`);
     if (this.entry) throw new Error('Question already answered');
     const question = this.current();
-    const retryAvailable = this.canUse('retry');
+    // Modes can turn Second chance off for a question (2-button questions, SPEC §G6).
+    const retryAvailable = this.canUse('retry') && (this.mode.retryAllowed?.(question) ?? true);
     const result = this.mode.check(question, response, this.ctx);
     const entry = { question, result, meta, points: 0 };
     this.currentResults.push(entry);

@@ -27,6 +27,7 @@
 
   "amphotericOxides": ["Al2O3", "ZnO", "Cr2O3", "PbO", "SnO", "SnO2"],
 
+  "amphotericOxides": ["Al2O3", "ZnO", "Cr2O3", "PbO", "SnO", "SnO2"],
   "exclude": [
     { "note": "carbonates/sulfites of +3/+4 metals don't exist", "cations": ["Al^3+", "Fe^3+", "Cr^3+", "Sn^4+"], "anions": ["CO3^2-", "SO3^2-"] },
     { "note": "CuCO3 is a basic carbonate; Cu2+ oxidises I- to CuI", "cations": ["Cu^2+"], "anions": ["CO3^2-", "I^-"] },

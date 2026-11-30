@@ -288,6 +288,26 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .coef-note:empty { display: none; }
 .answer-box.is-coef .answer-row { align-items: center; }
 .bal-coef { color: var(--gold); }
+
+/* Classification: answer buttons with their keys (SPEC §G3) */
+.answer-row[hidden], .choice-row[hidden] { display: none; }
+.choice-row { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: .6rem; }
+.choice {
+  display: flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3.4rem; padding: .5rem .8rem;
+  font: 600 1.15rem var(--font-display); color: var(--text); background: var(--surface-2);
+  border: 2px solid var(--border-strong); border-radius: 10px; cursor: pointer; transition: border-color .12s, transform .12s;
+}
+.choice:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+.choice:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--glow-accent); }
+.choice-key {
+  font-size: .78rem; min-width: 1.5rem; padding: .1rem .35rem; border-radius: 5px;
+  border: 1px solid var(--border-strong); color: var(--muted); background: var(--bg);
+}
+.choice:disabled { cursor: default; }
+.choice.is-removed { opacity: .25; text-decoration: line-through; }
+.choice.is-picked { border-color: var(--accent); }
+.choice.is-right { border-color: var(--accent); background: rgba(76, 224, 210, .16); color: var(--accent); opacity: 1; }
+.choice.is-wrong { border-color: var(--hot); background: rgba(255, 107, 139, .16); color: var(--hot); opacity: 1; }
 .bal-table { border-collapse: collapse; margin: .35rem 0 .2rem; font-family: var(--font-display); font-size: .98rem; }
 .bal-table th, .bal-table td { padding: .2rem .8rem .2rem 0; text-align: left; }
 .bal-table thead th { color: var(--muted); font-weight: 500; font-size: .85rem; font-family: var(--font-text); }
