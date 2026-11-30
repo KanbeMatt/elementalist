@@ -233,16 +233,18 @@ function renderPlay() {
   showQuestion();
 }
 
-function renderStatus() {
+/** HUD line. `celebrate` makes the score and streak pop after a correct answer. */
+function renderStatus({ celebrate = false } = {}) {
   const { round, play } = app;
   const makeover = round.phase === PHASES.MAKEOVER;
+  const pop = celebrate ? ' pop' : '';
   clear(play.status).append(
     h('div', { class: 'status-left' },
       makeover && h('span', { class: 'badge' }, t('play.makeover')),
       h('span', {}, t('play.question', { n: round.index + 1, total: round.questions.length }))),
     h('div', { class: 'status-right' },
-      !makeover && h('span', {}, t('play.score', { score: round.score })),
-      !makeover && h('span', {}, t('play.streak', { streak: round.streak })),
+      !makeover && h('span', { class: `hud-score${pop}` }, t('play.score', { score: round.score })),
+      !makeover && h('span', { class: `hud-streak${round.streak ? '' : ' is-zero'}${pop}` }, t('play.streak', { streak: round.streak })),
       h('button', { type: 'button', class: 'link', onclick: quitRound }, t('play.quit'))),
   );
 }
@@ -294,7 +296,7 @@ function answer(response) {
       renderFeedbackLines(lines)),
     next,
   );
-  renderStatus();
+  renderStatus({ celebrate: result.correct });
   next.focus({ preventScroll: true });
 }
 

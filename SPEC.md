@@ -84,7 +84,7 @@ Empty cells are colored so students learn the families. A legend under the table
 | Lanthanides | f-block row 1 |
 | Actinides | f-block row 2 |
 
-Colors must stay readable in both light and dark themes, and correct/wrong states must also be shown by an icon (✓/✗) and border, not by color alone.
+Each family has a bright edge and a dark tint of the same hue (theme in §12a). Correct/wrong states must also be shown by an icon (✓/✗) and border, not by color alone.
 
 ## 4. Data
 
@@ -208,6 +208,17 @@ These become automated tests.
 - **Question types are plug-ins.** Each type (`js/core/modes/locate.js` today) exports the same shape: `id`, `options` (setup switches), `generateRound(options)`, `check(question, response)`, and `itemKey(question)`. The setup menu, round engine, makeover round, scoring and progress work with any type registered in `js/core/modes/index.js`.
 - **The round engine** (`js/core/round.js`) only knows about questions and results, not about chemistry, so typed-answer modes reuse it unchanged.
 - **The table view** (`js/ui/tableView.js`) is reusable for modes that highlight a cell (Identify).
+
+## 12a. Visual style — "Sci-fi lab arcade"
+
+Chosen so the game can grow into power-ups and other game mechanics.
+- **Dark only:** deep navy background with a faint lab grid; cards one step lighter.
+- **Signal colours:** cyan = primary action and correct · magenta = wrong / time running out · gold = streaks, rewards, warnings, category badges.
+- **Element cells:** bright family-coloured edge on a dark tint of the same hue; hover lights the edge up. Correct/wrong cells glow cyan/magenta.
+- **HUD:** question counter, score and streak in the display font; score and streak pop after a correct answer.
+- **Fonts:** Space Grotesk for headings, HUD, formulas and the answer box; Be Vietnam Pro for body text. Both cover all Vietnamese diacritics (checked with stacked accents such as ỹ ặ ẫ ữ ợ). Loaded from Google Fonts with system-font fallbacks.
+- **Motion:** short pops and pulses only, turned off for `prefers-reduced-motion`.
+- All theme values are CSS variables at the top of `css/style.css`.
 
 ## 12. Out of scope for v1
 
@@ -463,4 +474,5 @@ Metal + acid (Zn + HCl), metal + salt displacement (needs the reactivity series)
 # Part C — Later ideas
 
 - **Identify mode:** a cell is highlighted; the player types the symbol or name, with the same lenient name checking as §B3.2.
+- **Power-ups and game mechanics** (to be specced): e.g. points with combo multipliers, extra time, 50/50-style hints (narrow the table to a block or period), a shield that saves a streak, earned by streaks. The arcade style (§12a) and the gold "reward" colour are reserved for this.
 - Mixed mode (Locate + Compounds), metal + acid and displacement reactions, ionic equations, electron configurations, sound, leaderboards.
