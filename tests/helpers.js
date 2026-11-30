@@ -11,3 +11,4 @@ export function memoryStorage() {
   const map = new Map();
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)) };
 }
+export const vi = read('locales/vi.json');

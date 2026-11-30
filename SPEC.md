@@ -580,6 +580,136 @@ Rules:
 
 ---
 
+# Part E — v4: Vietnamese (approved)
+
+## E1. Goal
+
+Play every mode (Locate, Compounds, power-ups, explanations) fully in Vietnamese, the way Vietnamese students learn chemistry at school. §10 already set up the structure, so most of the work is the locale file `locales/vi.json`. Chemistry naming needs a few small code changes (§E7).
+
+## E2. Which names? Two naming systems
+
+Vietnamese schools use two naming systems:
+
+| | 2018 curriculum (IUPAC-based) | Older textbooks (Vietnamized) |
+|---|---|---|
+| NaCl | sodium chloride | natri clorua |
+| H₂SO₄ | sulfuric acid | axit sunfuric |
+| NaOH | sodium hydroxide | natri hiđroxit |
+| Fe₂O₃ | iron(III) oxide | sắt(III) oxit |
+| CuSO₄ | copper(II) sulfate | đồng(II) sunfat |
+| CO₂ | carbon dioxide | cacbon đioxit, khí cacbonic |
+
+**Proposed default:**
+- **Show the 2018 names.**
+- **Accept the older names with a note**, using the existing "old name" warning from §B3.2. For example: "Tên theo chương trình mới: **sodium chloride**". The answer still counts as correct.
+- **Element names** follow the 2018 textbooks. For a few common elements a Vietnamese name may still be used (for example sắt, đồng, vàng, bạc). The exact list will be taken from the textbook's periodic table, and you check it (§E10).
+
+Each name list puts the shown name first and every accepted alternative after it:
+- `"26": ["sắt", "iron"]`
+- `"11": ["sodium", "natri"]`
+
+## E3. Typing names in Vietnamese — the lenient checker (§B3.2, extended)
+
+| Accepted silently | Example |
+|---|---|
+| English names (the 2018 names are mostly the same as the English ones) | `sodium chloride` |
+| Spelling variants | hiđro = hidro, hiđroxit = hidroxit, sunfat = sulfat, photphat = phosphat, cacbon = carbon |
+| Mixing old and new parts | `natri chloride` (gets the old-name note) |
+| The same Roman numeral forms as in English | `sắt(III)` = `sắt (III)` = `sắt III` |
+
+| Accepted **with a warning** | Warning |
+|---|---|
+| No accents or wrong accents: `sat(III) oxit`, `đông(II) sunfat` | "Kiểm tra dấu: **sắt(III) oxide**" |
+| Old name (§E2) | "Tên theo chương trình mới: **…**" |
+| `axit` missing from an older acid name: `sunfuric` | "Thêm **axit**: axit sunfuric" |
+
+| Always **wrong** | |
+|---|---|
+| The same rules as in English | wrong ion ending (`sunfit` for `sunfat`), wrong Roman numeral, wrong prefix |
+
+How accents are checked:
+- Both the answer and the accepted names are compared twice: once as typed, and once **without accents** (diacritics removed, đ → d).
+- A match only without accents counts as correct, with the accent warning.
+- The typo rule is applied to the accent-free words, so the rule that keeps `sulfite` from being "corrected" to `sulfate` still holds.
+
+## E4. Text and tone
+
+- Address the player as **"bạn"**, in a friendly and short tone, as in a game.
+- Example prompts and feedback:
+
+| Key | English | Vietnamese |
+|---|---|---|
+| `locate.byName` | Where is {element}? | Nguyên tố {element} nằm ở đâu? |
+| `locate.byMass` | Where is the element with atomic mass ≈ {mass}? | Nguyên tố nào có nguyên tử khối ≈ {mass}? |
+| `compounds.prompt.toFormula` | Write the formula of {name}. | Viết công thức của {name}. |
+| `compounds.prompt.toName` | Name {formula}. | Gọi tên {formula}. |
+| `feedback.correct` / `.wrong` / `.timeout` | Correct! / Not quite. / Time's up! | Chính xác! / Chưa đúng. / Hết giờ! |
+| `feedback.position` | … is in group {groupLabel} ({group}), period {period} | … thuộc nhóm {groupLabel} ({group}), chu kỳ {period} |
+
+- **Chemistry terms** use the textbook words:
+  - chu kỳ (period), nhóm (group), nguyên tử khối (atomic mass), số hiệu nguyên tử (atomic number);
+  - oxide (older: oxit), acid (older: axit), base (older: bazơ), muối (salt);
+  - kim loại kiềm (alkali metal), khí hiếm (noble gas), and so on.
+- **Power-ups:** ❄ Đóng băng · ◎ Gợi ý · ⛨ Khiên · ↺ Cơ hội thứ hai · ✦ Nhân đôi · ⏭ Bỏ qua.
+- **Explanations** (§B6a) use the same layout. For example:
+  - **Na⁺** = ion sodium, **Cl⁻** = ion chloride;
+  - Tổng điện tích: (+1) + (−1) = 0.
+
+## E5. Numbers and formulas
+
+- **Decimals** use a comma, for example nguyên tử khối ≈ 35,5. This already works through `Intl.NumberFormat` (§4.3).
+- **Points** use a dot as the thousands separator, for example 1.250 điểm.
+- **Formulas, symbols, equations and Roman numerals** are the same in both languages.
+
+## E6. Choosing the language
+
+- **Switching:** use the language switch in the header, which already exists, can't be changed mid-round, and is saved.
+- **First visit:** Vietnamese if the browser language starts with `vi`, otherwise English.
+- **Progress:** best scores and missed items are **shared between languages**, because the questions are the same.
+
+## E7. Code changes needed
+
+1. **Accent folding** in `normalizeName`, the extra accent-free comparison and the accent warning (§E3).
+2. **Old names for acids, oxides and simple substances.** Today old names only exist for ions (`chem.old`); add `chem.oldCompounds`, keyed by formula. Element names are plain lists (all accepted, first shown).
+3. **The `axit` word goes before the name.** Replace `chem.acidWord` with `chem.acidTemplates` (`["{name} acid"]` in English, `["{name} acid", "axit {name}"]` in Vietnamese) so the missing-"acid" warning works in both word orders.
+4. **Remaining English text.** Remove any user-facing English still written in JS, such as the units in timer labels; the i18n test already catches most of this.
+5. **`config.LANGUAGES`** becomes `['en', 'vi']`.
+
+## E8. Layout
+
+- **Space:** Vietnamese text is often 20–30 % longer.
+- **Check at 1280×720** that nothing overflows or wraps badly in:
+  - the question card and power-up buttons;
+  - the setup switches;
+  - the results screen;
+  - the explanation legend.
+- **Long labels:** if a label is too long, use a shorter Vietnamese wording rather than a smaller font.
+
+## E9. Acceptance examples (planned tests)
+
+| Input | Expected |
+|---|---|
+| Locale check | every key in `en.json` exists in `vi.json`, with the same `{placeholders}` |
+| vi, Name `NaCl`, typed `sodium chloride` | correct |
+| vi, Name `NaCl`, typed `natri clorua` | correct + "Tên theo chương trình mới: sodium chloride" |
+| vi, Name `Fe2O3`, typed `sat(III) oxit` | correct + accent warning + old-name note |
+| vi, Name `Na2SO3`, typed `natri sunfat` | **wrong** (sunfat ≠ sunfit) |
+| vi, Name `H2SO4`, typed `sunfuric` | correct + "Thêm axit" |
+| vi, Locate byMass Cl | prompt shows `35,5` |
+| vi, element 26 | shows `sắt` (if §E10 keeps it), accepts `iron` |
+| Language switch | disabled during a round; choice survives reload |
+
+## E10. Decisions
+
+1. **Naming:** show the 2018 names; accept the older Vietnamized names as correct with a note.
+2. **Element names:** IUPAC names (as in the 2018 textbooks), except ten familiar elements that show their Vietnamese name first because players know them better: Nhôm, Lưu huỳnh, Sắt, Đồng, Kẽm, Bạc, Thiếc, Vàng, Thủy ngân, Chì. Older Vietnamized names (Natri, Heli, Cacbon …) are accepted too.
+3. **Missing or wrong accents:** correct, with a warning.
+4. **Translation review:** a side-by-side English / Vietnamese review sheet before committing.
+5. **Tone and words:** "bạn"; the Scan power-up is called **Gợi ý** in Vietnamese; **chu kỳ** (not chu kì).
+6. **Review wording:** power-ups are **Trợ giúp**; the makeover round is **Vòng gỡ gạc**; a metal's charge in names and Roman numerals is **hóa trị** ("Hóa trị mấy? Kim loại này có nhiều hơn một hóa trị, hãy thêm số La Mã: …"). "Điện tích" stays only for charge sums ("cân bằng điện tích").
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** a cell is highlighted; the player types the symbol or name, with the same lenient name checking as §B3.2.

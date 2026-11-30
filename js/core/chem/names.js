@@ -30,6 +30,11 @@ export function normalizeName(text, spelling = {}) {
 const isRoman = (token) => /^\([ivx]+\)$/.test(token);
 const join = (tokens) => tokens.join(' ');
 
+/** Removes Vietnamese accents (and any other diacritics): "sắt(III) oxit" → "sat(III) oxit" (SPEC §E3). */
+export function fold(text) {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFC');
+}
+
 function fill(template, params) {
   return template.replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m);
 }
@@ -46,9 +51,15 @@ export function compoundNames(compound, chemNames, elementName = (s) => s) {
     case 'ionic': {
       const [{ ion: cation }, { ion: anion }] = compound.ions;
       const template = chemNames.templates.ionic;
+      const oldNames = (ion) => chemNames.old?.[ion.id] ?? [];
       for (const c of ionNames(cation)) for (const a of ionNames(anion)) accepted.push(fill(template, { cation: c, anion: a }));
-      for (const c of chemNames.old[cation.id] ?? []) for (const a of ionNames(anion)) old.push(fill(template, { cation: c, anion: a }));
-      for (const a of chemNames.old[anion.id] ?? []) for (const c of ionNames(cation)) old.push(fill(template, { cation: c, anion: a }));
+      // Any mix with at least one old part is an old name (e.g. "natri clorua", "natri chloride").
+      for (const c of [...ionNames(cation), ...oldNames(cation)]) {
+        for (const a of [...ionNames(anion), ...oldNames(anion)]) {
+          const name = fill(template, { cation: c, anion: a });
+          if (!accepted.includes(name)) old.push(name);
+        }
+      }
       break;
     }
     case 'acid':
@@ -63,6 +74,7 @@ export function compoundNames(compound, chemNames, elementName = (s) => s) {
     default:
       accepted = chemNames.species[compound.formula] ?? [compound.formula];
   }
+  if (compound.kind !== 'ionic') old = chemNames.oldCompounds?.[compound.formula] ?? [];
   return { display: accepted[0] ?? compound.formula, accepted, old };
 }
 
@@ -72,11 +84,11 @@ function vocabulary(chemNames) {
   if (!vocabCache.has(chemNames)) {
     const words = new Set();
     const addAll = (list) => list.forEach((name) => normalizeName(name, chemNames.spelling).tokens.forEach((t) => !isRoman(t) && words.add(t)));
-    for (const group of [chemNames.ions, chemNames.acids, chemNames.oxides, chemNames.species, chemNames.old]) {
+    for (const group of [chemNames.ions, chemNames.acids, chemNames.oxides, chemNames.species, chemNames.old, chemNames.oldCompounds]) {
       Object.values(group ?? {}).forEach(addAll);
     }
     addAll(chemNames.extraWords ?? []);
-    vocabCache.set(chemNames, words);
+    vocabCache.set(chemNames, { words, folded: new Set([...words].map(fold)) });
   }
   return vocabCache.get(chemNames);
 }
@@ -108,42 +120,64 @@ function correctTypos(tokens, vocab) {
   return { tokens: out, fixed };
 }
 
+/** "{name} acid" / "axit {name}": the forms an acid name can take without its acid word. */
+function acidTemplates(chemNames) {
+  return chemNames.acidTemplates ?? [`{name} ${chemNames.acidWord ?? 'acid'}`];
+}
+
 /**
  * Checks a typed name.
+ * Tries the answer as typed, then with one spelling slip fixed; then the same again with accents removed
+ * (correct, with an accent warning).
  * @returns {{ correct: boolean, warnings: Array<{key, params}>, hint: {key, params}|null }}
  */
 export function checkName(typed, compound, chemNames, elementName) {
   const names = compoundNames(compound, chemNames, elementName);
   const norm = (n) => join(normalizeName(n, chemNames.spelling).tokens);
-  const accepted = names.accepted.map(norm);
-  const old = names.old.map(norm);
   const shown = { name: names.display };
+  const list = (kind, raw) => raw.map((name) => ({ name, kind, exact: norm(name), folded: fold(norm(name)) }));
+  const all = [...list('accepted', names.accepted), ...list('old', names.old)];
 
   const { tokens, arabic } = normalizeName(typed, chemNames.spelling);
   const warnings = [];
   if (arabic) warnings.push({ key: 'check.roman', params: shown });
 
-  const typo = correctTypos(tokens, vocabulary(chemNames));
-  const candidates = [{ tokens, spelling: [] }];
-  if (typo.fixed.length) candidates.push({ tokens: typo.tokens, spelling: typo.fixed });
-
-  for (const cand of candidates) {
-    const s = join(cand.tokens);
-    const spellWarn = cand.spelling.length ? [{ key: 'check.spelling', params: { words: cand.spelling.join(', ') } }] : [];
-    if (accepted.includes(s)) return { correct: true, warnings: [...warnings, ...spellWarn], hint: null };
-    if (old.includes(s)) return { correct: true, warnings: [...warnings, ...spellWarn, { key: 'check.oldName', params: shown }], hint: null };
-    if (compound.kind === 'acid' && accepted.some((a) => a === `${s} ${chemNames.acidWord}`)) {
-      return { correct: true, warnings: [...warnings, ...spellWarn, { key: 'check.addAcid', params: shown }], hint: null };
+  const vocab = vocabulary(chemNames);
+  const passes = [
+    { key: 'exact', tokens, vocab: vocab.words },
+    { key: 'folded', tokens: tokens.map(fold), vocab: vocab.folded },
+  ];
+  for (const pass of passes) {
+    const typo = correctTypos(pass.tokens, pass.vocab);
+    const candidates = [{ tokens: pass.tokens, spelling: [] }];
+    if (typo.fixed.length) candidates.push({ tokens: typo.tokens, spelling: typo.fixed });
+    for (const cand of candidates) {
+      const s = join(cand.tokens);
+      const extra = cand.spelling.length ? [{ key: 'check.spelling', params: { words: cand.spelling.join(', ') } }] : [];
+      const accentWarn = (name) => (pass.key === 'folded' ? [{ key: 'check.accents', params: { name } }] : []);
+      const hit = all.find((n) => n[pass.key] === s);
+      if (hit) {
+        const oldWarn = hit.kind === 'old' ? [{ key: 'check.oldName', params: shown }] : [];
+        return { correct: true, warnings: [...warnings, ...extra, ...accentWarn(hit.name), ...oldWarn], hint: null };
+      }
+      if (compound.kind === 'acid') {
+        for (const tpl of acidTemplates(chemNames)) {
+          const full = all.find((n) => n[pass.key] === (pass.key === 'folded' ? fold(norm(fill(tpl, { name: s }))) : norm(fill(tpl, { name: s }))));
+          if (full) {
+            const oldWarn = full.kind === 'old' ? [{ key: 'check.oldName', params: shown }] : [];
+            return { correct: true, warnings: [...warnings, ...extra, ...accentWarn(full.name), { key: 'check.addAcid', params: { name: full.name } }, ...oldWarn], hint: null };
+          }
+        }
+      }
     }
   }
 
   // Right metal and anion but no Roman numeral, for a metal with two charges.
-  const withoutRoman = accepted.map((a) => join(a.split(' ').filter((t) => !isRoman(t))));
-  const hasRoman = accepted.some((a) => a.split(' ').some(isRoman));
-  for (const cand of candidates) {
-    if (hasRoman && withoutRoman.includes(join(cand.tokens))) {
-      return { correct: false, warnings: [], hint: { key: 'check.whichCharge', params: shown } };
-    }
+  const noRoman = (n) => join(n.split(' ').filter((t) => !isRoman(t)));
+  const hasRoman = all.some((n) => n.exact.split(' ').some(isRoman));
+  const typedFolded = fold(join(tokens));
+  if (hasRoman && all.some((n) => fold(noRoman(n.exact)) === typedFolded)) {
+    return { correct: false, warnings: [], hint: { key: 'check.whichCharge', params: shown } };
   }
   return { correct: false, warnings: [], hint: null };
 }

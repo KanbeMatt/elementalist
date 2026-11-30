@@ -581,7 +581,10 @@ async function init() {
       Object.assign(app.settings, savedSettings, { options: savedSettings.options ?? {}, powerups: savedSettings.powerups ?? true });
     }
     const saved = app.progress.language;
-    await setLanguage(config.LANGUAGES.includes(saved) ? saved : config.DEFAULT_LANGUAGE);
+    // First visit: follow the browser language if we have it (SPEC §E6).
+    const browser = (navigator.language ?? '').slice(0, 2).toLowerCase();
+    const first = config.LANGUAGES.includes(browser) ? browser : config.DEFAULT_LANGUAGE;
+    await setLanguage(config.LANGUAGES.includes(saved) ? saved : first);
     renderSetup();
   } catch (err) {
     console.error(err);

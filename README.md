@@ -20,7 +20,7 @@ data/elements.json        118 elements: position, family, masses (no names)
 data/ions.json            cations/anions with charges and difficulty levels
 data/compounds.json       nonmetal oxides, acids, exclusion rules
 data/reactions.json       curated acid + salt reactions
-locales/en.json           all UI text, element names, ion/compound names
+locales/en.json, vi.json  all UI text, element names, ion/compound names
 js/config.js              timer length, round lengths, variant mix, languages
 js/core/                  pure game logic, tested in Node
   elements.js             group labels, families, grid layout
@@ -39,11 +39,14 @@ scripts/serve.js          tiny static server for local dev
 tests/                    node --test
 ```
 
-## Adding Vietnamese
+## Languages
 
-1. Copy `locales/en.json` to `locales/vi.json`, set `"locale": "vi"`, translate `messages`, and list the names for each element (first one is shown, all are accepted later), e.g. `"11": ["Natri", "Sodium"]`.
-2. Add `'vi'` to `LANGUAGES` in `js/config.js`.
-3. `npm test` checks that every key used in the code exists.
+English (`locales/en.json`) and Vietnamese (`locales/vi.json`, SPEC Part E). To add another:
+
+1. Copy `locales/en.json` to `locales/<code>.json`, set `"locale"`, translate `messages`, and list the names for each element (first one is shown, all are accepted).
+2. In `chem`, give the shown names in `ions` / `acids` / `oxides`, older names in `old` (ions) and `oldCompounds` (by formula), and the acid word order in `acidTemplates`.
+3. Add the code to `LANGUAGES` in `js/config.js` and a `lang.<code>` label to every locale.
+4. `npm test` checks that every key exists with the same `{placeholders}`.
 
 ## Adding a question type
 

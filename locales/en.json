@@ -147,6 +147,7 @@
     "check.roman": "Write the charge as a Roman numeral: {name}.",
     "check.oldName": "That's an old name. The modern name is {name}.",
     "check.addAcid": "Don't forget “acid”: {name}.",
+    "check.accents": "Check the accents: {name}.",
     "check.whichCharge": "Which charge? This metal has more than one, so add a Roman numeral: {name}.",
     "check.unstable": "{acid} breaks down straight away into {products}, so write those.",
     "check.missing": "Missing: {formulas}.",
@@ -222,7 +223,7 @@
     "templates": {
       "ionic": "{cation} {anion}"
     },
-    "acidWord": "acid",
+    "acidTemplates": ["{name} acid"],
     "ions": {
       "H^+": ["hydrogen"],
       "Li^+": ["lithium"],

@@ -1,0 +1,1128 @@
+{
+  "locale": "vi",
+  "messages": {
+    "app.title": "Elementalist",
+    "app.tagline": "Học bảng tuần hoàn qua trò chơi",
+    "header.language": "Ngôn ngữ",
+    "lang.en": "English",
+    "lang.vi": "Tiếng Việt",
+    "setup.title": "Ván mới",
+    "setup.mode": "Chế độ",
+    "setup.difficulty": "Độ khó",
+    "setup.length": "Số câu hỏi",
+    "setup.lengthAll": "Tất cả ({count})",
+    "setup.start": "Bắt đầu",
+    "setup.best": "Kỷ lục: {points} điểm · đúng {score}/{total}",
+    "setup.bestNone": "Chưa có kỷ lục cho thiết lập này",
+    "setup.missedHint": "{count} nguyên tố bạn từng trả lời sai sẽ xuất hiện thường xuyên hơn.",
+    "mode.locate.name": "Tìm vị trí",
+    "mode.locate.desc": "Tìm nguyên tố trên bảng tuần hoàn trống.",
+    "mode.locate.option.byName": "Tên nguyên tố",
+    "mode.locate.option.byName.desc": "“Neon nằm ở đâu?”",
+    "mode.locate.option.byMass": "Nguyên tử khối",
+    "mode.locate.option.byMass.desc": "“Nguyên tử khối ≈ 16?”",
+    "mode.locate.option.byNumber": "Số hiệu nguyên tử",
+    "mode.locate.option.byNumber.desc": "“Số hiệu nguyên tử 8?”",
+    "difficulty.easy": "Dễ",
+    "difficulty.easy.desc": "Nguyên tố 1–20 (H đến Ca)",
+    "difficulty.medium": "Trung bình",
+    "difficulty.medium.desc": "Dễ + 17 nguyên tố thường gặp",
+    "difficulty.hard": "Khó",
+    "difficulty.hard.desc": "Nguyên tố 1–92 (H đến U)",
+    "difficulty.impossible": "Bất khả thi",
+    "difficulty.impossible.desc": "Cả 118 nguyên tố",
+    "play.question": "Câu {n}/{total}",
+    "play.score": "Đúng {score}",
+    "play.streak": "Chuỗi {streak}",
+    "play.makeover": "Vòng gỡ gạc",
+    "play.next": "Tiếp",
+    "play.finish": "Xem kết quả",
+    "play.quit": "Thoát ván",
+    "play.secondsLeft": "{seconds}s",
+    "locate.byName": "{element} nằm ở đâu?",
+    "locate.byNumber": "Nguyên tố có số hiệu nguyên tử {number} nằm ở đâu?",
+    "locate.byMass": "Nguyên tố có nguyên tử khối ≈ {mass} nằm ở đâu?",
+    "feedback.correct": "Chính xác!",
+    "feedback.wrong": "Chưa đúng.",
+    "feedback.timeout": "Hết giờ!",
+    "feedback.identityNumber": "Số hiệu nguyên tử {number} là {name} ({symbol}).",
+    "feedback.identityMass": "Nguyên tử khối ≈ {mass} là {name} ({symbol}).",
+    "feedback.position": "{name} ({symbol}) thuộc nhóm {groupLabel} ({group}), chu kỳ {period} · {family}.",
+    "feedback.positionF": "{name} ({symbol}) thuộc hàng {family}, chu kỳ {period}.",
+    "feedback.clicked": "Bạn đã chọn {name} ({symbol}), nhóm {groupLabel} ({group}), chu kỳ {period}.",
+    "feedback.clickedF": "Bạn đã chọn {name} ({symbol}), hàng {family}, chu kỳ {period}.",
+    "results.title": "Hoàn thành ván",
+    "results.finalTitle": "Kết quả",
+    "results.score": "Đúng {score}/{total}",
+    "results.accuracy": "Độ chính xác {percent}%",
+    "results.bestStreak": "Chuỗi dài nhất {streak}",
+    "results.makeover": "Vòng gỡ gạc: sửa được {fixed}/{total}",
+    "results.newBest": "Kỷ lục điểm mới!",
+    "results.toPractise": "Cần luyện thêm",
+    "results.allCorrect": "Không có gì cần luyện thêm. Giỏi lắm!",
+    "results.makeoverIntro": "Bạn đã sai {count} câu. Thử lại trong vòng gỡ gạc nhé? Điểm ở trên sẽ không thay đổi.",
+    "results.startMakeover": "Bắt đầu vòng gỡ gạc",
+    "results.skipMakeover": "Bỏ qua",
+    "results.playAgain": "Chơi lại",
+    "results.changeSettings": "Đổi thiết lập",
+    "table.label": "Bảng tuần hoàn",
+    "table.cell": "Nhóm {groupLabel}, chu kỳ {period}",
+    "table.cellF": "Hàng {family}, cột {col}",
+    "legend.title": "Nhóm",
+    "family.hydrogen": "Hydrogen",
+    "family.alkali": "Kim loại kiềm",
+    "family.alkaline-earth": "Kim loại kiềm thổ",
+    "family.transition": "Kim loại chuyển tiếp",
+    "family.boron": "Nhóm boron",
+    "family.carbon": "Nhóm carbon",
+    "family.nitrogen": "Nhóm nitrogen",
+    "family.chalcogen": "Nhóm oxygen",
+    "family.halogen": "Halogen",
+    "family.noble-gas": "Khí hiếm",
+    "family.lanthanide": "Lanthanide",
+    "family.actinide": "Actinide",
+    "setup.group.questionTypes": "Dạng câu hỏi",
+    "setup.group.names": "Tên & công thức",
+    "setup.group.directions": "Chiều hỏi",
+    "setup.group.reactions": "Phản ứng",
+    "setup.selectAll": "Chọn tất cả",
+    "setup.error.noCategory": "Hãy chọn ít nhất một loại.",
+    "setup.error.noDirection": "Hãy chọn ít nhất một chiều hỏi cho Tên & công thức.",
+    "mode.compounds.name": "Hợp chất",
+    "mode.compounds.desc": "Gọi tên hợp chất, viết công thức, hoàn thành phản ứng.",
+    "mode.compounds.option.cat.oxide": "Oxide",
+    "mode.compounds.option.cat.oxide.desc": "Na₂O, Fe₂O₃, SO₃…",
+    "mode.compounds.option.cat.acid": "Acid",
+    "mode.compounds.option.cat.acid.desc": "HCl, H₂SO₄, HNO₃…",
+    "mode.compounds.option.cat.base": "Base",
+    "mode.compounds.option.cat.base.desc": "NaOH, Ca(OH)₂, Fe(OH)₃…",
+    "mode.compounds.option.cat.salt": "Muối",
+    "mode.compounds.option.cat.salt.desc": "NaCl, CuSO₄, Al₂(SO₄)₃…",
+    "mode.compounds.option.dir.toFormula": "Tên → công thức",
+    "mode.compounds.option.dir.toFormula.desc": "“Viết công thức của sodium oxide”",
+    "mode.compounds.option.dir.toName": "Công thức → tên",
+    "mode.compounds.option.dir.toName.desc": "“Gọi tên Na₂O”",
+    "mode.compounds.option.rx.oxideWater": "Oxide + nước",
+    "mode.compounds.option.rx.oxideWater.desc": "Na₂O + H₂O → ?",
+    "mode.compounds.option.rx.metalNonmetal": "Kim loại + phi kim",
+    "mode.compounds.option.rx.metalNonmetal.desc": "Fe + Cl₂ → ?",
+    "mode.compounds.option.rx.acidBase": "Acid + base",
+    "mode.compounds.option.rx.acidBase.desc": "NaOH + HCl → ?",
+    "mode.compounds.option.rx.acidSalt": "Acid + muối",
+    "mode.compounds.option.rx.acidSalt.desc": "Na₂CO₃ + HCl → ?",
+    "mode.compounds.option.rx.baseSalt": "Base + muối",
+    "mode.compounds.option.rx.baseSalt.desc": "NaOH + CuSO₄ → ?",
+    "mode.compounds.option.rx.metalWater": "Kim loại + nước",
+    "mode.compounds.option.rx.metalWater.desc": "Na + H₂O → ?",
+    "difficulty.easy.desc.compounds": "Ion thường gặp, chỉ có một hóa trị",
+    "difficulty.medium.desc.compounds": "+ Fe²⁺/Fe³⁺, Cu²⁺, PO₄³⁻, NH₄⁺…",
+    "difficulty.hard.desc.compounds": "+ kim loại ít gặp, ion đuôi -ite, muối acid",
+    "compounds.category.oxide": "Oxide",
+    "compounds.category.acid": "Acid",
+    "compounds.category.base": "Base",
+    "compounds.category.salt": "Muối",
+    "compounds.category.rx.oxideWater": "Oxide + nước",
+    "compounds.category.rx.metalNonmetal": "Kim loại + phi kim",
+    "compounds.category.rx.acidBase": "Acid + base",
+    "compounds.category.rx.acidSalt": "Acid + muối",
+    "compounds.category.rx.baseSalt": "Base + muối",
+    "compounds.category.rx.metalWater": "Kim loại + nước",
+    "compounds.prompt.toFormula": "Viết công thức của {name}.",
+    "compounds.prompt.toName": "Gọi tên {formula}.",
+    "compounds.prompt.products": "{reactants} → ?",
+    "compounds.input.formula": "Nhập công thức, ví dụ Na2SO4",
+    "compounds.input.name": "Nhập tên, ví dụ sodium sulfate",
+    "compounds.input.products": "Nhập sản phẩm, ví dụ NaCl + H2O",
+    "compounds.input.preview": "Xem trước:",
+    "compounds.input.check": "Kiểm tra",
+    "compounds.input.yourAnswer": "Bạn trả lời: {typed}",
+    "compounds.answer.compound": "{formula} là {name}.",
+    "compounds.answer.products": "Sản phẩm: {products}",
+    "check.capitals": "Chú ý chữ hoa: viết {formula}. (Co là cobalt, CO là carbon monoxide.)",
+    "check.order": "Viết kim loại (cation) trước, rồi đến anion.",
+    "check.orderAcid": "Trong acid, viết H trước.",
+    "check.brackets": "Dùng dấu ngoặc cho ion đa nguyên tử khi có nhiều hơn một, ví dụ Ca(OH)₂.",
+    "check.charges": "Đúng nguyên tố nhưng sai chỉ số: cân bằng điện tích để tổng bằng 0.",
+    "check.spelling": "Kiểm tra chính tả: {words}.",
+    "check.roman": "Viết hóa trị bằng số La Mã: {name}.",
+    "check.oldName": "Đây là tên cũ. Tên theo chương trình mới: {name}.",
+    "check.addAcid": "Thiếu chữ “acid”: {name}.",
+    "check.accents": "Kiểm tra dấu: {name}.",
+    "check.whichCharge": "Hóa trị mấy? Kim loại này có nhiều hơn một hóa trị, hãy thêm số La Mã: {name}.",
+    "check.unstable": "{acid} bị phân hủy ngay thành {products}, nên hãy viết các chất đó.",
+    "check.missing": "Còn thiếu: {formulas}.",
+    "check.extra": "Không phải sản phẩm ở đây: {formulas}.",
+    "explain.variable": "{element} có thể có nhiều hóa trị. Ở đây ion mang điện tích {charge}, nên tên là {name}.",
+    "explain.brackets": "Dấu ngoặc giữ nhóm {group} lại với nhau: có {count} ion {name}.",
+    "explain.base": "Base gồm ion kim loại và các ion hydroxide (OH⁻).",
+    "explain.acid.ide": "Tên acid từ anion đuôi -ide: hydro…ic acid ({anion} → {acid}).",
+    "explain.acid.ate": "Tên acid từ anion đuôi -ate: -ic acid ({anion} → {acid}).",
+    "explain.acid.ite": "Tên acid từ anion đuôi -ite: -ous acid ({anion} → {acid}).",
+    "explain.prefixes": "Oxide của phi kim đếm số nguyên tử bằng tiền tố: mono 1, di 2, tri 3, tetra 4, penta 5. Nguyên tố đứng đầu bỏ “mono”.",
+    "explain.rx.oxideWater.basic": "{oxide} là oxide base. Oxide base + nước → base ({product}).",
+    "explain.rx.oxideWater.acidic": "{oxide} là oxide acid. Oxide acid + nước → acid ({product}).",
+    "explain.rx.metalNonmetal": "Kim loại + phi kim → hợp chất ion: {metal} thành {cation} và {nonmetal} thành {anion}.",
+    "explain.rx.variableMetal": "{element} có thể tạo nhiều loại ion; trong phản ứng này nó tạo {cation}.",
+    "explain.rx.acidBase": "Acid + base → muối + nước (phản ứng trung hòa). Muối lấy kim loại từ base và anion từ acid.",
+    "explain.rx.acidSalt.gas": "Acid + muối → muối mới + acid mới. Phản ứng xảy ra vì {species} thoát ra ở dạng khí.",
+    "explain.rx.acidSalt.precipitate": "Acid + muối → muối mới + acid mới. Phản ứng xảy ra vì {species} không tan và kết tủa.",
+    "explain.rx.baseSalt": "Base + muối → base mới + muối mới. Phản ứng xảy ra vì {species} không tan và kết tủa.",
+    "explain.rx.metalWater": "{metal} là kim loại rất mạnh: kim loại + nước → hydroxide + khí hydrogen.",
+    "setup.error.noQuestions": "Không có câu hỏi nào phù hợp. Hãy tăng độ khó hoặc chọn thêm loại.",
+    "setup.group.powerups": "Trợ giúp",
+    "setup.powerups": "Trợ giúp",
+    "setup.powerups.desc": "Đóng băng, Gợi ý, Khiên… nhận được khi trả lời đúng liên tiếp",
+    "play.points": "{points} điểm",
+    "play.combo": "×{combo}",
+    "play.secondChance": "Dùng Cơ hội thứ hai",
+    "play.showAnswer": "Xem đáp án",
+    "play.retryOffer": "Chưa đúng. Thử lại với Cơ hội thứ hai?",
+    "play.frozen": "Đóng băng",
+    "powerup.freeze": "Đóng băng",
+    "powerup.freeze.desc": "Dừng đồng hồ trong {seconds} giây",
+    "powerup.scan": "Gợi ý",
+    "powerup.scan.desc": "Nhận một gợi ý",
+    "powerup.shield": "Khiên",
+    "powerup.shield.desc": "Giữ chuỗi nếu câu này sai",
+    "powerup.retry": "Cơ hội thứ hai",
+    "powerup.retry.desc": "Thêm một lần thử sau khi trả lời sai",
+    "powerup.double": "Nhân đôi",
+    "powerup.double.desc": "{count} câu đúng tiếp theo được ×2 điểm",
+    "powerup.skip": "Bỏ qua",
+    "powerup.skip.desc": "Đổi câu này lấy câu khác",
+    "powerup.key": "Phím {key}",
+    "feedback.points": "+{points} điểm",
+    "feedback.pointsCombo": "+{points} điểm (combo ×{combo})",
+    "feedback.doubled": "Nhân đôi!",
+    "feedback.halfPoints": "Cơ hội thứ hai: nửa số điểm",
+    "feedback.shielded": "Đã dùng Khiên: chuỗi {streak} của bạn vẫn được giữ.",
+    "feedback.reward": "Chuỗi {streak}! +1 {powerup}",
+    "feedback.shieldActive": "Khiên đang bật cho câu này.",
+    "feedback.doubleActive": "Nhân đôi: còn {count}",
+    "results.points": "{points} điểm",
+    "results.newBestCorrect": "Kỷ lục mới: nhiều câu đúng nhất!",
+    "results.bestCombo": "Combo cao nhất ×{combo}",
+    "results.powerupsUsed": "Trợ giúp đã dùng: {list}",
+    "results.noPowerups": "Không dùng trợ giúp nào",
+    "hint.title": "Gợi ý",
+    "hint.row": "Đáp án nằm ở hàng được tô sáng.",
+    "hint.ions": "Các ion: {ions}. Hãy cân bằng điện tích.",
+    "hint.nameIons": "Các ion: {ions}. Gọi tên cation (kèm hóa trị nếu cần), rồi đến anion.",
+    "hint.atoms": "Các nguyên tử: {atoms}.",
+    "hint.prefixes": "{atoms}: gọi tên bằng tiền tố (mono, di, tri, tetra, penta).",
+    "hint.rx.oxideWater.basic": "Oxide base + nước → base.",
+    "hint.rx.oxideWater.acidic": "Oxide acid + nước → acid.",
+    "hint.rx.metalNonmetal": "Kim loại + phi kim → một hợp chất ion.",
+    "hint.rx.acidBase": "Acid + base → muối + nước.",
+    "hint.rx.acidSalt": "Acid + muối → muối mới + acid mới (tìm chất khí hoặc kết tủa).",
+    "hint.rx.baseSalt": "Base + muối → base mới + muối mới (một chất kết tủa).",
+    "hint.rx.metalWater": "Kim loại + nước → hydroxide + khí hydrogen.",
+    "hint.productCount": "{count} sản phẩm."
+  },
+  "chem": {
+    "templates": {
+      "ionic": "{cation} {anion}"
+    },
+    "acidTemplates": [
+      "{name} acid",
+      "axit {name}"
+    ],
+    "ions": {
+      "H^+": [
+        "hydrogen"
+      ],
+      "Li^+": [
+        "lithium"
+      ],
+      "Na^+": [
+        "sodium"
+      ],
+      "K^+": [
+        "potassium"
+      ],
+      "Mg^2+": [
+        "magnesium"
+      ],
+      "Ca^2+": [
+        "calcium"
+      ],
+      "Al^3+": [
+        "aluminium"
+      ],
+      "Ba^2+": [
+        "barium"
+      ],
+      "Ag^+": [
+        "silver"
+      ],
+      "Zn^2+": [
+        "zinc"
+      ],
+      "Cu^2+": [
+        "copper(II)"
+      ],
+      "Fe^2+": [
+        "iron(II)"
+      ],
+      "Fe^3+": [
+        "iron(III)"
+      ],
+      "Pb^2+": [
+        "lead(II)"
+      ],
+      "NH4^+": [
+        "ammonium"
+      ],
+      "Cu^+": [
+        "copper(I)"
+      ],
+      "Sn^2+": [
+        "tin(II)"
+      ],
+      "Sn^4+": [
+        "tin(IV)"
+      ],
+      "Mn^2+": [
+        "manganese(II)"
+      ],
+      "Cr^3+": [
+        "chromium(III)"
+      ],
+      "Hg^2+": [
+        "mercury(II)"
+      ],
+      "Ni^2+": [
+        "nickel(II)",
+        "nickel"
+      ],
+      "Cl^-": [
+        "chloride"
+      ],
+      "O^2-": [
+        "oxide"
+      ],
+      "S^2-": [
+        "sulfide"
+      ],
+      "OH^-": [
+        "hydroxide"
+      ],
+      "NO3^-": [
+        "nitrate"
+      ],
+      "SO4^2-": [
+        "sulfate"
+      ],
+      "CO3^2-": [
+        "carbonate"
+      ],
+      "F^-": [
+        "fluoride"
+      ],
+      "Br^-": [
+        "bromide"
+      ],
+      "I^-": [
+        "iodide"
+      ],
+      "PO4^3-": [
+        "phosphate"
+      ],
+      "SO3^2-": [
+        "sulfite"
+      ],
+      "NO2^-": [
+        "nitrite"
+      ],
+      "HCO3^-": [
+        "hydrogen carbonate",
+        "hydrogencarbonate"
+      ],
+      "HSO4^-": [
+        "hydrogen sulfate",
+        "hydrogensulfate"
+      ],
+      "H2PO4^-": [
+        "dihydrogen phosphate",
+        "dihydrogenphosphate"
+      ],
+      "HPO4^2-": [
+        "hydrogen phosphate",
+        "hydrogenphosphate"
+      ]
+    },
+    "old": {
+      "H^+": [
+        "hiđro"
+      ],
+      "Li^+": [
+        "liti"
+      ],
+      "Na^+": [
+        "natri"
+      ],
+      "K^+": [
+        "kali"
+      ],
+      "Mg^2+": [
+        "magie"
+      ],
+      "Ca^2+": [
+        "canxi"
+      ],
+      "Al^3+": [
+        "nhôm"
+      ],
+      "Ba^2+": [
+        "bari"
+      ],
+      "Ag^+": [
+        "bạc"
+      ],
+      "Zn^2+": [
+        "kẽm"
+      ],
+      "Cu^2+": [
+        "đồng(II)",
+        "cupric"
+      ],
+      "Fe^2+": [
+        "sắt(II)",
+        "ferrous"
+      ],
+      "Fe^3+": [
+        "sắt(III)",
+        "ferric"
+      ],
+      "Pb^2+": [
+        "chì(II)",
+        "chì"
+      ],
+      "NH4^+": [
+        "amoni"
+      ],
+      "Cu^+": [
+        "đồng(I)",
+        "cuprous"
+      ],
+      "Sn^2+": [
+        "thiếc(II)",
+        "stannous"
+      ],
+      "Sn^4+": [
+        "thiếc(IV)",
+        "stannic"
+      ],
+      "Mn^2+": [
+        "mangan(II)"
+      ],
+      "Cr^3+": [
+        "crom(III)"
+      ],
+      "Hg^2+": [
+        "thủy ngân(II)",
+        "mercuric"
+      ],
+      "Ni^2+": [
+        "niken(II)",
+        "niken"
+      ],
+      "Cl^-": [
+        "clorua"
+      ],
+      "O^2-": [
+        "oxit"
+      ],
+      "S^2-": [
+        "sunfua"
+      ],
+      "OH^-": [
+        "hiđroxit"
+      ],
+      "NO3^-": [
+        "nitrat"
+      ],
+      "SO4^2-": [
+        "sunfat"
+      ],
+      "CO3^2-": [
+        "cacbonat"
+      ],
+      "F^-": [
+        "florua"
+      ],
+      "Br^-": [
+        "bromua"
+      ],
+      "I^-": [
+        "iotua"
+      ],
+      "PO4^3-": [
+        "photphat"
+      ],
+      "SO3^2-": [
+        "sunfit"
+      ],
+      "NO2^-": [
+        "nitrit"
+      ],
+      "HCO3^-": [
+        "hiđrocacbonat",
+        "bicarbonate"
+      ],
+      "HSO4^-": [
+        "hiđrosunfat",
+        "bisulfate"
+      ],
+      "H2PO4^-": [
+        "đihiđrophotphat"
+      ],
+      "HPO4^2-": [
+        "hiđrophotphat"
+      ]
+    },
+    "oldCompounds": {
+      "HCl": [
+        "axit clohiđric"
+      ],
+      "H2SO4": [
+        "axit sunfuric"
+      ],
+      "HNO3": [
+        "axit nitric"
+      ],
+      "H2CO3": [
+        "axit cacbonic"
+      ],
+      "H3PO4": [
+        "axit photphoric"
+      ],
+      "H2S": [
+        "axit sunfuhiđric",
+        "hiđro sunfua"
+      ],
+      "HBr": [
+        "axit bromhiđric"
+      ],
+      "HF": [
+        "axit flohiđric"
+      ],
+      "HI": [
+        "axit iothiđric"
+      ],
+      "H2SO3": [
+        "axit sunfurơ"
+      ],
+      "HNO2": [
+        "axit nitrơ"
+      ],
+      "CO2": [
+        "cacbon đioxit",
+        "khí cacbonic"
+      ],
+      "SO2": [
+        "lưu huỳnh đioxit",
+        "khí sunfurơ"
+      ],
+      "CO": [
+        "cacbon monooxit",
+        "cacbon oxit"
+      ],
+      "SO3": [
+        "lưu huỳnh trioxit"
+      ],
+      "P2O5": [
+        "điphotpho pentaoxit",
+        "photpho pentaoxit"
+      ],
+      "NO2": [
+        "nitơ đioxit"
+      ],
+      "NO": [
+        "nitơ monooxit",
+        "nitơ oxit"
+      ],
+      "N2O5": [
+        "đinitơ pentaoxit"
+      ],
+      "SiO2": [
+        "silic đioxit"
+      ],
+      "H2": [
+        "hiđro",
+        "khí hiđro"
+      ],
+      "O2": [
+        "oxi",
+        "khí oxi"
+      ],
+      "Cl2": [
+        "clo",
+        "khí clo"
+      ]
+    },
+    "acids": {
+      "HCl": [
+        "hydrochloric acid"
+      ],
+      "H2SO4": [
+        "sulfuric acid"
+      ],
+      "HNO3": [
+        "nitric acid"
+      ],
+      "H2CO3": [
+        "carbonic acid"
+      ],
+      "H3PO4": [
+        "phosphoric acid",
+        "orthophosphoric acid"
+      ],
+      "H2S": [
+        "hydrosulfuric acid",
+        "hydrogen sulfide"
+      ],
+      "HBr": [
+        "hydrobromic acid"
+      ],
+      "HF": [
+        "hydrofluoric acid"
+      ],
+      "HI": [
+        "hydroiodic acid"
+      ],
+      "H2SO3": [
+        "sulfurous acid"
+      ],
+      "HNO2": [
+        "nitrous acid"
+      ]
+    },
+    "oxides": {
+      "CO2": [
+        "carbon dioxide"
+      ],
+      "SO2": [
+        "sulfur dioxide"
+      ],
+      "CO": [
+        "carbon monoxide"
+      ],
+      "SO3": [
+        "sulfur trioxide"
+      ],
+      "P2O5": [
+        "diphosphorus pentoxide",
+        "phosphorus pentoxide"
+      ],
+      "NO2": [
+        "nitrogen dioxide"
+      ],
+      "NO": [
+        "nitrogen monoxide",
+        "nitric oxide"
+      ],
+      "N2O5": [
+        "dinitrogen pentoxide"
+      ],
+      "SiO2": [
+        "silicon dioxide",
+        "silica"
+      ]
+    },
+    "species": {
+      "H2O": [
+        "nước",
+        "water"
+      ],
+      "H2": [
+        "hydrogen"
+      ],
+      "O2": [
+        "oxygen"
+      ],
+      "Cl2": [
+        "chlorine"
+      ],
+      "S": [
+        "lưu huỳnh",
+        "sulfur"
+      ]
+    },
+    "spelling": {
+      "sulphate": "sulfate",
+      "sulphite": "sulfite",
+      "sulphide": "sulfide",
+      "sulphur": "sulfur",
+      "sulphuric": "sulfuric",
+      "sulphurous": "sulfurous",
+      "hydrosulphuric": "hydrosulfuric",
+      "aluminum": "aluminium",
+      "cesium": "caesium",
+      "pentaoxide": "pentoxide",
+      "monooxide": "monoxide",
+      "tetraoxide": "tetroxide",
+      "bisulphate": "bisulfate",
+      "hidro": "hiđro",
+      "hidroxit": "hiđroxit",
+      "hidrocacbonat": "hiđrocacbonat",
+      "hidrosunfat": "hiđrosunfat",
+      "dihidrophotphat": "đihiđrophotphat",
+      "hidrophotphat": "hiđrophotphat",
+      "sunfuhidric": "sunfuhiđric",
+      "clohidric": "clohiđric",
+      "bromhidric": "bromhiđric",
+      "flohidric": "flohiđric",
+      "iothidric": "iothiđric",
+      "dioxit": "đioxit",
+      "diphotpho": "điphotpho",
+      "dinitơ": "đinitơ",
+      "thuỷ": "thủy",
+      "huình": "huỳnh",
+      "sulfat": "sunfat",
+      "sulfit": "sunfit",
+      "sulfua": "sunfua",
+      "phosphat": "photphat",
+      "monoxit": "monooxit",
+      "pentoxit": "pentaoxit"
+    },
+    "extraWords": [
+      "acid",
+      "oxide",
+      "hydroxide",
+      "axit",
+      "oxit",
+      "hiđroxit",
+      "khí"
+    ]
+  },
+  "elements": {
+    "1": [
+      "Hydrogen",
+      "Hiđro"
+    ],
+    "2": [
+      "Helium",
+      "Heli"
+    ],
+    "3": [
+      "Lithium",
+      "Liti"
+    ],
+    "4": [
+      "Beryllium",
+      "Beri"
+    ],
+    "5": [
+      "Boron",
+      "Bo"
+    ],
+    "6": [
+      "Carbon",
+      "Cacbon"
+    ],
+    "7": [
+      "Nitrogen",
+      "Nitơ"
+    ],
+    "8": [
+      "Oxygen",
+      "Oxi"
+    ],
+    "9": [
+      "Fluorine",
+      "Flo"
+    ],
+    "10": [
+      "Neon"
+    ],
+    "11": [
+      "Sodium",
+      "Natri"
+    ],
+    "12": [
+      "Magnesium",
+      "Magie"
+    ],
+    "13": [
+      "Nhôm",
+      "Aluminium",
+      "Aluminum"
+    ],
+    "14": [
+      "Silicon",
+      "Silic"
+    ],
+    "15": [
+      "Phosphorus",
+      "Photpho"
+    ],
+    "16": [
+      "Lưu huỳnh",
+      "Sulfur",
+      "Sulphur"
+    ],
+    "17": [
+      "Chlorine",
+      "Clo"
+    ],
+    "18": [
+      "Argon",
+      "Agon"
+    ],
+    "19": [
+      "Potassium",
+      "Kali"
+    ],
+    "20": [
+      "Calcium",
+      "Canxi"
+    ],
+    "21": [
+      "Scandium",
+      "Scanđi"
+    ],
+    "22": [
+      "Titanium",
+      "Titan"
+    ],
+    "23": [
+      "Vanadium",
+      "Vanađi"
+    ],
+    "24": [
+      "Chromium",
+      "Crom"
+    ],
+    "25": [
+      "Manganese",
+      "Mangan"
+    ],
+    "26": [
+      "Sắt",
+      "Iron"
+    ],
+    "27": [
+      "Cobalt",
+      "Coban"
+    ],
+    "28": [
+      "Nickel",
+      "Niken"
+    ],
+    "29": [
+      "Đồng",
+      "Copper"
+    ],
+    "30": [
+      "Kẽm",
+      "Zinc"
+    ],
+    "31": [
+      "Gallium",
+      "Gali"
+    ],
+    "32": [
+      "Germanium",
+      "Gemani"
+    ],
+    "33": [
+      "Arsenic",
+      "Asen"
+    ],
+    "34": [
+      "Selenium",
+      "Selen"
+    ],
+    "35": [
+      "Bromine",
+      "Brom"
+    ],
+    "36": [
+      "Krypton",
+      "Kripton"
+    ],
+    "37": [
+      "Rubidium",
+      "Rubiđi"
+    ],
+    "38": [
+      "Strontium",
+      "Stronti"
+    ],
+    "39": [
+      "Yttrium",
+      "Ytri"
+    ],
+    "40": [
+      "Zirconium",
+      "Ziriconi"
+    ],
+    "41": [
+      "Niobium",
+      "Niobi"
+    ],
+    "42": [
+      "Molybdenum",
+      "Molipđen"
+    ],
+    "43": [
+      "Technetium",
+      "Tecneti"
+    ],
+    "44": [
+      "Ruthenium",
+      "Ruteni"
+    ],
+    "45": [
+      "Rhodium",
+      "Rođi"
+    ],
+    "46": [
+      "Palladium",
+      "Palađi"
+    ],
+    "47": [
+      "Bạc",
+      "Silver"
+    ],
+    "48": [
+      "Cadmium",
+      "Cađimi"
+    ],
+    "49": [
+      "Indium",
+      "Inđi"
+    ],
+    "50": [
+      "Thiếc",
+      "Tin"
+    ],
+    "51": [
+      "Antimony",
+      "Antimon"
+    ],
+    "52": [
+      "Tellurium",
+      "Telu"
+    ],
+    "53": [
+      "Iodine",
+      "Iot"
+    ],
+    "54": [
+      "Xenon"
+    ],
+    "55": [
+      "Caesium",
+      "Cesium",
+      "Xesi"
+    ],
+    "56": [
+      "Barium",
+      "Bari"
+    ],
+    "57": [
+      "Lanthanum",
+      "Lantan"
+    ],
+    "58": [
+      "Cerium",
+      "Xeri"
+    ],
+    "59": [
+      "Praseodymium"
+    ],
+    "60": [
+      "Neodymium"
+    ],
+    "61": [
+      "Promethium"
+    ],
+    "62": [
+      "Samarium"
+    ],
+    "63": [
+      "Europium"
+    ],
+    "64": [
+      "Gadolinium"
+    ],
+    "65": [
+      "Terbium"
+    ],
+    "66": [
+      "Dysprosium"
+    ],
+    "67": [
+      "Holmium"
+    ],
+    "68": [
+      "Erbium"
+    ],
+    "69": [
+      "Thulium"
+    ],
+    "70": [
+      "Ytterbium"
+    ],
+    "71": [
+      "Lutetium"
+    ],
+    "72": [
+      "Hafnium"
+    ],
+    "73": [
+      "Tantalum"
+    ],
+    "74": [
+      "Tungsten",
+      "Vonfram",
+      "Wolfram"
+    ],
+    "75": [
+      "Rhenium"
+    ],
+    "76": [
+      "Osmium"
+    ],
+    "77": [
+      "Iridium"
+    ],
+    "78": [
+      "Platinum",
+      "Platin",
+      "Bạch kim"
+    ],
+    "79": [
+      "Vàng",
+      "Gold"
+    ],
+    "80": [
+      "Thủy ngân",
+      "Mercury"
+    ],
+    "81": [
+      "Thallium"
+    ],
+    "82": [
+      "Chì",
+      "Lead"
+    ],
+    "83": [
+      "Bismuth",
+      "Bitmut"
+    ],
+    "84": [
+      "Polonium",
+      "Poloni"
+    ],
+    "85": [
+      "Astatine"
+    ],
+    "86": [
+      "Radon"
+    ],
+    "87": [
+      "Francium",
+      "Franxi"
+    ],
+    "88": [
+      "Radium",
+      "Rađi"
+    ],
+    "89": [
+      "Actinium"
+    ],
+    "90": [
+      "Thorium",
+      "Thori"
+    ],
+    "91": [
+      "Protactinium"
+    ],
+    "92": [
+      "Uranium",
+      "Urani"
+    ],
+    "93": [
+      "Neptunium"
+    ],
+    "94": [
+      "Plutonium",
+      "Plutoni"
+    ],
+    "95": [
+      "Americium"
+    ],
+    "96": [
+      "Curium"
+    ],
+    "97": [
+      "Berkelium"
+    ],
+    "98": [
+      "Californium"
+    ],
+    "99": [
+      "Einsteinium"
+    ],
+    "100": [
+      "Fermium"
+    ],
+    "101": [
+      "Mendelevium"
+    ],
+    "102": [
+      "Nobelium"
+    ],
+    "103": [
+      "Lawrencium"
+    ],
+    "104": [
+      "Rutherfordium"
+    ],
+    "105": [
+      "Dubnium"
+    ],
+    "106": [
+      "Seaborgium"
+    ],
+    "107": [
+      "Bohrium"
+    ],
+    "108": [
+      "Hassium"
+    ],
+    "109": [
+      "Meitnerium"
+    ],
+    "110": [
+      "Darmstadtium"
+    ],
+    "111": [
+      "Roentgenium"
+    ],
+    "112": [
+      "Copernicium"
+    ],
+    "113": [
+      "Nihonium"
+    ],
+    "114": [
+      "Flerovium"
+    ],
+    "115": [
+      "Moscovium"
+    ],
+    "116": [
+      "Livermorium"
+    ],
+    "117": [
+      "Tennessine"
+    ],
+    "118": [
+      "Oganesson"
+    ]
+  }
+}

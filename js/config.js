@@ -38,6 +38,6 @@ export const config = {
   },
 
   // Add 'vi' here once locales/vi.json exists (SPEC §10).
-  LANGUAGES: ['en'],
+  LANGUAGES: ['en', 'vi'],
   DEFAULT_LANGUAGE: 'en',
 };

@@ -243,7 +243,7 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; }
 
 /* ---------- Compounds (typed answers) ---------- */
-.play-text { max-width: 840px; margin: 16px auto 0; }
+.play-text { max-width: 920px; margin: 16px auto 0; }
 .question-card.is-text { height: auto; overflow: visible; padding: 14px 24px 18px; }
 .question-card.is-text .feedback { align-items: flex-end; margin-top: .6rem; }
 .category {
@@ -251,7 +251,7 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
   font-family: var(--font-display); font-size: .76rem; font-weight: 600; letter-spacing: .05em;
   background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(255, 209, 102, .5);
 }
-.category[hidden] { display: none; }
+.category[hidden], .category:empty { display: none; }
 .play-text .prompt { font-size: 1.75rem; }
 
 .answer-box { margin-top: .7rem; }
@@ -328,7 +328,7 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(255, 209, 102, .9); } 100% { box-shadow: 0 0 0 10px rgba(255, 209, 102, 0); } }
 
 .hint-box { margin: .2rem 0 .35rem; padding: .3rem .6rem; border-left: 3px solid var(--gold); background: var(--gold-soft); border-radius: 0 6px 6px 0; font-size: .92rem; }
-.hint-box[hidden] { display: none; }
+.hint-box[hidden], .hint-box:empty { display: none; }
 .hint-box strong { color: var(--gold); }
 
 .timer.is-frozen .timer-fill { background: #9bd8ff; box-shadow: 0 0 12px rgba(155, 216, 255, .8); }
