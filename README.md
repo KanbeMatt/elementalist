@@ -29,7 +29,9 @@ js/core/                  pure game logic, tested in Node
   modes/compounds.js      Compounds: names & formulas, reaction products
   chem/                   formulas, name checker, reactions, solubility, explanations
   modes/index.js          mode registry — add new question types here
-  round.js                main round → makeover → done
+  round.js                main round → makeover → done, points, power-ups
+  scoring.js              points, combo, speed bonus
+  powerups.js             power-up inventory and streak rewards
   progress.js             best scores, missed items, language (localStorage)
   i18n.js                 translations and number formatting
 js/ui/                    browser UI (app screens, table view, timer)

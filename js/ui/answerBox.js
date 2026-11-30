@@ -50,6 +50,13 @@ export function createAnswerBox({ i18n, onSubmit }) {
       updatePreview();
       input.focus({ preventScroll: true });
     },
+    /** Second chance: unlock the box again, keeping what was typed. */
+    reopen() {
+      input.disabled = false;
+      button.disabled = false;
+      input.select();
+      input.focus({ preventScroll: true });
+    },
     disable() {
       input.disabled = true;
       button.disabled = true;

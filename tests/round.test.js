@@ -89,7 +89,7 @@ test('progress: best score, missed items and language are saved', () => {
   play(round, (q) => ({ clicked: q.answer <= 8 ? q.answer : 99 }));
   round.skipMakeover();
 
-  assert.equal(progress.recordRound(settings, round.summary(), locateMode), true);
+  assert.deepEqual(progress.recordRound(settings, round.summary(), locateMode), { points: false, correct: true });
   assert.equal(progress.weightOf('locate:9'), 3);
   assert.equal(progress.weightOf('locate:1'), 1);
   assert.equal(progress.missedCount('locate'), 2);
@@ -97,7 +97,7 @@ test('progress: best score, missed items and language are saved', () => {
   progress.settings = { ...settings, options: { locate: { byNumber: true } } };
 
   const reloaded = createProgress(storage, { missedWeight: 3 });
-  assert.deepEqual(reloaded.getBest(settings), { score: 8, total: 10 });
+  assert.deepEqual(reloaded.getBest(settings), { points: 0, score: 8, total: 10 });
   assert.equal(reloaded.language, 'en');
   assert.deepEqual(reloaded.settings.options, { locate: { byNumber: true } });
 
@@ -105,7 +105,7 @@ test('progress: best score, missed items and language are saved', () => {
   const r2 = new Round({ mode: locateMode, questions: questions(10) });
   play(r2, (q) => ({ clicked: q.answer <= 5 || q.answer === 9 ? q.answer : 99 }));
   r2.skipMakeover();
-  assert.equal(reloaded.recordRound(settings, r2.summary(), locateMode), false);
+  assert.deepEqual(reloaded.recordRound(settings, r2.summary(), locateMode), { points: false, correct: false });
   assert.equal(reloaded.weightOf('locate:9'), 1);
   assert.equal(reloaded.weightOf('locate:6'), 3);
 });

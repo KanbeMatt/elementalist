@@ -15,6 +15,28 @@ export const config = {
   // Items still wrong after the makeover appear this many times more often.
   MISSED_ITEM_WEIGHT: 3,
 
+  // Points (SPEC §D2). First try: tune after play-testing.
+  POINTS: {
+    BASE: 100,
+    SPEED_BONUS_MAX: 50,
+    // [minimum streak, multiplier], highest first
+    COMBO: [[10, 3], [5, 2], [3, 1.5]],
+    RETRY_FACTOR: 0.5, // Second chance
+    DOUBLE_FACTOR: 2,
+  },
+
+  // Power-ups (SPEC §D3–D5). Order = power-up bar order = keys 1–6.
+  POWERUPS: {
+    KINDS: ['freeze', 'scan', 'shield', 'retry', 'double', 'skip'],
+    ICONS: { freeze: '❄', scan: '◎', shield: '⛨', retry: '↺', double: '✦', skip: '⏭' },
+    START_KIT: { freeze: 1, scan: 1 },
+    REWARD_EVERY_STREAK: 3,
+    MAX_PER_KIND: 3,
+    FREEZE_SECONDS: 10,
+    DOUBLE_ANSWERS: 3,
+    SPARE_QUESTIONS: 6, // extra questions generated for Skip
+  },
+
   // Add 'vi' here once locales/vi.json exists (SPEC §10).
   LANGUAGES: ['en'],
   DEFAULT_LANGUAGE: 'en',

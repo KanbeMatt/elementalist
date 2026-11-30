@@ -471,8 +471,116 @@ Metal + acid (Zn + HCl), metal + salt displacement (needs the reactivity series)
 
 ---
 
+# Part D — v3: Points and power-ups
+
+> Status: **Approved** (decisions in §D9). Point values are a first try and live in `config.js` for tuning after play-testing.
+
+## D1. Goals
+
+- Make rounds feel like a game: points, combos, and a few power-ups to use at the right moment.
+- **Never get in the way of learning:** accuracy stays honest, every answer is still explained (§B6a), and the makeover round stays practice.
+- Work in **both modes** (Locate and Compounds) and in Vietnamese.
+
+## D2. Points
+
+Today the score counts correct answers. v3 adds **points** on top. The correct-answer count and accuracy % stay exactly as they are.
+
+| Part | Rule |
+|---|---|
+| Base | **100** per correct answer |
+| Speed bonus | up to **+50**: `50 × time left ÷ question time`, rounded (answer at 15 s of 20 s → +38) |
+| Combo multiplier | from the streak *including* this answer: 1–2 → ×1 · 3–4 → ×1.5 · 5–9 → ×2 · 10+ → ×3 |
+| Wrong / timeout | 0 points, streak resets to 0 (unless a Shield is used, §D4) |
+| Total for one answer | `round((100 + speed bonus) × combo)` |
+
+Examples: 1st correct at 15 s left of 20 s → 100 + 38 = **138**. 5th in a row, 10 s left of 30 s → (100 + 17) × 2 = **234**.
+
+- The HUD shows **points** (big), the **combo** (gold "×2"), and the streak. When the combo goes up, the multiplier pops.
+- **Makeover round:** no points, no power-ups. It stays practice.
+- **Best score** is best **points** for the same settings, with **best correct answers** kept and shown as a secondary record. The results screen still shows correct answers and accuracy.
+
+## D3. Getting power-ups
+
+Power-ups belong to **one round** — nothing carries over, there's nothing to grind or buy.
+
+1. **Starting kit:** every round starts with **1 Freeze** and **1 Scan**.
+2. **Streak rewards:** every **3 correct in a row** (streak 3, 6, 9, …) gives **one random power-up**, announced with a gold toast: "Streak 6! +1 Shield".
+3. **Limits:** at most **3 of each** kind; a reward that would go over the limit gives a different one.
+
+## D4. The power-ups
+
+| Power-up | Effect | Locate | Compounds |
+|---|---|---|---|
+| ❄ **Freeze** | Stops the timer for **10 s** (the bar turns icy blue). | ✓ | ✓ |
+| ◎ **Scan** (hint) | Narrows the answer down — see §D5. | ✓ | ✓ |
+| ⛨ **Shield** | If this question is answered wrong, the **streak and combo are kept**. The answer still counts as wrong (accuracy, makeover). Use it *before* answering. | ✓ | ✓ |
+| ↺ **Second chance** | After a wrong answer, try **once more** (timer keeps running). A correct retry counts as correct with **half points** and keeps the streak; the explanation shows after the retry. | ✓ | ✓ |
+| ✦ **Double** | The **next 3 correct answers** score ×2 points (on top of the combo). | ✓ | ✓ |
+| ⏭ **Skip** | Swaps this question for a new one from the same settings. No points, no penalty, streak unchanged; the skipped question doesn't count. Not available when the round already uses every question ("All" length). | ✓ | ✓ |
+
+Rules:
+- Each kind can be used **once per question**; different kinds can be combined.
+- Second chance is the only one used *after* answering: the feedback shows "Not quite — use Second chance?" with the button, before the explanation and the full board are revealed. Otherwise the explanation shows as usual.
+- Power-ups never change what counts as correct, and never skip the explanation.
+
+## D5. Scan — what the hint shows
+
+| Question | Scan shows |
+|---|---|
+| Locate (any variant) | Lights up the answer's **period row** (or the lanthanide/actinide row) and dims the rest of the table. Clicking a dimmed cell is still allowed. |
+| Name → formula | The two ions with their charges: "Fe³⁺ and SO₄²⁻". |
+| Formula → name | The ion breakdown without names: "Fe³⁺ + SO₄²⁻" (for nonmetal oxides: "S ×1, O ×3 — use prefixes"). |
+| Reaction products | The reaction rule and how many products: "Acid + base → salt + water · 2 products". |
+
+## D6. Interface
+
+- **Power-up bar** under the HUD: one button per kind with its icon, name, and count (e.g. "❄ Freeze ×1"). Empty kinds are dimmed. Gold edges (§12a "reward" colour).
+- **Icons** are plain text symbols (❄ ◎ ⛨ ↺ ✦ ⏭), not emoji, so they look the same on every device and font.
+- **Keyboard:** keys **1–6** use the power-ups in the order of the bar (while typing in the answer box, use Alt+1–6).
+- **Setup switch:** a **Power-ups on/off** toggle on the setup screen, for every mode and difficulty (on by default). With it off there is no power-up bar and no streak rewards, but points and combos still count. Best scores are kept separately for on and off.
+- **Feedback:** using a power-up shows a short animation on its button and a line in the feedback ("Shield used — streak kept").
+- **Results:** points, correct answers, accuracy, best combo, and power-ups used.
+- All text in the locale files (§10); icons are characters that also render in Vietnamese fonts.
+
+## D7. Architecture (room to grow)
+
+- `js/core/scoring.js` — points, combo, and speed bonus; pure and tested.
+- `js/core/powerups.js` — inventory, earning rules, limits, and per-question use; pure and tested. Power-up kinds are data in `config.js`, so values (10 s freeze, ×2 for 3 answers, streak every 3) can be tuned without code changes.
+- The round engine records points, combo, shield/second-chance use per question.
+- Modes provide `hint(question, ctx)` for Scan, returning data the UI draws (row to light up, or text lines). A mode without `hint` simply doesn't offer Scan.
+
+## D8. Acceptance examples (planned tests)
+
+| Case | Expected |
+|---|---|
+| 1st correct, 15 s left of 20 s | 138 points, combo ×1 |
+| 5th correct in a row, 10 s left of 30 s | 234 points, combo ×2 |
+| 10th correct in a row, 0 s left | 300 points |
+| Wrong answer at streak 7 | 0 points, streak 0, combo ×1 |
+| Wrong answer at streak 7 with Shield | 0 points, streak stays 7, answer counted wrong, goes to makeover |
+| Wrong, then Second chance correct, 10 s left of 20 s, streak 2 | counts correct, (100 + 25) × 1.5 ÷ 2 = 94 points, streak 3 |
+| Double active, next 3 correct | each ×2; 4th correct back to normal |
+| Streak reaches 3, 6, 9 | +1 random power-up each time |
+| 3 Shields held, reward rolls Shield | gives a different kind |
+| Freeze at 8 s left | timer shows 8 s for 10 s, then continues |
+| Scan on "Where is Iron?" | period 4 lit, everything else dimmed |
+| Makeover round | no points, power-up bar hidden |
+| Skip on question 4 of 10 | question 4 replaced by a new one; still 10 questions, streak unchanged |
+| Skip with length "All" | Skip not available |
+| Power-ups switched off | no bar, no rewards; points still counted; best score stored separately |
+
+## D9. Decisions
+
+1. **Earning:** starting kit + streak rewards, per round.
+2. **Second chance:** a correct retry counts as **correct** (half points).
+3. **Power-ups:** Freeze, Scan, Shield, Second chance, Double, and **Skip**.
+4. **Points:** base 100, speed bonus up to 50, combo ×1.5 / ×2 / ×3 at streak 3 / 5 / 10 — try first, tune later.
+5. **Best score:** best points, with best correct answers as a secondary record.
+6. **Power-ups toggle:** a separate on/off switch in setup (all modes and difficulties).
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** a cell is highlighted; the player types the symbol or name, with the same lenient name checking as §B3.2.
-- **Power-ups and game mechanics** (to be specced): e.g. points with combo multipliers, extra time, 50/50-style hints (narrow the table to a block or period), a shield that saves a streak, earned by streaks. The arcade style (§12a) and the gold "reward" colour are reserved for this.
 - Mixed mode (Locate + Compounds), metal + acid and displacement reactions, ionic equations, electron configurations, sound, leaderboards.

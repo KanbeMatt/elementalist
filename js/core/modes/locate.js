@@ -78,6 +78,12 @@ export const locateMode = {
     return `locate:${question.answer}`;
   },
 
+  /** Scan power-up (SPEC §D5): light up the answer's period row (or f-block row). */
+  hint(question, { elements }) {
+    const el = elements[question.answer - 1];
+    return { kind: 'row', period: el.period, fRow: el.fRow ?? null };
+  },
+
   /** The correct answer as text (results screen). */
   answerText(question, { i18n, elements }) {
     const el = elements[question.answer - 1];

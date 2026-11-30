@@ -37,7 +37,7 @@
   --glow-hot: 0 0 0 1px var(--hot), 0 0 14px rgba(255, 107, 139, 0.45);
 
   /* Sizing */
-  --cell: clamp(30px, min(calc((100vw - 120px) / 19), calc((100vh - 350px) / 8.4)), 58px);
+  --cell: clamp(30px, min(calc((100vw - 120px) / 19), calc((100vh - 405px) / 8.4)), 58px);
   --cell-h: calc(var(--cell) * 0.8);
   --radius: 10px;
 
@@ -156,7 +156,7 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 
 /* ---------- Play: HUD ---------- */
 .play { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; }
-.question-card { padding: 10px 20px; height: 168px; overflow: auto; position: relative; }
+.question-card { padding: 10px 20px; height: 220px; overflow: auto; position: relative; }
 .status {
   display: flex; justify-content: space-between; align-items: center;
   font-family: var(--font-display); font-size: .85rem; letter-spacing: .05em; color: var(--muted);
@@ -301,3 +301,47 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .practise { padding-left: 1.2rem; }
 .practise li { margin: .25rem 0; }
 .practise strong { color: var(--accent); }
+
+/* ---------- Points and power-ups (SPEC Part D) ---------- */
+.hud-points { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+.hud-combo { color: var(--gold); font-weight: 700; padding: 0 .4rem; border: 1px solid var(--gold); border-radius: 6px; background: var(--gold-soft); }
+.chip { font-family: var(--font-display); font-size: .75rem; padding: .05rem .5rem; border-radius: 999px; border: 1px solid; }
+.chip-shield { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.chip-double { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+.sub-score { font-family: var(--font-display); font-size: 1.1rem; }
+
+.powerbar { display: flex; flex-wrap: wrap; gap: .4rem; margin: .45rem 0 .1rem; }
+.powerbar[hidden] { display: none; }
+.power {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem .25rem .35rem;
+  border: 1px solid rgba(255, 209, 102, .55); background: var(--gold-soft); color: var(--text);
+  font-size: .82rem; border-radius: 8px;
+}
+.power:hover:not(:disabled) { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 12px rgba(255, 209, 102, .4); }
+.power:disabled { opacity: .6; cursor: default; }
+.power.is-empty { opacity: .45; }
+.power-key { font-family: var(--font-display); font-size: .68rem; color: var(--faint); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 .3rem; line-height: 1.4; }
+.power-icon { color: var(--gold); font-size: 1rem; line-height: 1; }
+.power-name { font-weight: 600; }
+.power-count { font-family: var(--font-display); color: var(--gold); }
+.power.flash { animation: flash .6s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(255, 209, 102, .9); } 100% { box-shadow: 0 0 0 10px rgba(255, 209, 102, 0); } }
+
+.hint-box { margin: .2rem 0 .35rem; padding: .3rem .6rem; border-left: 3px solid var(--gold); background: var(--gold-soft); border-radius: 0 6px 6px 0; font-size: .92rem; }
+.hint-box[hidden] { display: none; }
+.hint-box strong { color: var(--gold); }
+
+.timer.is-frozen .timer-fill { background: #9bd8ff; box-shadow: 0 0 12px rgba(155, 216, 255, .8); }
+.timer.is-frozen .timer-text { color: #9bd8ff; }
+
+/* Scan: dim everything except the lit row. */
+.ptable.is-scanned .cell:not(.scan-hit):not(.placeholder) { opacity: .28; }
+.ptable.is-scanned .cell.scan-hit { box-shadow: 0 0 0 1px var(--gold), 0 0 10px rgba(255, 209, 102, .45); }
+.ptable.is-scanned .cell.state-correct, .ptable.is-scanned .cell.state-wrong, .ptable.is-scanned .cell.state-answer { opacity: 1; }
+
+.feedback-lines .fb-points { color: var(--gold); font-family: var(--font-display); font-weight: 700; }
+.feedback-lines .fb-reward { color: var(--gold); font-family: var(--font-display); font-weight: 700; animation: pop .5s ease-out; }
+.retry-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .power.flash, .feedback-lines .fb-reward { animation: none; } }
+.feedback-lines .fb-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; margin: 0 0 .1rem; }
+.fb-row .fb-warning { font-size: .88rem; }

@@ -4,6 +4,11 @@ import { h } from './dom.js';
 export function renderFeedbackLines(lines) {
   return lines.map((line, i) => {
     if (line.kind === 'breakdown') return renderBreakdown(line);
+    if (line.kind === 'headRow') {
+      return h('p', { class: 'fb-row' },
+        h('span', { class: `fb fb-${line.head.kind} fb-head` }, line.head.text),
+        line.extras.map((x) => h('span', { class: `fb fb-${x.kind}` }, x.text)));
+    }
     return h('p', { class: `fb fb-${line.kind}${i === 0 ? ' fb-head' : ''}` }, line.text);
   });
 }

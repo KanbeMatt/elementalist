@@ -89,6 +89,15 @@ export function createTableView({ elements, i18n, onPick, found = new Set() }) {
       }
     },
 
+    /** Scan power-up: light up one row (a period of the main table, or an f-block row) and dim the rest. */
+    highlightRow({ period, fRow }) {
+      grid.classList.add('is-scanned');
+      for (const { button, el } of cells.values()) {
+        const hit = fRow ? el.fRow === fRow : el.group !== null && el.period === period;
+        button.classList.toggle('scan-hit', hit);
+      }
+    },
+
     /** Keeps this element visible until resetFound(). */
     addFound(number) {
       found.add(number);
@@ -100,7 +109,9 @@ export function createTableView({ elements, i18n, onPick, found = new Set() }) {
 
     /** Back to a blank table, except elements already found this round. */
     clear() {
+      grid.classList.remove('is-scanned');
       for (const [number, entry] of cells) {
+        entry.button.classList.remove('scan-hit');
         hide(entry);
         if (found.has(number)) {
           entry.button.classList.add('state-found');

@@ -22,6 +22,7 @@ const app = {
     mode: config.DEFAULT_MODE,
     difficulty: config.DEFAULT_DIFFICULTY,
     length: config.DEFAULT_ROUND_LENGTH,
+    powerups: true, // Power-ups switch (SPEC §D6)
     options: {}, // per mode: { locate: { byMass: true, byNumber: false }, compounds: { 'cat.oxide': true, … } }
   },
   round: null,
@@ -51,7 +52,7 @@ function modeOptions(mode) {
 
 /** Best scores are kept per mode + difficulty + length (+ category choice for grouped modes). */
 function bestSettings(mode) {
-  const s = { mode: mode.id, difficulty: app.settings.difficulty, length: app.settings.length };
+  const s = { mode: mode.id, difficulty: app.settings.difficulty, length: app.settings.length, powerupsOff: !app.settings.powerups };
   if (mode.options?.some((o) => o.group)) {
     const opts = modeOptions(mode);
     s.optionsKey = Object.keys(opts).filter((k) => opts[k]).sort().join(',');
@@ -173,7 +174,14 @@ function renderSetup() {
     switchGroups(mode, opts, setOptions),
     optionGroup(t('setup.difficulty'), difficulties.map((d) => ({ value: d, title: t(`difficulty.${d}`), desc: t(descKey(d)) })), s.difficulty, (difficulty) => update({ difficulty })),
     !problem && optionGroup(t('setup.length'), lengths.map((l) => ({ value: l, title: l === 'all' ? t('setup.lengthAll', { count: poolSize }) : String(l) })), s.length, (length) => update({ length })),
-    !problem && h('p', { class: 'muted' }, best ? t('setup.best', best) : t('setup.bestNone')),
+    h('fieldset', { class: 'options' },
+      h('legend', {}, t('setup.group.powerups')),
+      h('div', { class: 'toggle-row' }, h('label', { class: 'toggle' },
+        h('input', { type: 'checkbox', checked: s.powerups !== false, onchange: (e) => update({ powerups: e.target.checked }) }),
+        h('span', {}, h('span', { class: 'option-title' }, t('setup.powerups')), h('span', { class: 'option-desc' }, t('setup.powerups.desc')))))),
+    !problem && h('p', { class: 'muted' }, best
+      ? t('setup.best', { points: app.i18n.formatNumber(best.points ?? 0), score: best.score, total: best.total })
+      : t('setup.bestNone')),
     !problem && missed > 0 && h('p', { class: 'muted' }, t('setup.missedHint', { count: missed })),
     problem && h('p', { class: 'error', role: 'alert' }, t(problem)),
     h('button', { type: 'button', class: 'primary big', disabled: Boolean(problem), onclick: startRound }, t('setup.start')),
@@ -184,17 +192,27 @@ function renderSetup() {
 
 function startRound() {
   const mode = getMode(app.settings.mode);
-  const questions = mode.generateRound({
+  const length = app.settings.length;
+  const spareCount = app.settings.powerups && length !== 'all' ? config.POWERUPS.SPARE_QUESTIONS : 0;
+  const all = mode.generateRound({
     elements: app.elements,
     chem: app.chem,
     difficulty: app.settings.difficulty,
-    length: app.settings.length,
+    length: length === 'all' ? 'all' : length + spareCount,
     variantMix: config.LOCATE_VARIANT_MIX,
     options: modeOptions(mode),
     weightOf: (key) => app.progress.weightOf(key),
   });
-  if (!questions.length) return;
-  app.round = new Round({ mode, questions, ctx: ctx() });
+  const mainCount = length === 'all' ? all.length : Math.min(length, all.length);
+  if (!mainCount) return;
+  app.round = new Round({
+    mode,
+    questions: all.slice(0, mainCount),
+    spares: all.slice(mainCount),
+    ctx: ctx(),
+    points: config.POINTS,
+    powerups: app.settings.powerups ? config.POWERUPS : null,
+  });
   app.found = new Set();
   renderPlay();
 }
@@ -203,18 +221,21 @@ function renderPlay() {
   renderHeader();
   const mode = app.round.mode;
   const status = h('div', { class: 'status' });
+  const powerBar = h('div', { class: 'powerbar', role: 'toolbar', 'aria-label': t('setup.group.powerups') });
   const category = h('p', { class: 'category', hidden: true });
   const promptText = h('p', { class: 'prompt', 'aria-live': 'polite' });
+  const hintBox = h('div', { class: 'hint-box', hidden: true });
   const timerFill = h('div', { class: 'timer-fill' });
   const timerText = h('span', { class: 'timer-text' });
   const timerBox = h('div', { class: 'timer' }, h('div', { class: 'timer-track' }, timerFill), timerText);
   const feedback = h('div', { class: 'feedback', hidden: true });
   const timer = createTimer({
     seconds: config[mode.timeSetting] ?? config.QUESTION_TIME_SECONDS,
-    onTick: (ms, fraction) => {
+    onTick: (ms, fraction, frozen) => {
       timerFill.style.width = `${fraction * 100}%`;
-      timerBox.classList.toggle('is-low', ms <= 5000);
-      timerText.textContent = t('play.secondsLeft', { seconds: Math.ceil(ms / 1000) });
+      timerBox.classList.toggle('is-low', ms <= 5000 && !frozen);
+      timerBox.classList.toggle('is-frozen', frozen);
+      timerText.textContent = frozen ? `❄ ${t('play.frozen')}` : t('play.secondsLeft', { seconds: Math.ceil(ms / 1000) });
     },
     onExpire: () => answer({ timeout: true }),
   });
@@ -225,36 +246,96 @@ function renderPlay() {
     : null;
   const answerBox = isTable ? null : createAnswerBox({ i18n: app.i18n, onSubmit: (text) => answer({ text }) });
 
-  app.play = { status, category, promptText, timerBox, feedback, table, answerBox, timer };
+  app.play = { status, powerBar, category, promptText, hintBox, timerBox, feedback, table, answerBox, timer, retrying: false };
 
   const card = h('div', { class: `card question-card${isTable ? '' : ' is-text'}` },
-    status, category, promptText, timerBox, answerBox?.root, feedback);
+    status, powerBar, category, promptText, hintBox, timerBox, answerBox?.root, feedback);
   clear(main()).append(h('section', { class: `play${isTable ? '' : ' play-text'}` }, card, table?.root));
   showQuestion();
 }
 
-/** HUD line. `celebrate` makes the score and streak pop after a correct answer. */
+/** HUD line. `celebrate` makes points and streak pop after a correct answer. */
 function renderStatus({ celebrate = false } = {}) {
   const { round, play } = app;
   const makeover = round.phase === PHASES.MAKEOVER;
   const pop = celebrate ? ' pop' : '';
+  const chips = [];
+  if (!makeover && round.shieldActive) chips.push(h('span', { class: 'chip chip-shield' }, `${config.POWERUPS.ICONS.shield} ${t('powerup.shield')}`));
+  if (!makeover && round.doubleLeft > 0) chips.push(h('span', { class: 'chip chip-double' }, `${config.POWERUPS.ICONS.double} ${t('feedback.doubleActive', { count: round.doubleLeft })}`));
   clear(play.status).append(
     h('div', { class: 'status-left' },
       makeover && h('span', { class: 'badge' }, t('play.makeover')),
-      h('span', {}, t('play.question', { n: round.index + 1, total: round.questions.length }))),
+      h('span', {}, t('play.question', { n: round.index + 1, total: round.questions.length })),
+      chips),
     h('div', { class: 'status-right' },
-      !makeover && h('span', { class: `hud-score${pop}` }, t('play.score', { score: round.score })),
+      !makeover && h('span', { class: `hud-points${pop}` }, t('play.points', { points: app.i18n.formatNumber(round.points) })),
+      !makeover && round.combo > 1 && h('span', { class: `hud-combo${pop}` }, t('play.combo', { combo: app.i18n.formatNumber(round.combo) })),
       !makeover && h('span', { class: `hud-streak${round.streak ? '' : ' is-zero'}${pop}` }, t('play.streak', { streak: round.streak })),
       h('button', { type: 'button', class: 'link', onclick: quitRound }, t('play.quit'))),
   );
 }
 
+/** Power-up bar (SPEC §D6): one button per kind with its count; keys 1–6. */
+function renderPowerBar({ flash = null } = {}) {
+  const { round, play } = app;
+  const kinds = round.powerupsOn ? round.availableKinds() : [];
+  play.powerBar.hidden = !kinds.length;
+  const all = config.POWERUPS.KINDS;
+  clear(play.powerBar).append(...kinds.map((kind) => {
+    const count = round.inventory.count(kind);
+    const usable = kind === 'retry' ? round.awaitingRetry && round.canUse('retry') : round.canUse(kind);
+    const desc = t(`powerup.${kind}.desc`, { seconds: config.POWERUPS.FREEZE_SECONDS, count: config.POWERUPS.DOUBLE_ANSWERS });
+    return h('button', {
+      type: 'button',
+      class: `power power-${kind}${count ? '' : ' is-empty'}${flash === kind ? ' flash' : ''}`,
+      disabled: !usable,
+      title: `${desc} · ${t('powerup.key', { key: all.indexOf(kind) + 1 })}`,
+      'aria-label': `${t(`powerup.${kind}`)} ×${count}. ${desc}`,
+      onclick: () => (kind === 'retry' ? startRetry() : usePowerup(kind)),
+    },
+    h('span', { class: 'power-key', 'aria-hidden': 'true' }, all.indexOf(kind) + 1),
+    h('span', { class: 'power-icon', 'aria-hidden': 'true' }, config.POWERUPS.ICONS[kind]),
+    h('span', { class: 'power-name' }, t(`powerup.${kind}`)),
+    h('span', { class: 'power-count' }, `×${count}`));
+  }));
+}
+
+function usePowerup(kind) {
+  const { round, play } = app;
+  if (!round?.canUse(kind)) return;
+  const effect = round.usePowerup(kind);
+  if (kind === 'freeze') play.timer.freeze(effect.seconds * 1000);
+  if (kind === 'scan') showHint(effect.hint);
+  if (kind === 'skip') {
+    showQuestion();
+    renderPowerBar({ flash: kind });
+    return;
+  }
+  renderStatus();
+  renderPowerBar({ flash: kind });
+}
+
+function showHint(hint) {
+  const { play } = app;
+  if (!hint) return;
+  if (hint.kind === 'row') {
+    play.table?.highlightRow(hint);
+    play.hintBox.hidden = false;
+    clear(play.hintBox).append(h('strong', {}, `${config.POWERUPS.ICONS.scan} ${t('hint.title')}: `), t('hint.row'));
+  } else {
+    play.hintBox.hidden = false;
+    clear(play.hintBox).append(h('strong', {}, `${config.POWERUPS.ICONS.scan} ${t('hint.title')}: `), hint.lines.join(' '));
+  }
+}
+
 function showQuestion() {
   const { round, play } = app;
   const q = round.current();
+  play.retrying = false;
   play.table?.clear();
   play.table?.setEnabled(true);
   play.feedback.hidden = true;
+  play.hintBox.hidden = true;
   play.timerBox.hidden = false;
   const label = round.mode.categoryLabel?.(q, app.i18n);
   play.category.hidden = !label;
@@ -262,17 +343,97 @@ function showQuestion() {
   play.promptText.textContent = round.mode.prompt(q, app.i18n, ctx());
   play.answerBox?.reset(round.mode.inputKind(q));
   renderStatus();
+  renderPowerBar();
   play.timer.start();
 }
 
 function answer(response) {
   const { round, play } = app;
   if (!round?.inProgress || round.answered) return;
-  play.timer.stop();
+  const meta = { timeLeftMs: play.timer.timeLeft(), totalMs: play.timer.totalMs };
+
+  if (round.awaitingRetry) {
+    if (play.retrying) {
+      play.retrying = false;
+      play.timer.stop();
+      showFinal(round.retry(response, meta));
+    } else if (response.timeout) {
+      round.declineRetry(); // time ran out while deciding
+      showFinal(round.entry.result);
+    }
+    return;
+  }
+
   play.table?.setEnabled(false);
   play.answerBox?.disable();
+  const result = round.submit(response, meta);
+  if (round.awaitingRetry) {
+    showRetryOffer(result);
+    return;
+  }
+  play.timer.stop();
+  showFinal(result);
+}
+
+/** Wrong first try with Second chance in stock: offer it before revealing anything (SPEC §D4). */
+function showRetryOffer(result) {
+  const { play } = app;
+  if (result.clicked != null) play.table?.mark(result.clicked, 'wrong');
+  play.feedback.hidden = false;
+  const retryBtn = h('button', { type: 'button', class: 'primary', onclick: startRetry },
+    `${config.POWERUPS.ICONS.retry} ${t('play.secondChance')}`);
+  clear(play.feedback).append(
+    h('div', { class: 'feedback-lines' }, h('p', { class: 'fb fb-wrong fb-head' }, t('play.retryOffer'))),
+    h('div', { class: 'retry-actions' }, retryBtn,
+      h('button', { type: 'button', onclick: giveUpRetry }, t('play.showAnswer'))),
+  );
+  renderPowerBar();
+  retryBtn.focus({ preventScroll: true });
+}
+
+function startRetry() {
+  const { round, play } = app;
+  if (!round?.awaitingRetry || play.retrying) return;
+  play.retrying = true;
+  play.feedback.hidden = true;
+  play.table?.setEnabled(true);
+  play.answerBox?.reopen();
+  renderPowerBar({ flash: 'retry' });
+}
+
+function giveUpRetry() {
+  const { round, play } = app;
+  if (!round?.awaitingRetry) return;
+  play.timer.stop();
+  round.declineRetry();
+  showFinal(round.entry.result);
+}
+
+/** Points, rewards and power-up lines shown above the explanation. */
+function gameLines(entry) {
+  const lines = [];
+  const fmt = (n) => app.i18n.formatNumber(n);
+  if (entry.result.correct && entry.points) {
+    lines.push({ kind: 'points', text: entry.combo > 1
+      ? t('feedback.pointsCombo', { points: fmt(entry.points), combo: fmt(entry.combo) })
+      : t('feedback.points', { points: fmt(entry.points) }) });
+    if (entry.doubled) lines.push({ kind: 'points', text: `${config.POWERUPS.ICONS.double} ${t('feedback.doubled')}` });
+    if (entry.result.retried) lines.push({ kind: 'warning', text: t('feedback.halfPoints') });
+  }
+  if (entry.shielded) lines.push({ kind: 'warning', text: `${config.POWERUPS.ICONS.shield} ${t('feedback.shielded', { streak: app.round.streak })}` });
+  if (entry.reward) {
+    lines.push({ kind: 'reward', text: `${config.POWERUPS.ICONS[entry.reward]} ${t('feedback.reward', { streak: app.round.streak, powerup: t(`powerup.${entry.reward}`) })}` });
+  }
+  return lines;
+}
+
+function showFinal(result) {
+  const { round, play } = app;
   const question = round.current();
-  const result = round.submit(response);
+  const entry = round.entry;
+  play.table?.setEnabled(false);
+  play.answerBox?.disable();
+  if (play.table) play.hintBox.hidden = true; // the lit row stays visible on the board
 
   if (play.table) {
     // Show the whole board so the player can study it, then highlight this answer (SPEC §2.2).
@@ -282,11 +443,14 @@ function answer(response) {
       play.table.mark(question.answer, 'correct');
     } else {
       play.table.mark(question.answer, 'answer');
-      if (result.clicked !== null) play.table.mark(result.clicked, 'wrong');
+      if (result.clicked != null) play.table.mark(result.clicked, 'wrong');
+      if (result.firstTry?.clicked != null) play.table.mark(result.firstTry.clicked, 'wrong');
     }
   }
 
-  const lines = round.mode.feedback(question, result, ctx());
+  const modeLines = round.mode.feedback(question, result, ctx());
+  // Result, points and rewards share one line so the explanation keeps its room.
+  const lines = [{ kind: 'headRow', head: modeLines[0], extras: gameLines(entry) }, ...modeLines.slice(1)];
   const next = h('button', { type: 'button', class: 'primary', onclick: goNext }, t(round.isLastQuestion ? 'play.finish' : 'play.next'));
   play.timerBox.hidden = true;
   play.feedback.hidden = false;
@@ -297,6 +461,7 @@ function answer(response) {
     next,
   );
   renderStatus({ celebrate: result.correct });
+  renderPowerBar({ flash: entry.reward });
   next.focus({ preventScroll: true });
 }
 
@@ -304,8 +469,12 @@ function goNext() {
   const round = app.round;
   if (!round?.answered) return;
   round.next();
-  if (round.inProgress) showQuestion();
-  else renderResults();
+  if (round.inProgress) {
+    if (round.phase === PHASES.MAKEOVER && round.index === 0) renderPlay();
+    else showQuestion();
+  } else {
+    renderResults();
+  }
 }
 
 function quitRound() {
@@ -317,9 +486,14 @@ function quitRound() {
 // ---------- Results ----------
 
 function summaryBlock(summary) {
+  const fmt = (n) => app.i18n.formatNumber(n);
+  const used = Object.entries(summary.powerupsUsed ?? {})
+    .map(([k, n]) => `${config.POWERUPS.ICONS[k]} ${t(`powerup.${k}`)} ×${n}`).join(' · ');
   return h('div', { class: 'summary' },
-    h('p', { class: 'big-score' }, t('results.score', summary)),
-    h('p', {}, t('results.accuracy', { percent: summary.accuracy }), ' · ', t('results.bestStreak', { streak: summary.bestStreak })),
+    h('p', { class: 'big-score' }, t('results.points', { points: fmt(summary.points ?? 0) })),
+    h('p', { class: 'sub-score' }, t('results.score', summary), ' · ', t('results.accuracy', { percent: summary.accuracy })),
+    h('p', { class: 'muted' }, t('results.bestStreak', { streak: summary.bestStreak }), ' · ', t('results.bestCombo', { combo: fmt(summary.bestCombo ?? 1) })),
+    app.settings.powerups && h('p', { class: 'muted' }, used ? t('results.powerupsUsed', { list: used }) : t('results.noPowerups')),
     summary.makeover && h('p', {}, t('results.makeover', summary.makeover)),
   );
 }
@@ -344,7 +518,7 @@ function renderResults() {
   }
 
   // Phase DONE: save once, then show the final results.
-  const isNewBest = app.progress.recordRound(bestSettings(round.mode), summary, round.mode);
+  const isNew = app.progress.recordRound(bestSettings(round.mode), summary, round.mode);
   app.round = null;
   renderHeader();
   const c = ctx();
@@ -352,7 +526,8 @@ function renderResults() {
     h('li', {}, h('span', { class: 'muted' }, round.mode.prompt(q, app.i18n, c)), ' → ', h('strong', {}, round.mode.answerText(q, c))));
   clear(main()).append(h('section', { class: 'card results' },
     h('h2', {}, t('results.finalTitle')),
-    isNewBest && h('p', { class: 'badge good' }, t('results.newBest')),
+    isNew.points && h('p', { class: 'badge good' }, t('results.newBest')),
+    isNew.correct && h('p', { class: 'badge good' }, t('results.newBestCorrect')),
     summaryBlock(summary),
     h('h3', {}, t('results.toPractise')),
     practise.length ? h('ul', { class: 'practise' }, practise) : h('p', {}, t('results.allCorrect')),
@@ -366,8 +541,24 @@ function renderResults() {
 // ---------- Keyboard ----------
 
 document.addEventListener('keydown', (e) => {
+  const round = app.round;
+  if (!round?.inProgress) return;
+  const inField = Boolean(e.target.closest('input'));
+
+  // Keys 1–6 (Alt+1–6 while typing) use power-ups (SPEC §D6).
+  const n = Number(e.key);
+  if (Number.isInteger(n) && n >= 1 && n <= 9 && (!inField || e.altKey) && !e.ctrlKey && !e.metaKey) {
+    const kind = config.POWERUPS.KINDS[n - 1];
+    if (kind) {
+      e.preventDefault();
+      if (kind === 'retry') startRetry();
+      else usePowerup(kind);
+    }
+    return;
+  }
+
   // Enter moves on after answering, unless a button or field already has focus (it handles Enter itself).
-  if (e.key === 'Enter' && app.round?.inProgress && app.round.answered && !e.target.closest('button, select, input')) {
+  if (e.key === 'Enter' && round.answered && !e.target.closest('button, select, input')) {
     e.preventDefault();
     goNext();
   }
@@ -387,7 +578,7 @@ async function init() {
     app.progress = createProgress(window.localStorage, { missedWeight: config.MISSED_ITEM_WEIGHT });
     const savedSettings = app.progress.settings;
     if (savedSettings && MODES.some((m) => m.id === savedSettings.mode) && DIFFICULTIES.includes(savedSettings.difficulty)) {
-      Object.assign(app.settings, savedSettings, { options: savedSettings.options ?? {} });
+      Object.assign(app.settings, savedSettings, { options: savedSettings.options ?? {}, powerups: savedSettings.powerups ?? true });
     }
     const saved = app.progress.language;
     await setLanguage(config.LANGUAGES.includes(saved) ? saved : config.DEFAULT_LANGUAGE);

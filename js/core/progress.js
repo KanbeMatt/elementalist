@@ -5,8 +5,9 @@ const STORAGE_KEY = 'elementalist.progress.v1';
 
 const empty = () => ({ best: {}, missed: {}, language: null, settings: null });
 
-export function bestKey({ mode, difficulty, length, optionsKey }) {
-  return `${mode}:${difficulty}:${length}${optionsKey ? `:${optionsKey}` : ''}`;
+/** Best scores are kept per mode + difficulty + length (+ categories, + power-ups off). */
+export function bestKey({ mode, difficulty, length, optionsKey, powerupsOff }) {
+  return `${mode}:${difficulty}:${length}${optionsKey ? `:${optionsKey}` : ''}${powerupsOff ? ':nopw' : ''}`;
 }
 
 export function createProgress(storage, { missedWeight = 3 } = {}) {
@@ -42,17 +43,26 @@ export function createProgress(storage, { missedWeight = 3 } = {}) {
       return Object.keys(data.missed).filter((k) => k.startsWith(`${mode}:`)).length;
     },
 
-    /** Records a finished round. Returns true if it is a new best score. */
+    /**
+     * Records a finished round (SPEC §D2): best points first, best correct answers as a second record.
+     * Returns { points, correct }: whether each is a new best worth celebrating.
+     */
     recordRound(settings, summary, modeImpl) {
       for (const q of summary.correct) delete data.missed[modeImpl.itemKey(q)];
       for (const q of summary.stillWrong) data.missed[modeImpl.itemKey(q)] = true;
 
       const key = bestKey(settings);
-      const prev = data.best[key];
-      const improved = !prev || summary.score > prev.score;
-      if (improved) data.best[key] = { score: summary.score, total: summary.total };
+      const prev = data.best[key] ?? { points: 0, score: 0, total: summary.total };
+      const points = summary.points ?? 0;
+      const newPoints = points > (prev.points ?? 0);
+      const newCorrect = summary.score > (prev.score ?? 0);
+      data.best[key] = {
+        points: Math.max(points, prev.points ?? 0),
+        score: Math.max(summary.score, prev.score ?? 0),
+        total: summary.total,
+      };
       save();
-      return improved && summary.score > 0; // a first 0/10 isn't worth celebrating
+      return { points: newPoints, correct: newCorrect }; // a first 0 isn't worth celebrating
     },
 
     get language() {

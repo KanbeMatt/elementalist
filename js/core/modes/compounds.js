@@ -139,6 +139,22 @@ export const compoundsMode = {
     return { correct: r.correct, timeout: false, warnings: r.warnings, hints: r.hints, typed: text };
   },
 
+  /** Scan power-up (SPEC §D5): text that narrows the answer down without giving it away. */
+  hint(q, { chem, i18n }) {
+    if (q.type === 'products') {
+      const r = reactionOf(chem, q.subject);
+      const rule = r.type === 'oxideWater' ? `hint.rx.oxideWater.${r.oxideType}` : `hint.rx.${r.type}`;
+      return { kind: 'text', lines: [i18n.t(rule), i18n.t('hint.productCount', { count: r.products.length })] };
+    }
+    const compound = chem.get(q.subject);
+    if (compound.kind === 'molecular') {
+      const atoms = compound.atoms.map(([el, n]) => `${el} ×${n}`).join(', ');
+      return { kind: 'text', lines: [i18n.t(q.type === 'toName' ? 'hint.prefixes' : 'hint.atoms', { atoms })] };
+    }
+    const ions = compound.ions.map(({ ion }) => displayIon(ion.formula, ion.charge)).join(' + ');
+    return { kind: 'text', lines: [i18n.t(q.type === 'toName' ? 'hint.nameIons' : 'hint.ions', { ions })] };
+  },
+
   /** The correct answer as text (results screen). */
   answerText(q, ctx) {
     if (q.type === 'products') return reactionOf(ctx.chem, q.subject).products.map(display).join(' + ');
