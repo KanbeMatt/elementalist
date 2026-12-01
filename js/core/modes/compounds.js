@@ -4,7 +4,7 @@
 import { weightedSample } from '../random.js';
 import { display, displayIon, checkFormula } from '../chem/formula.js';
 import { compoundNames, checkName } from '../chem/names.js';
-import { checkProducts } from '../chem/products.js';
+import { checkProducts, isNoReactionAnswer, metalHints } from '../chem/products.js';
 import { breakdown } from '../chem/explain.js';
 import { equationText, REACTION_TYPES } from '../chem/chem.js';
 import { isSoluble, solubilityRule, SLIGHTLY_SOLUBLE, DECOMPOSES_IN_WATER } from '../chem/solubility.js';
@@ -19,6 +19,18 @@ const catOption = (c) => `cat.${c}`;
 const rxOption = (t) => `rx.${t}`;
 const dirOption = (d) => `dir.${d}`;
 const BALANCE = 'rx.balance';
+const METAL_TYPES = ['metalAcid', 'metalSalt'];
+
+// "No reaction" questions get half a share, so guessing "no reaction" doesn't pay (SPEC §J9).
+const GROUP_WEIGHT = { none: 0.5 };
+
+/** Each group (normal, very reactive, oxidising, no reaction) gets its share of a bucket, whatever its size (SPEC §J3). */
+function spreadGroups(items) {
+  const counts = {};
+  for (const it of items) counts[it.group] = (counts[it.group] ?? 0) + 1;
+  for (const it of items) it.share = (GROUP_WEIGHT[it.group] ?? 1) / counts[it.group];
+  return items;
+}
 
 // Classification (SPEC Part G): button questions. Yes/No puts No on the left (§G10).
 export const CLASSIFY = {
@@ -80,7 +92,11 @@ function buckets({ chem, difficulty, options }) {
   }
   for (const rx of REACTION_TYPES) {
     if (!opts[rxOption(rx)]) continue;
-    const items = chem.reactionsFor(rx, difficulty).map((r) => ({ category: `rx.${rx}`, type: 'products', subject: r.id }));
+    const metal = METAL_TYPES.includes(rx);
+    const allowNone = metal && difficulty === 'hard'; // "no reaction" typing questions: Hard only (SPEC §J9)
+    const reactions = [...chem.reactionsFor(rx, difficulty), ...(allowNone ? chem.nonReactions.filter((n) => n.type === rx) : [])];
+    const items = reactions.map((r) => ({ category: `rx.${rx}`, type: 'products', subject: r.id, group: r.group, ...(allowNone && { allowNone }) }));
+    if (metal) spreadGroups(items);
     if (items.length) out.push(items);
   }
   for (const kind of CLASSIFY_KINDS) {
@@ -115,7 +131,7 @@ function withDefaults(options = {}) {
 }
 
 function reactionOf(chem, id) {
-  return chem.reactions.find((r) => r.id === id);
+  return chem.reactions.find((r) => r.id === id) ?? chem.nonReactions?.find((r) => r.id === id);
 }
 
 export const compoundsMode = {
@@ -183,6 +199,7 @@ export const compoundsMode = {
 
   /** What the answer box should look like: 'formula' (with subscript preview), 'name', 'products' or 'coefficients'. */
   inputKind(q) {
+    if (q.type === 'products' && q.allowNone) return 'productsOrNone';
     return { toFormula: 'formula', toName: 'name', products: 'products', balance: 'coefficients', classify: 'choice' }[q.type];
   },
 
@@ -206,7 +223,7 @@ export const compoundsMode = {
     }
     if (q.type === 'products') {
       const r = reactionOf(ctx.chem, q.subject);
-      return i18n.t('compounds.prompt.products', { reactants: r.reactants.map(display).join(' + ') });
+      return i18n.t('compounds.prompt.products', { reactants: reactantsText(r, i18n) });
     }
     const compound = ctx.chem.get(q.subject);
     if (q.type === 'toFormula') {
@@ -233,7 +250,14 @@ export const compoundsMode = {
     const text = response.text ?? '';
     let r;
     if (q.type === 'products') {
-      r = checkProducts(text, reactionOf(ctx.chem, q.subject), ctx.chem);
+      const reaction = reactionOf(ctx.chem, q.subject);
+      const saysNone = isNoReactionAnswer(text, ctx.i18n.t('compounds.noReactionWords').split('|'));
+      if (reaction.none) {
+        return { correct: saysNone, timeout: false, warnings: [], hints: [], typed: text };
+      }
+      r = checkProducts(text, reaction, ctx.chem);
+      if (METAL_TYPES.includes(reaction.type) && !r.correct) r.hints = [...metalHints(text, reaction, ctx.chem), ...r.hints];
+      if (saysNone) r.hints = [{ key: 'check.doesReact' }];
     } else {
       const compound = ctx.chem.get(q.subject);
       const single = q.type === 'toFormula'
@@ -251,6 +275,12 @@ export const compoundsMode = {
       const r = reactionOf(chem, q.subject);
       const { index, value } = scanCoefficient(r);
       return { kind: 'coef', index, value, lines: [i18n.t('hint.balance', { formula: display(speciesOf(r)[index]), value })] };
+    }
+    if (q.type === 'products' && METAL_TYPES.includes(reactionOf(chem, q.subject).type)) {
+      // No product count here: on Hard it would give away the "no reaction" questions.
+      const r = reactionOf(chem, q.subject);
+      const key = r.oxidising ? 'hint.rx.metalAcidOx' : r.group === 'veryReactive' && r.type === 'metalSalt' ? 'hint.rx.metalSaltWater' : `hint.rx.${r.type}`;
+      return { kind: 'text', lines: [i18n.t(key), i18n.t('hint.rx.series')] };
     }
     if (q.type === 'products') {
       const r = reactionOf(chem, q.subject);
@@ -270,7 +300,10 @@ export const compoundsMode = {
   answerText(q, ctx) {
     if (q.type === 'balance') return equationText(reactionOf(ctx.chem, q.subject));
     if (q.type === 'classify') return ctx.i18n.t(`compounds.choice.${q.kind}.${q.answer}`);
-    if (q.type === 'products') return reactionOf(ctx.chem, q.subject).products.map(display).join(' + ');
+    if (q.type === 'products') {
+      const r = reactionOf(ctx.chem, q.subject);
+      return r.none ? ctx.i18n.t('compounds.answer.noReactionShort') : r.products.map(display).join(' + ');
+    }
     const compound = ctx.chem.get(q.subject);
     return q.type === 'toFormula' ? display(compound.formula) : compoundNames(compound, ctx.i18n.chem, ctx.elementName).display;
   },
@@ -300,8 +333,15 @@ export const compoundsMode = {
 
     if (q.type === 'products') {
       const r = reactionOf(chem, q.subject);
+      if (r.none) {
+        lines.push({ kind: 'answer', text: i18n.t('compounds.answer.noReaction') });
+        lines.push({ kind: 'info', text: reactionRule(r, ctx) });
+        lines.push(seriesBlock(r, ctx));
+        return lines;
+      }
       lines.push({ kind: 'answer', text: i18n.t('compounds.answer.products', { products: r.products.map(display).join(' + ') }) });
       lines.push({ kind: 'info', text: reactionRule(r, ctx) });
+      if (METAL_TYPES.includes(r.type)) lines.push(seriesBlock(r, ctx));
       lines.push({ kind: 'equation', text: equationText(r) });
       for (const f of r.products) {
         const b = breakdown(chem.get(f), { i18n, elementName });
@@ -379,6 +419,7 @@ function classifyExplanation(q, ctx) {
     }
     case 'react': {
       const p = pairOf(chem, q.subject);
+      if (!p.reacts && p.metal) return [info('explain.react.noMetal', { metal: p.metal, other: p.other })];
       if (!p.reacts) return [info('explain.react.no', { products: p.products.map(display).join(' + ') })];
       return [
         info(`explain.react.${p.reason.type}`, { species: display(p.reason.species) }),
@@ -413,8 +454,56 @@ function balanceBlock(r, { i18n, chem }) {
   };
 }
 
+/** "Cu + HNO₃ (conc.)": reactants with their conditions (SPEC §J9). */
+function reactantsText(r, i18n) {
+  return (r.promptReactants ?? r.reactants)
+    .map((f) => (r.labels?.[f] ? `${display(f)} (${i18n.t(`cond.${r.labels[f]}`)})` : display(f)))
+    .join(' + ');
+}
+
+/** The reactivity series as a strip, with the two metals (or the metal and H) highlighted (SPEC §J5). */
+function seriesBlock(r, { i18n, chem }) {
+  const marked = new Set([r.metal, r.other ?? (r.type === 'metalAcid' ? 'H' : null)].filter(Boolean));
+  const notes = [];
+  if (!chem.reactivity.includes(r.metal)) notes.push(i18n.t('series.outside', { metal: r.metal }));
+  return {
+    kind: 'series',
+    items: chem.reactivity.map((s) => ({ symbol: s === 'H' ? '(H)' : s, hi: marked.has(s) })),
+    mnemonic: i18n.t('series.mnemonic') || null, // Vietnamese only; empty in English
+    notes,
+  };
+}
+
+function metalRule(r, { i18n, chem }) {
+  const d = (f) => display(f);
+  if (r.none) {
+    return r.type === 'metalAcid'
+      ? i18n.t('explain.rx.noReaction.acid', { metal: r.metal })
+      : i18n.t('explain.rx.noReaction.salt', { metal: r.metal, other: r.other });
+  }
+  if (r.oxidising) {
+    const charge = chem.get(r.products[0]).ions[0].ion;
+    const parts = [i18n.t('explain.rx.metalAcidOx', { acid: d(r.acid), condition: i18n.t(`cond.${r.labels[r.acid]}`), gas: d(r.gas) })];
+    if (r.metal === 'Fe') parts.push(i18n.t('explain.rx.ironIII', { ion: displayIon(charge.formula, charge.charge) }));
+    return parts.join(' ');
+  }
+  if (r.type === 'metalAcid') {
+    const parts = [i18n.t('explain.rx.metalAcid', { metal: r.metal })];
+    if (r.group === 'veryReactive') parts.push(i18n.t('explain.rx.veryReactiveAcid', { metal: r.metal }));
+    if (r.metal === 'Fe') parts.push(i18n.t('explain.rx.ironII'));
+    return parts.join(' ');
+  }
+  if (r.group === 'veryReactive') {
+    return i18n.t('explain.rx.metalSaltWater', { metal: r.metal, base: d(r.base), salt: d(r.reactants[2]), precipitate: d(r.reason.species) });
+  }
+  const parts = [i18n.t('explain.rx.metalSalt', { metal: r.metal, other: r.other })];
+  if (r.metal === 'Fe') parts.push(i18n.t('explain.rx.ironII'));
+  return parts.join(' ');
+}
+
 function reactionRule(r, { i18n, chem, elementName }) {
   const d = (f) => display(f);
+  if (METAL_TYPES.includes(r.type)) return metalRule(r, { i18n, chem });
   switch (r.type) {
     case 'oxideWater':
       return i18n.t(`explain.rx.oxideWater.${r.oxideType}`, { oxide: d(r.reactants[0]), product: d(r.products[0]) });

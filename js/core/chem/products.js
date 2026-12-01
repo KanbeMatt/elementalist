@@ -60,3 +60,26 @@ export function checkProducts(text, reaction, chem) {
 function unstableAcids(chem) {
   return [...chem.species.values()].filter((s) => s.kind === 'acid' && s.unstable);
 }
+
+/** "no reaction", "Không phản ứng", "x"… → true (SPEC §J9). `words` comes from the locale. */
+export function isNoReactionAnswer(text, words) {
+  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const typed = norm(text);
+  return Boolean(typed) && words.some((w) => norm(w) === typed);
+}
+
+/** Hints for the usual mistakes with metal + acid and metal + salt (SPEC §J4). */
+export function metalHints(text, reaction, chem) {
+  const tokens = splitProducts(text);
+  const typedIs = (formula) => tokens.some((t) => chem.get(formula) && checkFormula(t, chem.get(formula)).correct);
+  const hints = [];
+  if (reaction.products.includes('H2') && tokens.includes('H')) hints.push({ key: 'check.h2' });
+  if (reaction.metal === 'Fe' && !reaction.oxidising) {
+    const iron3 = [...chem.species.values()].filter((s) => s.kind === 'ionic' && s.ions[0].ion.id === 'Fe^3+');
+    if (iron3.some((s) => typedIs(s.formula))) hints.push({ key: 'check.ironII' });
+  }
+  if (reaction.type === 'metalSalt' && reaction.group === 'normal' && reaction.reactants.some((f) => typedIs(f))) {
+    hints.push({ key: 'check.swapped' });
+  }
+  return hints;
+}

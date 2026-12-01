@@ -1,5 +1,23 @@
 {
   "note": "Curated acid + salt reactions (SPEC §B6). Coefficients are computed by the game. 'reason' is the product that makes the reaction happen.",
+  "reactivityNote": "School reactivity series (SPEC §J9): 'Khi nào cần may áo giáp sắt nhớ sang phố hỏi cửa hàng áo phi âu'. Li and Ba aren't in it; they count as very reactive.",
+  "reactivity": ["K", "Na", "Ca", "Mg", "Al", "Zn", "Fe", "Ni", "Sn", "Pb", "H", "Cu", "Hg", "Ag", "Pt", "Au"],
+  "veryReactive": ["Li", "K", "Na", "Ca", "Ba"],
+  "oxidisingNote": "Hard only (SPEC §J9): metals with HNO3 and concentrated H2SO4. The acid gives SO2 / NO / NO2 instead of H2; metals go to their highest charge.",
+  "metalAcidOxidising": [
+    { "metal": "Cu", "acid": "HNO3", "condition": "conc", "products": ["Cu(NO3)2", "NO2", "H2O"] },
+    { "metal": "Cu", "acid": "HNO3", "condition": "dilute", "products": ["Cu(NO3)2", "NO", "H2O"] },
+    { "metal": "Ag", "acid": "HNO3", "condition": "conc", "products": ["AgNO3", "NO2", "H2O"] },
+    { "metal": "Ag", "acid": "HNO3", "condition": "dilute", "products": ["AgNO3", "NO", "H2O"] },
+    { "metal": "Fe", "acid": "HNO3", "condition": "dilute", "products": ["Fe(NO3)3", "NO", "H2O"] },
+    { "metal": "Zn", "acid": "HNO3", "condition": "conc", "products": ["Zn(NO3)2", "NO2", "H2O"] },
+    { "metal": "Mg", "acid": "HNO3", "condition": "conc", "products": ["Mg(NO3)2", "NO2", "H2O"] },
+    { "metal": "Cu", "acid": "H2SO4", "condition": "conc", "products": ["CuSO4", "SO2", "H2O"] },
+    { "metal": "Ag", "acid": "H2SO4", "condition": "conc", "products": ["Ag2SO4", "SO2", "H2O"] },
+    { "metal": "Zn", "acid": "H2SO4", "condition": "conc", "products": ["ZnSO4", "SO2", "H2O"] },
+    { "metal": "Mg", "acid": "H2SO4", "condition": "conc", "products": ["MgSO4", "SO2", "H2O"] },
+    { "metal": "Fe", "acid": "H2SO4", "condition": "concHot", "products": ["Fe2(SO4)3", "SO2", "H2O"] }
+  ],
   "noAcidSaltNote": "Acid + salt pairs that do NOT react (SPEC §G4): nothing forms a gas or a precipitate. Concentrated-acid cases are left out.",
   "noAcidSalt": [
     ["HNO3", "NaCl"], ["HCl", "KNO3"], ["HCl", "NaNO3"], ["HNO3", "KCl"], ["HCl", "Na2SO4"],

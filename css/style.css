@@ -289,6 +289,13 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .answer-box.is-coef .answer-row { align-items: center; }
 .bal-coef { color: var(--gold); }
 
+/* Reactivity series strip (SPEC §J5) */
+.series { margin: .45rem 0; padding: .5rem .8rem; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); }
+.series-strip { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; font-family: var(--font-display); font-size: .95rem; }
+.series-item { padding: .05rem .35rem; border-radius: 5px; color: var(--muted); }
+.series-item.is-hi { color: var(--bg); background: var(--gold); font-weight: 700; }
+.series-mnemonic { margin: .35rem 0 0; font-size: .85rem; font-style: italic; color: var(--muted); }
+
 /* Sound control in the header (SPEC §I4) */
 .header-tools { display: flex; align-items: center; gap: .8rem; }
 .sound-control { position: relative; }

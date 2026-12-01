@@ -4,12 +4,13 @@
 import { lcm, atomCounts, renderUnits, display } from './formula.js';
 import { isSoluble } from './solubility.js';
 import { buildReactPairs } from './react.js';
+import { buildMetalReactions } from './metals.js';
 
 export const LEVELS = ['easy', 'medium', 'hard'];
 export const levelIndex = (level) => LEVELS.indexOf(level);
 const maxLevel = (...levels) => LEVELS[Math.max(...levels.map(levelIndex))];
 
-export const REACTION_TYPES = ['oxideWater', 'metalNonmetal', 'acidBase', 'acidSalt', 'baseSalt', 'metalWater'];
+export const REACTION_TYPES = ['oxideWater', 'metalNonmetal', 'acidBase', 'acidSalt', 'baseSalt', 'metalWater', 'metalAcid', 'metalSalt'];
 
 const H_ION = { id: 'H^+', formula: 'H', charge: 1, level: 'easy' };
 
@@ -233,15 +234,24 @@ export function buildChem({ ions, compounds: compoundData, reactions: reactionDa
     add('metalWater', [metal, 'H2O'], [ionic(cation.id, 'OH^-').formula, 'H2'], { key: metal });
   }
 
+  // Metal + acid and metal + salt (SPEC Part J).
+  const levelOf = (...formulas) => maxLevel(...formulas.map((f) => get(f).level));
+  const metals = buildMetalReactions({ add, species, get, ionic, cations, reactions, data: reactionData, levelOf });
+
   // "Will it react?" pairs (SPEC §G4).
   const reactPairs = buildReactPairs({
     species, get, ionic, reactions, balance,
     noAcidSalt: reactionData.noAcidSalt ?? [],
-    levelOf: (...formulas) => maxLevel(...formulas.map((f) => get(f).level)),
+    levelOf,
   });
+  reactPairs.push(...metals.pairs);
 
   return {
     cations, anions, species, reactions, reactPairs,
+    /** "No reaction" cases for metal + acid / metal + salt (SPEC §J9); typing questions use them on Hard only. */
+    nonReactions: metals.none,
+    reactivityRank: metals.rank,
+    reactivity: reactionData.reactivity ?? [],
     /** "Will it react?" pairs available at a difficulty. */
     reactPairsFor(level) {
       return reactPairs.filter((p) => levelIndex(p.level) <= levelIndex(level));

@@ -76,7 +76,7 @@ export function createAnswerBox({ i18n, onSubmit }) {
   }
 
   function updatePreview() {
-    const showPreview = (kind === 'formula' || kind === 'products') && input.value.trim() !== '';
+    const showPreview = ['formula', 'products', 'productsOrNone'].includes(kind) && input.value.trim() !== '';
     preview.hidden = !showPreview;
     previewText.textContent = showPreview ? display(input.value) : '';
   }

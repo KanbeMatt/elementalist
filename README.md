@@ -19,7 +19,7 @@ index.html, css/style.css
 data/elements.json        118 elements: position, family, masses (no names)
 data/ions.json            cations/anions with charges and difficulty levels
 data/compounds.json       nonmetal oxides, acids, exclusion rules
-data/reactions.json       curated acid + salt reactions
+data/reactions.json       reactivity series, curated acid + salt and oxidising-acid reactions
 locales/en.json, vi.json  all UI text, element names, ion/compound names
 js/config.js              timer length, round lengths, variant mix, languages
 js/core/                  pure game logic, tested in Node
@@ -28,7 +28,7 @@ js/core/                  pure game logic, tested in Node
   modes/locate.js         Locate questions, checking, feedback
   modes/identify.js       Identify: name the highlighted cell (symbol or name)
   modes/compounds.js      Compounds: names & formulas, classification, reaction products, balancing
-  chem/                   formulas, name checker, reactions, balancing, solubility, explanations
+  chem/                   formulas, name checker, reactions, metals (reactivity series), balancing, solubility, explanations
   modes/index.js          mode registry — add new question types here
   round.js                main round → makeover → done, points, power-ups
   scoring.js              points, combo, speed bonus

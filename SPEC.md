@@ -1145,8 +1145,138 @@ The sounds are **synthesized in the browser** with the Web Audio API: short osci
 
 ---
 
+# Part J — Metal + acid and displacement reactions (approved)
+
+## J1. Goal
+
+Two new reaction categories that depend on the **reactivity series** (dãy hoạt động hóa học), which §B7 left for later:
+
+| Category | Vietnamese | Rule | Examples |
+|---|---|---|---|
+| **Metal + acid** | Kim loại + acid | a metal **above H** + dilute acid → salt + H₂↑ | Zn + HCl → ZnCl₂ + H₂ · Mg + H₂SO₄ → MgSO₄ + H₂ · 2Al + 6HCl → 2AlCl₃ + 3H₂ |
+| **Metal + salt** | Kim loại + muối | a more reactive metal pushes a less reactive one out of its salt solution | Fe + CuSO₄ → FeSO₄ + Cu · Zn + CuCl₂ → ZnCl₂ + Cu · Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag |
+
+They work like the other reaction categories, with the same answer type (type the products, §B3.4), explanations, difficulty, power-ups and points.
+
+They are also added automatically to:
+- **Balancing** (Part F), which gets good new equations such as 2Al + 6HCl → 2AlCl₃ + 3H₂;
+- **"Will it react?"** (Part G), as two new pair types, with "No" examples such as Cu + HCl and Cu + FeSO₄.
+
+## J2. The reactivity series
+
+The school series, kept as data in `data/reactions.json`:
+
+**K · Ba · Ca · Na · Mg · Al · Zn · Fe · Ni · Sn · Pb · (H) · Cu · Hg · Ag · Pt · Au**
+
+- **Li** is not in the school series. It is treated like Na, so it is left out like the other very reactive metals (§J3).
+- **Mn and Cr** sit between Al and Zn in fuller series. Proposed: leave them out of these two categories, because the school series doesn't show them.
+
+## J3. Which reactions are generated
+
+**Metal + acid**
+- **Acids:** **dilute HCl and H₂SO₄ only**. HNO₃ and concentrated H₂SO₄ are oxidising and don't give H₂, so they are not used.
+- **Metals:** those between **Mg and Pb**: Mg, Al, Zn, Fe, Ni, Sn.
+  - **Pb is left out:** PbCl₂ and PbSO₄ are insoluble and coat the metal, so the reaction stops.
+  - **K, Ba, Ca, Na and Li are left out:** they react violently, and with the water first.
+- **Iron and tin** form **Fe²⁺** and **Sn²⁺** with dilute acids (FeCl₂, FeSO₄, SnCl₂).
+- **"No" side (for "Will it react?" only):** metals below H (Cu, Hg, Ag) with dilute HCl or H₂SO₄.
+
+**Metal + salt (displacement)**
+- **Metal:** Mg, Al, Zn, Fe, Ni, Sn, Pb or Cu. The very reactive metals are left out, for the same reason.
+- **Salt:** must be **soluble** (solubility table, §B4.6), with a metal **below** the reacting metal in the series: Cu²⁺, Ag⁺, Hg²⁺, Pb²⁺, Sn²⁺, Ni²⁺, Fe²⁺, Zn²⁺.
+- **Products:** the new salt (same anion) and the freed metal. Fe forms **Fe²⁺**.
+- **Left out:**
+  - Fe³⁺ salts (Fe + 2FeCl₃ → 3FeCl₂ and Cu + 2FeCl₃ don't follow the simple rule);
+  - pairs where the new salt would be insoluble (it would coat the metal).
+- **"No" side (for "Will it react?" only):** a metal with a salt of a metal **above** it, e.g. Cu + FeSO₄, Ag + Cu(NO₃)₂.
+- **New species:** the freed metals (Cu, Ag, Hg, Pb, Sn, Ni, Fe, Zn) are added as elements, like the metals in Metal + nonmetal.
+
+**Difficulty** comes from the pools (§B5): a reaction appears only if every species is in the pool.
+- **Easy:** Mg and Al with HCl and H₂SO₄.
+- **Medium:** + Zn, Fe, and the displacement reactions with Cu²⁺ and Ag⁺ salts.
+- **Hard:** + Ni, Sn, Hg, Pb.
+- **Too few on Easy:** Metal + salt has nothing at Easy, so the round takes questions from the other ticked categories (§B5).
+
+## J4. Answering and checking
+
+- **Products:** typed as in Reactions (§B3.4), e.g. `ZnCl2 + H2`. The order of the products doesn't matter, and coefficients are optional.
+- **Common mistakes get hints:**
+
+| Typed | Hint |
+|---|---|
+| `ZnCl2 + H` for Zn + HCl | "Hydrogen gas is H₂" |
+| `FeCl3 + H2` for Fe + HCl | "With dilute acids iron forms Fe²⁺: FeCl₂" (wrong) |
+| `CuSO4 + Fe` for Fe + CuSO₄ (swapped) | "The more reactive metal ends up in the salt" (wrong) |
+| `ZnCl2` only | "Missing: H₂" (existing products checker) |
+
+## J5. Explanation (always shown)
+
+- **Reactivity series strip:** the series as a row of symbols, with the two metals (or the metal and H) highlighted and an arrow showing which one is higher:
+  `K Ba Ca Na Mg Al [Zn] Fe Ni Sn Pb [(H)] Cu Hg Ag Pt Au`
+- **Rule line:**
+  - Metal + acid: "Zn is above H, so it pushes hydrogen out of the acid: metal + acid → salt + H₂↑."
+  - Metal + salt: "Fe is more reactive than Cu, so Fe takes Cu's place in the salt and Cu comes out as a metal."
+- **Balanced equation**, then the **ion breakdown** of the salt product (§B6a).
+- **Iron note** when Fe is involved: "Iron forms Fe²⁺ here (iron(II))."
+- **Vietnamese only:** the common mnemonic for the series, *"Khi Bà Con Nào May Áo Giáp Sắt Nhìn Sang Phố Hỏi Cửa Hàng Á Phi Âu"*, under the strip. You choose the exact wording (§J9).
+
+## J6. Power-ups
+
+| Power-up | Here |
+|---|---|
+| **Gợi ý / Scan** | The rule line plus the product count, e.g. "Metal + acid → salt + hydrogen gas. 2 products." For Metal + salt: "The more reactive metal goes into the salt. 2 products." |
+| Others | Work as everywhere else |
+
+## J7. Code changes
+
+- **`data/reactions.json`:** `reactivity` (the series).
+- **`chem.js`:**
+  - generates `metalAcid` and `metalSalt` reactions with the rules in §J3;
+  - adds the new element species;
+  - adds the new types to `REACTION_TYPES`, which brings them into Reactions, Balancing and the setup checkboxes.
+- **`chem/react.js`:** adds `metalAcid` and `metalSalt` pair types (Yes and No) to "Will it react?".
+- **`products.js`:** adds the hints in §J4.
+- **`compounds.js`:** reaction rule lines and the series strip block (a new `series` feedback block in `feedbackView`).
+- **Locale:** text for all of the above in English and Vietnamese.
+
+## J8. Acceptance examples (planned tests)
+
+| Case | Expected |
+|---|---|
+| Zn + HCl | products ZnCl₂ + H₂; balanced Zn + 2HCl → ZnCl₂ + H₂ |
+| Al + HCl | 2Al + 6HCl → 2AlCl₃ + 3H₂ |
+| Fe + H₂SO₄ | FeSO₄ + H₂ (not Fe₂(SO₄)₃) |
+| Cu + HCl | not generated as a reaction; "Will it react?" → No |
+| Pb + HCl | not generated |
+| Fe + CuSO₄ | FeSO₄ + Cu |
+| Cu + AgNO₃ | Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag |
+| Cu + FeSO₄ | not generated; "Will it react?" → No |
+| Na + CuSO₄ | not generated (very reactive metal) |
+| Fe + FeCl₃ | not generated |
+| Typed `FeCl3 + H2` for Fe + HCl | wrong, with the Fe²⁺ hint |
+| Easy pool | Metal + acid has Mg/Al only; Metal + salt is empty and the round still fills |
+| Balancing pool | includes 2Al + 6HCl → 2AlCl₃ + 3H₂ |
+
+## J9. Decisions
+
+These answers override §J2–§J4 where they differ.
+
+1. **Oxidising acids, Hard only.**
+   - Concentrated H₂SO₄ and HNO₃ (both concentrations) appear only on Hard, from a curated list. The concentration is shown next to the acid, e.g. "Cu + HNO₃ (đặc)".
+   - Products are a salt, a gas from the acid (SO₂, NO or NO₂) and water. Metals go to their highest charge (Fe → Fe³⁺), and metals after H (Cu, Ag) react too.
+   - Dilute HCl and H₂SO₄ are labelled "(loãng)" (dilute).
+2. **Very reactive metals are included.**
+   - With dilute acids: Li, Na, K, Ca and Ba make salt + H₂, with a note that they react with the water first.
+   - With salt solutions: Na, K and Ba react with the water first, then the base precipitates the hydroxide. For example, 2Na + 2H₂O + CuSO₄ → Na₂SO₄ + Cu(OH)₂↓ + H₂↑. The question shows "Na + CuSO₄ (dd)"; the water appears in the balanced equation.
+3. **"No reaction" typing questions on Hard only.** The answer "no reaction" / "không phản ứng" is accepted (e.g. Cu + HCl, Cu + FeSO₄). On Hard the input hint mentions it.
+4. **Mnemonic** (Vietnamese, under the series strip): *"Khi nào cần may áo giáp sắt nhớ sang phố hỏi cửa hàng áo phi âu"*. So the series is **K Na Ca Mg Al Zn Fe Ni Sn Pb (H) Cu Hg Ag Pt Au**. Li and Ba aren't in it; they count as very reactive, alongside K, Na and Ca.
+5. **Mn and Cr:** left out.
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** specced in Part H.
 - **Sound:** specced in Part I.
-- Mixed mode (Locate + Compounds), metal + acid and displacement reactions, ionic equations, electron configurations, leaderboards.
+- **Metal + acid and displacement:** specced in Part J.
+- Mixed mode (Locate + Compounds), ionic equations, electron configurations, leaderboards.

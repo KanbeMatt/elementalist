@@ -5,6 +5,7 @@ export function renderFeedbackLines(lines) {
   return lines.map((line, i) => {
     if (line.kind === 'breakdown') return renderBreakdown(line);
     if (line.kind === 'balance') return renderBalance(line);
+    if (line.kind === 'series') return renderSeries(line);
     if (line.kind === 'headRow') {
       return h('p', { class: 'fb-row' },
         h('span', { class: `fb fb-${line.head.kind} fb-head` }, line.head.text),
@@ -34,6 +35,15 @@ function renderBalance(b) {
       h('thead', {}, h('tr', {}, h('th', {}, b.head.el), h('th', {}, b.head.left), h('th', {}, b.head.right), h('th', {}, ''))),
       h('tbody', {}, b.rows.map((r) => h('tr', {},
         h('th', {}, r.el), h('td', {}, r.left), h('td', {}, r.right), h('td', { class: 'bal-ok' }, '✓'))))),
+    b.notes.map((n) => h('p', { class: 'bd-note' }, n)),
+  );
+}
+
+/** Reactivity series strip with the compared metals highlighted (SPEC §J5). */
+function renderSeries(b) {
+  return h('div', { class: 'series' },
+    h('p', { class: 'series-strip' }, b.items.map((it) => h('span', { class: `series-item${it.hi ? ' is-hi' : ''}` }, it.symbol))),
+    b.mnemonic && h('p', { class: 'series-mnemonic' }, b.mnemonic),
     b.notes.map((n) => h('p', { class: 'bd-note' }, n)),
   );
 }

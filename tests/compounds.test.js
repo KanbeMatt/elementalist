@@ -48,7 +48,8 @@ test('compounds that must never be generated', () => {
     assert.equal(chem.get(f), undefined, `${f} should not exist`);
   }
   assert.ok(!chem.reactions.some((r) => r.reactants.includes('NaOH') && r.reactants.includes('KCl')), 'NaOH + KCl does not react');
-  assert.ok(!chem.reactions.some((r) => r.reactants[0] === 'Fe' && r.products.includes('FeCl2')));
+  // Fe + Cl2 gives FeCl3 (Fe + HCl → FeCl2 is right, SPEC §J3).
+  assert.ok(!chem.reactions.some((r) => r.type === 'metalNonmetal' && r.reactants[0] === 'Fe' && r.products.includes('FeCl2')));
 });
 
 test('categories', () => {
