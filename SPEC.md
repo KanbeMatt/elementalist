@@ -1061,7 +1061,92 @@ Identify is a third mode and the reverse of Locate. One cell on the blank period
 
 ---
 
+# Part I — Sound (approved)
+
+## I1. Goal
+
+Short arcade sound effects that make answers and rewards feel good, in the "sci-fi lab arcade" style (§12a), without getting in the way of studying.
+
+- **Sound never carries information on its own.** Everything it signals is already shown on screen.
+- **Easy to turn off,** and remembered.
+
+## I2. How the sounds are made
+
+The sounds are **synthesized in the browser** with the Web Audio API: short oscillator blips, chords and noise bursts.
+
+- **No audio files:** nothing to download, no licences, and nothing that breaks offline.
+- **Matches the theme:** a clean, chiptune-like sound fits the arcade look.
+- **Easy to tune:** each sound is a few lines of data (notes, wave shape, length, volume) in `js/ui/sounds.js`.
+
+## I3. Which events make a sound
+
+| Event | Sound | Notes |
+|---|---|---|
+| Correct answer | bright two-note blip, rising | **pitch rises with the streak**, one step per correct answer, up to streak 10 |
+| Wrong answer | short low buzz, falling | soft, not harsh |
+| Time's up | a lower buzz with a short "tick-tock" ending | |
+| Last 5 seconds | quiet tick every second | stops while Freeze is on |
+| Combo level reached (×1.5, ×2, ×3) | short three-note arpeggio | plays in place of the correct blip |
+| Power-up earned (streak 3, 6, 9…) | sparkly gold chime | |
+| Power-up used | one sound per power-up: Freeze "shhh" with a high shimmer, Scan sweep, Shield thud, Second chance rewind blip, Double "ding-ding", Skip whoosh | |
+| Answer button pressed / cell clicked / Check | a very soft click | only for the player's own actions |
+| Round complete | short fanfare: 3 notes; 5 notes if it's a new best | |
+| Makeover round starts | the same "rewind" blip as Second chance | |
+
+- **No sounds on the setup screen,** except the click when a round starts.
+- **Browsers block sound until the first click or key press.** The first one (usually "Start") switches sound on.
+
+## I4. Controls
+
+- **Header:** a **sound button** next to the language menu, with a minimal line icon (a speaker with sound waves when on, crossed out when off or at 0 %). It is an inline SVG in the text colour, so it looks the same everywhere.
+- **Volume:** clicking the button opens a small popover with a **volume slider** (0–100) and a **"Countdown ticks"** switch.
+- **Keyboard:** **M** mutes or unmutes, except while typing in an answer box.
+- **Saved:** on/off, volume and ticks are saved with the other settings (`progress.settings`).
+- **Text:** all labels are in both locales (Âm thanh, Âm lượng, Tiếng đếm ngược).
+
+## I5. Architecture
+
+- **`js/ui/sound.js`** `createSound()`:
+  - `play(name, { streak })`, `setVolume`, `setMuted`, `muted`;
+  - one shared `AudioContext`, made on the first click or key press;
+  - a master gain node for the volume.
+- **`js/ui/sounds.js`:** the sound definitions as data.
+- **`js/core/sfx.js`** (pure, tested): `soundsFor(entry, round)` decides which sounds an answer should make, from what the round reports (correct, timeout, new combo level, reward). `app.js` just plays them.
+- **Tests:** `soundsFor` gets unit tests. `createSound` gets a test with a fake `AudioContext` (muted → nothing scheduled; volume → gain value).
+
+## I6. Acceptance examples (planned tests)
+
+| Situation | Sounds |
+|---|---|
+| Correct, streak 1 | `correct` (step 1) |
+| Correct, streak 3, combo becomes ×1.5, reward earned | `combo`, `reward` |
+| Correct, streak 4 | `correct` (step 4: higher than step 1) |
+| Wrong | `wrong` |
+| Timeout | `timeout` |
+| Wrong with Shield | `wrong`, `shield` |
+| Muted | nothing is scheduled |
+| Volume 30 | master gain 0.3 |
+| M key while typing in an answer box | no change |
+| Freeze active, 3 s left | no ticks |
+
+## I7. Out of scope (for now)
+
+- **Background music.**
+- **Voice:** for example, reading element names aloud, which might be nice for Vietnamese pronunciation later.
+- **Haptics on phones.**
+
+## I8. Decisions
+
+1. **Source:** synthesized in the browser (Web Audio), no files.
+2. **Default:** sound **on** at 60 % volume.
+3. **Music:** none for now; the player will choose tracks later.
+4. **Countdown ticks:** on by default (with their own switch). Not answered, so the proposal stands.
+5. **Rising pitch with streak:** kept. Not answered, so the proposal stands.
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** specced in Part H.
-- Mixed mode (Locate + Compounds), metal + acid and displacement reactions, ionic equations, electron configurations, sound, leaderboards.
+- **Sound:** specced in Part I.
+- Mixed mode (Locate + Compounds), metal + acid and displacement reactions, ionic equations, electron configurations, leaderboards.

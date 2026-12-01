@@ -325,7 +325,14 @@
     "identify.lang.german": "Đức",
     "identify.typedOther": "Bạn nhập {typed}: đó là {name} ({symbol}), nhóm {groupLabel} ({group}), chu kỳ {period}.",
     "identify.typedOtherF": "Bạn nhập {typed}: đó là {name} ({symbol}), hàng {family}, chu kỳ {period}.",
-    "identify.hint": "Bắt đầu bằng {letter} · {family}"
+    "identify.hint": "Bắt đầu bằng {letter} · {family}",
+    "sound.on": "Âm thanh: bật",
+    "sound.off": "Âm thanh: tắt",
+    "sound.volume": "Âm lượng",
+    "sound.ticks": "Tiếng đếm ngược (5 giây cuối)",
+    "sound.mute": "Tắt tiếng",
+    "sound.unmute": "Bật âm thanh",
+    "sound.key": "Nhấn M để tắt hoặc bật tiếng."
   },
   "chem": {
     "templates": {

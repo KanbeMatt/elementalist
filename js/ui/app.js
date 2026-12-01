@@ -11,6 +11,8 @@ import { createTableView } from './tableView.js';
 import { createAnswerBox } from './answerBox.js';
 import { renderFeedbackLines } from './feedbackView.js';
 import { createTimer } from './timer.js';
+import { createSound } from './sound.js';
+import { soundsFor, tickFor } from '../core/sfx.js';
 
 const app = {
   elements: [],
@@ -89,9 +91,104 @@ function renderHeader() {
   }, config.LANGUAGES.map((l) => h('option', { value: l, selected: l === app.i18n.locale }, t(`lang.${l}`))));
   header.append(
     h('div', { class: 'brand' }, h('h1', {}, t('app.title')), h('p', { class: 'tagline' }, t('app.tagline'))),
-    h('label', { class: 'lang' }, h('span', {}, t('header.language')), select),
+    h('div', { class: 'header-tools' }, soundControl(), h('label', { class: 'lang' }, h('span', {}, t('header.language')), select)),
   );
 }
+
+// ---------- Sound (SPEC Part I) ----------
+
+function sfx(name, params) {
+  app.sound?.play(name, params);
+}
+
+function saveSound() {
+  app.progress.sound = app.sound.prefs;
+}
+
+function toggleMute() {
+  app.sound.setMuted(!app.sound.muted);
+  saveSound();
+  app.soundUI?.refresh(); // update in place: rebuilding the header would close the panel
+}
+
+// Minimal line icons (speaker, with sound waves or a cross); they take the text colour.
+const SPEAKER = '<path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" stroke="none"/>';
+const SOUND_ICONS = {
+  on: `${SPEAKER}<path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>`,
+  off: `${SPEAKER}<path d="M16 9.5l5 5M21 9.5l-5 5"/>`,
+};
+const soundIcon = (state) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOUND_ICONS[state]}</svg>`;
+
+/** Silent when muted or at volume 0: the button shows the crossed-out speaker either way. */
+const isSilent = () => app.sound.muted || app.sound.volume === 0;
+
+/** Speaker button; clicking it opens volume and countdown-tick settings (SPEC §I4). */
+function soundControl() {
+  const s = app.sound;
+  const range = h('input', {
+    type: 'range', min: '0', max: '100', step: '5', value: String(s.volume),
+    'aria-label': t('sound.volume'),
+    oninput: () => {
+      s.setVolume(range.value);
+      if (s.muted && s.volume > 0) s.setMuted(false); // moving the slider up turns sound back on
+      refresh();
+    },
+    onchange: () => {
+      saveSound();
+      sfx('correct', { step: 1 }); // a sample at the new volume
+    },
+  });
+  const ticks = h('input', { type: 'checkbox', checked: s.ticks, onchange: () => { s.setTicks(ticks.checked); saveSound(); } });
+  const muteLink = h('button', { type: 'button', class: 'link', onclick: toggleMute });
+  const panel = h('div', { class: 'sound-panel', hidden: true },
+    h('label', { class: 'sound-row' }, h('span', {}, t('sound.volume')), range, h('span', { class: 'sound-value' })),
+    h('label', { class: 'sound-row' }, ticks, h('span', {}, t('sound.ticks'))),
+    muteLink,
+    h('p', { class: 'muted sound-key' }, t('sound.key')));
+  const button = h('button', {
+    type: 'button',
+    class: 'sound-btn',
+    'aria-expanded': 'false',
+    'aria-haspopup': 'true',
+    onclick: (e) => {
+      e.stopPropagation();
+      setOpen(panel.hidden);
+    },
+  });
+  const valueText = panel.querySelector('.sound-value');
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  }
+
+  function refresh() {
+    const silent = isSilent();
+    const label = t(silent ? 'sound.off' : 'sound.on');
+    button.innerHTML = soundIcon(silent ? 'off' : 'on');
+    button.classList.toggle('is-muted', silent);
+    button.title = `${label} (M)`;
+    button.setAttribute('aria-label', label);
+    range.value = String(s.volume);
+    valueText.textContent = `${s.volume}%`;
+    muteLink.textContent = t(s.muted ? 'sound.unmute' : 'sound.mute');
+  }
+
+  panel.addEventListener('click', (e) => e.stopPropagation());
+  panel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      setOpen(false);
+      button.focus();
+    }
+  });
+  refresh();
+  app.soundUI = { refresh, close: () => setOpen(false) };
+  return h('div', { class: 'sound-control' }, button, panel);
+}
+
+document.addEventListener('click', () => app.soundUI?.close());
+// Browsers only allow sound after the player's first click or key press (SPEC §I3).
+for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, () => app.sound?.unlock(), { capture: true });
 
 // ---------- Setup ----------
 
@@ -191,6 +288,7 @@ function renderSetup() {
 // ---------- Play ----------
 
 function startRound() {
+  sfx('click');
   const mode = getMode(app.settings.mode);
   const length = app.settings.length;
   const spareCount = app.settings.powerups && length !== 'all' ? config.POWERUPS.SPARE_QUESTIONS : 0;
@@ -232,6 +330,11 @@ function renderPlay() {
   const timer = createTimer({
     seconds: config[mode.timeSetting] ?? config.QUESTION_TIME_SECONDS,
     onTick: (ms, fraction, frozen) => {
+      const tick = app.round?.inProgress && !app.round.answered ? tickFor(ms, app.play?.lastTick, { frozen }) : null;
+      if (tick) {
+        app.play.lastTick = tick.second;
+        sfx('tick', { last: tick.last });
+      }
       timerFill.style.width = `${fraction * 100}%`;
       timerBox.classList.toggle('is-low', ms <= 5000 && !frozen);
       timerBox.classList.toggle('is-frozen', frozen);
@@ -310,6 +413,7 @@ function usePowerup(kind) {
   const { round, play } = app;
   if (!round?.canUse(kind)) return;
   const effect = round.usePowerup(kind);
+  sfx(`power.${kind}`);
   if (kind === 'freeze') play.timer.freeze(effect.seconds * 1000);
   if (kind === 'scan') showHint(effect.hint);
   if (kind === 'skip') {
@@ -340,6 +444,7 @@ function showQuestion() {
   const { round, play } = app;
   const q = round.current();
   play.retrying = false;
+  play.lastTick = null;
   play.table?.clear();
   play.table?.setEnabled(!round.mode.input); // cells are clicked only when there's no answer box
   const target = round.mode.target?.(q);
@@ -379,6 +484,7 @@ function answer(response) {
   play.answerBox?.disable();
   const result = round.submit(response, meta);
   if (round.awaitingRetry) {
+    sfx('wrong');
     showRetryOffer(result);
     return;
   }
@@ -412,6 +518,7 @@ function startRetry() {
   play.table?.setEnabled(!round.mode.input);
   play.answerBox?.reopen();
   renderPowerBar({ flash: 'retry' });
+  sfx('power.retry');
 }
 
 function giveUpRetry() {
@@ -444,6 +551,8 @@ function showFinal(result) {
   const { round, play } = app;
   const question = round.current();
   const entry = round.entry;
+  const inMain = round.phase === PHASES.MAIN;
+  for (const s of soundsFor(entry, { streak: inMain ? round.streak : 0, pointsConfig: inMain ? config.POINTS : null })) sfx(s.name, s.params);
   play.table?.setEnabled(false);
   play.answerBox?.disable();
   if (result.choice !== undefined || question.type === 'classify') play.answerBox?.markChoices(question.answer, result.choice);
@@ -483,6 +592,7 @@ function showFinal(result) {
 function goNext() {
   const round = app.round;
   if (!round?.answered) return;
+  sfx('click');
   round.next();
   if (round.inProgress) {
     if (round.phase === PHASES.MAKEOVER && round.index === 0) renderPlay();
@@ -519,13 +629,15 @@ function renderResults() {
   const summary = round.summary();
 
   if (round.phase === PHASES.MAIN_RESULTS) {
+    sfx('roundEnd');
+    round.endSounded = true;
     renderHeader();
     clear(main()).append(h('section', { class: 'card results' },
       h('h2', {}, t('results.title')),
       summaryBlock(summary),
       h('p', {}, t('results.makeoverIntro', { count: summary.wrong.length })),
       h('div', { class: 'actions' },
-        h('button', { type: 'button', class: 'primary big', onclick: () => { round.startMakeover(); renderPlay(); } }, t('results.startMakeover')),
+        h('button', { type: 'button', class: 'primary big', onclick: () => { round.startMakeover(); sfx('makeover'); renderPlay(); } }, t('results.startMakeover')),
         h('button', { type: 'button', onclick: () => { round.skipMakeover(); renderResults(); } }, t('results.skipMakeover'))),
     ));
     main().querySelector('.primary').focus();
@@ -534,6 +646,8 @@ function renderResults() {
 
   // Phase DONE: save once, then show the final results.
   const isNew = app.progress.recordRound(bestSettings(round.mode), summary, round.mode);
+  if (isNew.points || isNew.correct) sfx('newBest');
+  else if (!round.endSounded) sfx('roundEnd');
   app.round = null;
   renderHeader();
   const c = ctx();
@@ -556,6 +670,12 @@ function renderResults() {
 // ---------- Keyboard ----------
 
 document.addEventListener('keydown', (e) => {
+  // M mutes or unmutes, except while typing (SPEC §I4).
+  if (e.key.toLowerCase() === 'm' && !e.target.closest('input, textarea, select') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    toggleMute();
+    return;
+  }
   const round = app.round;
   if (!round?.inProgress) return;
   const inField = Boolean(e.target.closest('input'));
@@ -597,6 +717,7 @@ async function init() {
     app.chem = buildChem({ ions, compounds, reactions });
     app.fallbackLocale = en;
     app.progress = createProgress(window.localStorage, { missedWeight: config.MISSED_ITEM_WEIGHT });
+    app.sound = createSound({ ...config.SOUND, ...(app.progress.sound ?? {}) });
     const savedSettings = app.progress.settings;
     if (savedSettings && MODES.some((m) => m.id === savedSettings.mode) && DIFFICULTIES.includes(savedSettings.difficulty)) {
       Object.assign(app.settings, savedSettings, { options: savedSettings.options ?? {}, powerups: savedSettings.powerups ?? true });

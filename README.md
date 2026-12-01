@@ -33,9 +33,11 @@ js/core/                  pure game logic, tested in Node
   round.js                main round → makeover → done, points, power-ups
   scoring.js              points, combo, speed bonus
   powerups.js             power-up inventory and streak rewards
-  progress.js             best scores, missed items, language (localStorage)
+  sfx.js                  which sounds an answer makes
+  progress.js             best scores, missed items, language, sound settings (localStorage)
   i18n.js                 translations and number formatting
-js/ui/                    browser UI (app screens, table view, timer)
+js/ui/                    browser UI (app screens, table view, timer, sound)
+  sound.js, sounds.js     synthesized sound effects (Web Audio, no files)
 scripts/serve.js          tiny static server for local dev
 tests/                    node --test
 ```

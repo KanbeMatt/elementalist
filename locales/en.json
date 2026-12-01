@@ -325,7 +325,14 @@
     "identify.lang.german": "German",
     "identify.typedOther": "You typed {typed}: that's {name} ({symbol}), group {groupLabel} ({group}), period {period}.",
     "identify.typedOtherF": "You typed {typed}: that's {name} ({symbol}), in the {family} row, period {period}.",
-    "identify.hint": "Starts with {letter} · {family}"
+    "identify.hint": "Starts with {letter} · {family}",
+    "sound.on": "Sound on",
+    "sound.off": "Sound off",
+    "sound.volume": "Volume",
+    "sound.ticks": "Countdown ticks (last 5 s)",
+    "sound.mute": "Mute",
+    "sound.unmute": "Turn sound on",
+    "sound.key": "Press M to mute or unmute."
   },
   "chem": {
     "templates": {

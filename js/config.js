@@ -6,6 +6,9 @@ export const config = {
   CLASSIFY_TIME_SECONDS: 20, // Classification buttons (SPEC §G2)
   IDENTIFY_TIME_SECONDS: 20, // Identify mode (SPEC §H2)
 
+  // Sound (SPEC Part I): defaults until the player changes them.
+  SOUND: { volume: 60, muted: false, ticks: true },
+
   // Round length choices. 'all' = every element in the difficulty's pool.
   ROUND_LENGTHS: [10, 20, 'all'],
   DEFAULT_ROUND_LENGTH: 10,
