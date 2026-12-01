@@ -3,7 +3,7 @@
 import { h } from './dom.js';
 import { tableLayout, FAMILIES, isFBlockRow, groupLabel } from '../core/elements.js';
 
-const STATE_CLASSES = ['state-correct', 'state-wrong', 'state-answer', 'state-found', 'is-revealed'];
+const STATE_CLASSES = ['state-correct', 'state-wrong', 'state-answer', 'state-found', 'is-revealed', 'is-target'];
 const STATE_ICONS = { correct: '✓', answer: '✓', wrong: '✗' };
 
 /**
@@ -76,6 +76,7 @@ export function createTableView({ elements, i18n, onPick, found = new Set() }) {
     mark(number, state) {
       const entry = cells.get(number);
       if (!entry) return;
+      entry.button.classList.remove('is-target');
       entry.button.classList.add(`state-${state}`);
       entry.mark.textContent = STATE_ICONS[state];
       show(entry);
@@ -87,6 +88,15 @@ export function createTableView({ elements, i18n, onPick, found = new Set() }) {
         entry.button.classList.add('is-revealed');
         show(entry);
       }
+    },
+
+    /** Identify: the cell the player has to name, with a pulsing outline and "?" (SPEC §H3). */
+    highlightTarget(number) {
+      const entry = cells.get(number);
+      if (!entry) return;
+      entry.button.classList.add('is-target');
+      entry.sym.textContent = '?';
+      entry.num.textContent = '';
     },
 
     /** Scan power-up: light up one row (a period of the main table, or an f-block row) and dim the rest. */

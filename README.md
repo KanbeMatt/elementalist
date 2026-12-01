@@ -1,6 +1,6 @@
 # Elementalist
 
-Learn the periodic table by playing: "Where is Neon?" — click the right cell on a blank table.
+Learn chemistry by playing: find elements on a blank periodic table (Locate), name a highlighted one (Identify), and work with compounds and reactions (Compounds).
 See [SPEC.md](SPEC.md) for the full design.
 
 ## Run
@@ -26,6 +26,7 @@ js/core/                  pure game logic, tested in Node
   elements.js             group labels, families, grid layout
   pools.js                difficulty → element pool
   modes/locate.js         Locate questions, checking, feedback
+  modes/identify.js       Identify: name the highlighted cell (symbol or name)
   modes/compounds.js      Compounds: names & formulas, classification, reaction products, balancing
   chem/                   formulas, name checker, reactions, balancing, solubility, explanations
   modes/index.js          mode registry — add new question types here

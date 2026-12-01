@@ -181,3 +181,70 @@ export function checkName(typed, compound, chemNames, elementName) {
   }
   return { correct: false, warnings: [], hint: null };
 }
+
+/**
+ * Checks a typed element symbol (Identify mode, SPEC §H4).
+ * Capitals are forgiven with a warning (§H10); another element's symbol is wrong and reported.
+ * @param elements all elements
+ * @returns {{ correct, warnings, hints, other: number|null }}
+ */
+export function checkElementSymbol(typed, target, elements, nameOf = () => null) {
+  const t = typed.trim();
+  const result = (correct, warnings = [], hints = [], other = null) => ({ correct, warnings, hints, other });
+  if (t === target.symbol) return result(true);
+  if (t.toLowerCase() === target.symbol.toLowerCase()) {
+    return result(true, [{ key: 'identify.check.capitals', params: { symbol: target.symbol } }]);
+  }
+  const other = elements.find((e) => e.symbol === t) ?? elements.find((e) => e.symbol.toLowerCase() === t.toLowerCase());
+  if (other) return result(false, [], [], other.number);
+  // The name typed where the symbol was asked.
+  const byName = elements.find((e) => (nameOf(e.number) ?? []).some((n) => normalizeElementName(n) === normalizeElementName(t)));
+  if (byName?.number === target.number) return result(false, [], [{ key: 'identify.check.isName', params: { symbol: target.symbol } }]);
+  return result(false, [], [], byName?.number ?? null);
+}
+
+/** Lower case, single spaces, NFC: "  Thủy  Ngân " → "thủy ngân". */
+export function normalizeElementName(text, spelling = {}) {
+  return text.normalize('NFC').toLowerCase().trim().split(/\s+/).map((w) => spelling[w] ?? w).join(' ');
+}
+
+/**
+ * Checks a typed element name (Identify mode, SPEC §H4): every listed name counts; accents and one-letter
+ * slips are forgiven with a warning, but another element's real name is never "corrected".
+ * @param namesOf (number) → accepted names in the current language (first one is shown)
+ * @returns {{ correct, warnings, hints, other: number|null }}
+ */
+export function checkElementName(typed, target, elements, namesOf, spelling = {}) {
+  const norm = (n) => normalizeElementName(n, spelling);
+  const t = norm(typed);
+  const result = (correct, warnings = [], hints = [], other = null) => ({ correct, warnings, hints, other });
+  if (!t) return result(false);
+  const entries = elements.flatMap((e) => (namesOf(e.number) ?? []).map((name) => ({ number: e.number, name, exact: norm(name), folded: fold(norm(name)) })));
+  const shown = namesOf(target.number)?.[0] ?? target.symbol;
+
+  // 1. Exactly a name: right or another element.
+  const exact = entries.find((e) => e.exact === t);
+  if (exact) return exact.number === target.number ? result(true) : result(false, [], [], exact.number);
+
+  // 2. The symbol typed where the name was asked.
+  if (t === target.symbol.toLowerCase()) return result(false, [], [{ key: 'identify.check.isSymbol', params: { name: shown } }]);
+
+  // 3. Same letters without accents (Vietnamese).
+  const accentHits = entries.filter((e) => e.folded === fold(t));
+  if (accentHits.length && accentHits.every((e) => e.number === accentHits[0].number)) {
+    const hit = accentHits[0];
+    return hit.number === target.number
+      ? result(true, [{ key: 'check.accents', params: { name: hit.name } }])
+      : result(false, [], [], hit.number);
+  }
+
+  // 4. One letter off, in a name of 5+ letters, when only one element is that close.
+  if (t.length >= 5) {
+    const near = entries.filter((e) => e.folded.length >= 5 && editDistance(e.folded, fold(t)) <= 1);
+    const numbers = new Set(near.map((e) => e.number));
+    if (numbers.size === 1 && numbers.has(target.number)) {
+      return result(true, [{ key: 'check.spelling', params: { words: shown } }]);
+    }
+  }
+  return result(false);
+}

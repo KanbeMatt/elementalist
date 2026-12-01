@@ -4,6 +4,7 @@ export const config = {
   COMPOUND_TIME_SECONDS: 30, // Compounds (SPEC §B2)
   BALANCE_TIME_SECONDS: 45, // Balancing questions (SPEC §F2)
   CLASSIFY_TIME_SECONDS: 20, // Classification buttons (SPEC §G2)
+  IDENTIFY_TIME_SECONDS: 20, // Identify mode (SPEC §H2)
 
   // Round length choices. 'all' = every element in the difficulty's pool.
   ROUND_LENGTHS: [10, 20, 'all'],

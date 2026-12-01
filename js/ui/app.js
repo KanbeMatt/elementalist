@@ -244,13 +244,19 @@ function renderPlay() {
   const table = isTable
     ? createTableView({ elements: app.elements, i18n: app.i18n, found: app.found, onPick: (n) => answer({ clicked: n }) })
     : null;
-  const answerBox = isTable ? null : createAnswerBox({ i18n: app.i18n, onSubmit: (response) => answer(response) });
+  // Text modes type their answers; a table mode can also have an answer box (Identify, SPEC §H3).
+  const hasInput = !isTable || Boolean(mode.input);
+  const answerBox = hasInput ? createAnswerBox({ i18n: app.i18n, onSubmit: (response) => answer(response) }) : null;
 
   app.play = { status, powerBar, category, promptText, hintBox, timerBox, feedback, table, answerBox, timer, retrying: false };
 
+  // Identify: question and answer box share one row, so the table keeps its room (SPEC §H3).
+  const promptArea = isTable && answerBox
+    ? [h('div', { class: 'prompt-row' }, promptText, answerBox.root), hintBox, timerBox]
+    : [promptText, hintBox, timerBox, answerBox?.root];
   const card = h('div', { class: `card question-card${isTable ? '' : ' is-text'}` },
-    status, powerBar, category, promptText, hintBox, timerBox, answerBox?.root, feedback);
-  clear(main()).append(h('section', { class: `play${isTable ? '' : ' play-text'}` }, card, table?.root));
+    status, powerBar, category, ...promptArea, feedback);
+  clear(main()).append(h('section', { class: `play${isTable ? '' : ' play-text'}${isTable && hasInput ? ' has-input' : ''}` }, card, table?.root));
   showQuestion();
 }
 
@@ -335,7 +341,9 @@ function showQuestion() {
   const q = round.current();
   play.retrying = false;
   play.table?.clear();
-  play.table?.setEnabled(true);
+  play.table?.setEnabled(!round.mode.input); // cells are clicked only when there's no answer box
+  const target = round.mode.target?.(q);
+  if (target) play.table?.highlightTarget(target);
   play.feedback.hidden = true;
   play.hintBox.hidden = true;
   play.timerBox.hidden = false;
@@ -401,7 +409,7 @@ function startRetry() {
   if (!round?.awaitingRetry || play.retrying) return;
   play.retrying = true;
   play.feedback.hidden = true;
-  play.table?.setEnabled(true);
+  play.table?.setEnabled(!round.mode.input);
   play.answerBox?.reopen();
   renderPowerBar({ flash: 'retry' });
 }
@@ -462,7 +470,8 @@ function showFinal(result) {
   play.feedback.hidden = false;
   clear(play.feedback).append(
     h('div', { class: 'feedback-lines' },
-      result.typed && !result.correct && h('p', { class: 'fb fb-typed' }, t('compounds.input.yourAnswer', { typed: result.typed })),
+      // (on the table screen the answer box still shows what was typed)
+      result.typed && !result.correct && !play.table && h('p', { class: 'fb fb-typed' }, t('compounds.input.yourAnswer', { typed: result.typed })),
       renderFeedbackLines(lines)),
     next,
   );

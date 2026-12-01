@@ -289,6 +289,21 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .answer-box.is-coef .answer-row { align-items: center; }
 .bal-coef { color: var(--gold); }
 
+/* Identify: question card with an answer box above the table (SPEC §H3) */
+.play.has-input { --cell: clamp(28px, min(calc((100vw - 120px) / 19), calc((100vh - 462px) / 8.4)), 58px); }
+.play.has-input .question-card { height: 234px; }
+.prompt-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.prompt-row .prompt { flex: 1 1 auto; margin-right: auto; }
+.prompt-row .answer-box { flex: 0 1 420px; margin-top: 0; }
+.prompt-row .preview, .prompt-row .coef-note { display: none; }
+.play.has-input .answer-input { font-size: 1.05rem; padding: .45rem .7rem; }
+.cell.is-target {
+  outline: 3px solid var(--accent); outline-offset: 1px; z-index: 2;
+  animation: target-pulse 1.1s ease-in-out infinite;
+}
+.cell.is-target .sym { color: var(--accent); }
+@keyframes target-pulse { 50% { outline-color: transparent; box-shadow: var(--glow-accent); } }
+
 /* Classification: answer buttons with their keys (SPEC §G3) */
 .answer-row[hidden], .choice-row[hidden] { display: none; }
 .choice-row { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: .6rem; }

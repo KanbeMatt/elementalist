@@ -933,7 +933,135 @@ From §B9: SO₂ → acidic · Al₂O₃ → amphoteric · CO → neutral · Na�
 
 ---
 
+# Part H — Identify mode (approved)
+
+## H1. Goal
+
+Identify is a third mode and the reverse of Locate. One cell on the blank periodic table **lights up**, and the player **types its symbol or name**. Locate teaches *where* an element is; Identify teaches *which* element sits in a place. It plugs into the same setup → round → makeover → results flow, with points, power-ups, both languages and explanations (§11, Part D, Part E).
+
+## H2. Setup
+
+- **Mode:** **Identify** (Vietnamese: **Nhận diện**) appears as a third mode card.
+- **Question types**, switched like Locate's (§2.1). Each question picks one of the types that are switched on:
+
+| Type | Prompt | Player types | Default |
+|---|---|---|---|
+| **Symbol** | "What is the symbol of the highlighted element?" | `Na` | on |
+| **Name** | "What is the name of the highlighted element?" | `Sodium` (en) / `Sodium`, `Natri` (vi) | on |
+
+- **Difficulty:** Easy / Medium / Hard / Impossible, the same element pools as Locate (§4.2). Missed elements come up more often (§6).
+- **Round length:** 10, 20 or all.
+- **Timer:** **20 s** (`IDENTIFY_TIME_SECONDS`).
+
+## H3. The board and answering
+
+- **Board:** the blank table from Locate (§3), with group and period labels and family colours. The target cell is **highlighted**, with a pulsing cyan outline and a "?" in the cell.
+  - Elements answered correctly earlier in the round stay visible, as in Locate (§2.2).
+- **Answer box:** sits on the same row as the question, with Enter to check, so the board keeps its space. Cells shrink a little to fit at 1280×720. The identity, other accepted names and symbol origin share one feedback line.
+- **After answering:**
+  - the whole board is revealed (§2.2);
+  - the target cell is marked correct (✓) or shown as the answer;
+  - if the player typed **another real element**, that element's cell is marked wrong (✗), so they can see where it really is.
+
+## H4. Checking
+
+**Symbol answers**
+
+| Typed | Result |
+|---|---|
+| `Na` | correct |
+| `na`, `NA` | **correct with a warning**: "Symbols start with a capital letter, then a small one: **Na**" (§B10, not too strict on capitals) |
+| ` Na ` (spaces) | correct |
+| `N` (another real element) | wrong. The feedback says "N is nitrogen" and marks it on the board |
+| `Nx` (not an element) | wrong |
+
+**Name answers:** the same lenient checker as compound names (§B3.2, §E3).
+
+| Typed | Result |
+|---|---|
+| Any accepted name, any capitals, extra spaces | correct (`sodium`, `SODIUM`; vi also `Natri`, `Sắt`, `Iron`) |
+| Spelling variant listed in the locale | correct (`aluminum`, `sulphur`, `cesium`) |
+| One letter off in a 5+ letter name, when only one element name is that close | **correct with a warning**: "Check the spelling: **Chlorine**" |
+| Missing or wrong accents (vi) | **correct with a warning**: "Kiểm tra dấu: **Sắt**" (§E3) |
+| The **symbol** typed in a Name question (`Na`) | wrong, with the hint "That's the symbol. Type the name" |
+| Another real element's name (`Sulfur` for Se) | **wrong**: it is never "corrected" as a typo (§B3.2) |
+
+## H5. Explanation (always shown)
+
+- **Identity:** "**Na** is **Sodium**, atomic number 11, atomic mass ≈ 23." (vi: "**Na** là **Sodium** (Natri), …", listing the other accepted names).
+- **Position:** "Group IA (1), period 3 · Alkali metals", the same line as in Locate (§5).
+- **Symbol origin:** when the symbol doesn't match the name, a short note says where it comes from:
+
+| Symbol | Origin |
+|---|---|
+| Na | natrium |
+| K | kalium |
+| Fe | ferrum |
+| Cu | cuprum |
+| Ag | argentum |
+| Sn | stannum |
+| Sb | stibium |
+| Au | aurum |
+| Hg | hydrargyrum |
+| Pb | plumbum |
+| W | wolfram |
+
+  The note reads "Na comes from the Latin *natrium*". The data goes in `data/elements.json` as `symbolFrom`; the wording goes in the locale.
+- **Wrong element typed:** "You typed N: that's Nitrogen, group VA (15), period 2", with its cell marked on the board.
+
+## H6. Power-ups
+
+| Power-up | In Identify |
+|---|---|
+| **Scan / Gợi ý** | Shows the **first letter** of the answer and the **family**: "Starts with C · Halogens". In a Symbol question it is the symbol's first letter; in a Name question it is the shown name's first letter |
+| Second chance, Freeze, Shield, Double, Skip | Work as they do everywhere else. Second chance keeps the typed text |
+
+## H7. Points, makeover, progress
+
+- **Points:** the same as for every other question (§D2).
+- **Makeover round:** works the same as for other questions.
+- **Best scores and missed items:** kept per mode, so Identify and Locate have separate records. The missed list shows "Element 11 (group IA, period 3) → Na · Sodium".
+
+## H8. Code changes
+
+- **`js/core/modes/identify.js`:** a new mode (`ui: 'table'` with an answer box).
+  - It reuses the pools from `pools.js` and the name checker from `chem/names.js`, generalised so it can check against the element name lists.
+- **`tableView`:** add `highlightTarget(number)` (pulsing cell with "?").
+- **`app.js`:** a table mode can also have an answer box (today that's either-or).
+- **Data and locale:**
+  - `symbolFrom` in `data/elements.json`;
+  - `mode.identify.*`, prompts, warnings and origin words in en and vi;
+  - element-name spelling variants (aluminum, sulphur, cesium) move into `chem.spelling` so they work for both modes.
+
+## H9. Acceptance examples (planned tests)
+
+| Question | Typed | Result |
+|---|---|---|
+| Symbol, Na | `Na` | correct |
+| Symbol, Na | `na` | correct + capitals warning |
+| Symbol, Na | `N` | wrong; N marked on the board |
+| Name, Na (en) | `sodium` | correct |
+| Name, Al (en) | `aluminum` | correct |
+| Name, Cl (en) | `chlorne` | correct + spelling warning |
+| Name, Se (en) | `sulfur` | wrong (another element) |
+| Name, Na | `Na` | wrong + "that's the symbol" |
+| Name, Fe (vi) | `sat`, `Sắt`, `iron` | correct + accents warning / correct / correct |
+| Name, Na (vi) | `natri` | correct |
+| Scan, Cl, Name | — | "Starts with C · Halogens" |
+| Explanation, Fe | — | includes "ferrum" |
+| Generation, Easy, 20 | — | only elements 1–20, no repeats |
+
+## H10. Decisions
+
+1. **Question types:** Symbol and Name are two switches, both on by default; each question asks for one.
+2. **Capitals in symbols:** `na` counts as correct, with a warning.
+3. **Timer:** 20 s.
+4. **Scan / Gợi ý:** first letter + family.
+5. **Symbol origins:** included in the explanation.
+
+---
+
 # Part C — Later ideas
 
-- **Identify mode:** a cell is highlighted; the player types the symbol or name, with the same lenient name checking as §B3.2.
+- **Identify mode:** specced in Part H.
 - Mixed mode (Locate + Compounds), metal + acid and displacement reactions, ionic equations, electron configurations, sound, leaderboards.
