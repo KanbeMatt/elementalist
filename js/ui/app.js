@@ -12,6 +12,7 @@ import { createAnswerBox } from './answerBox.js';
 import { renderFeedbackLines } from './feedbackView.js';
 import { createTimer } from './timer.js';
 import { createSound } from './sound.js';
+import { withoutTimer } from '../core/powerups.js';
 import { soundsFor, tickFor } from '../core/sfx.js';
 
 const app = {
@@ -25,6 +26,7 @@ const app = {
     difficulty: config.DEFAULT_DIFFICULTY,
     length: config.DEFAULT_ROUND_LENGTH,
     powerups: true, // Power-ups switch (SPEC §D6)
+    timer: true, // Timer switch: off = untimed play (SPEC Part L)
     options: {}, // per mode: { locate: { byMass: true, byNumber: false }, compounds: { 'cat.oxide': true, … } }
   },
   round: null,
@@ -54,7 +56,10 @@ function modeOptions(mode) {
 
 /** Best scores are kept per mode + difficulty + length (+ category choice for grouped modes). */
 function bestSettings(mode) {
-  const s = { mode: mode.id, difficulty: app.settings.difficulty, length: app.settings.length, powerupsOff: !app.settings.powerups };
+  const s = {
+    mode: mode.id, difficulty: app.settings.difficulty, length: app.settings.length,
+    powerupsOff: !app.settings.powerups, untimed: app.settings.timer === false,
+  };
   if (mode.options?.some((o) => o.group)) {
     const opts = modeOptions(mode);
     s.optionsKey = Object.keys(opts).filter((k) => opts[k]).sort().join(',');
@@ -272,6 +277,11 @@ function renderSetup() {
     optionGroup(t('setup.difficulty'), difficulties.map((d) => ({ value: d, title: t(`difficulty.${d}`), desc: t(descKey(d)) })), s.difficulty, (difficulty) => update({ difficulty })),
     !problem && optionGroup(t('setup.length'), lengths.map((l) => ({ value: l, title: l === 'all' ? t('setup.lengthAll', { count: poolSize }) : String(l) })), s.length, (length) => update({ length })),
     h('fieldset', { class: 'options' },
+      h('legend', {}, t('setup.group.timer')),
+      h('div', { class: 'toggle-row' }, h('label', { class: 'toggle' },
+        h('input', { type: 'checkbox', checked: s.timer !== false, onchange: (e) => update({ timer: e.target.checked }) }),
+        h('span', {}, h('span', { class: 'option-title' }, t('setup.timer')), h('span', { class: 'option-desc' }, t('setup.timer.desc')))))),
+    h('fieldset', { class: 'options' },
       h('legend', {}, t('setup.group.powerups')),
       h('div', { class: 'toggle-row' }, h('label', { class: 'toggle' },
         h('input', { type: 'checkbox', checked: s.powerups !== false, onchange: (e) => update({ powerups: e.target.checked }) }),
@@ -292,6 +302,7 @@ function startRound() {
   const mode = getMode(app.settings.mode);
   const length = app.settings.length;
   const spareCount = app.settings.powerups && length !== 'all' ? config.POWERUPS.SPARE_QUESTIONS : 0;
+  const untimed = app.settings.timer === false;
   const all = mode.generateRound({
     elements: app.elements,
     chem: app.chem,
@@ -309,8 +320,9 @@ function startRound() {
     spares: all.slice(mainCount),
     ctx: ctx(),
     points: config.POINTS,
-    powerups: app.settings.powerups ? config.POWERUPS : null,
+    powerups: !app.settings.powerups ? null : untimed ? withoutTimer(config.POWERUPS) : config.POWERUPS,
   });
+  app.round.untimed = untimed;
   app.found = new Set();
   renderPlay();
 }
@@ -460,13 +472,21 @@ function showQuestion() {
   renderStatus();
   renderPowerBar();
   const timeKey = round.mode.timeSettingFor?.(q) ?? round.mode.timeSetting;
-  play.timer.start(config[timeKey] ?? config.QUESTION_TIME_SECONDS);
+  if (round.untimed) {
+    // Untimed play (SPEC §L3): no countdown; a label keeps the bar's place so the screen doesn't jump.
+    play.timer.stop();
+    play.timerBox.classList.add('is-untimed');
+    play.timerBox.querySelector('.timer-text').textContent = `∞ ${t('play.noTimeLimit')}`;
+  } else {
+    play.timer.start(config[timeKey] ?? config.QUESTION_TIME_SECONDS);
+  }
 }
 
 function answer(response) {
   const { round, play } = app;
   if (!round?.inProgress || round.answered) return;
-  const meta = { timeLeftMs: play.timer.timeLeft(), totalMs: play.timer.totalMs };
+  // No speed bonus when untimed (SPEC §L4).
+  const meta = round.untimed ? { timeLeftMs: null, totalMs: null } : { timeLeftMs: play.timer.timeLeft(), totalMs: play.timer.totalMs };
 
   if (round.awaitingRetry) {
     if (play.retrying) {
@@ -610,13 +630,14 @@ function quitRound() {
 
 // ---------- Results ----------
 
-function summaryBlock(summary) {
+function summaryBlock(summary, untimed = false) {
   const fmt = (n) => app.i18n.formatNumber(n);
   const used = Object.entries(summary.powerupsUsed ?? {})
     .map(([k, n]) => `${config.POWERUPS.ICONS[k]} ${t(`powerup.${k}`)} ×${n}`).join(' · ');
   return h('div', { class: 'summary' },
     h('p', { class: 'big-score' }, t('results.points', { points: fmt(summary.points ?? 0) })),
-    h('p', { class: 'sub-score' }, t('results.score', summary), ' · ', t('results.accuracy', { percent: summary.accuracy })),
+    h('p', { class: 'sub-score' }, t('results.score', summary), ' · ', t('results.accuracy', { percent: summary.accuracy }),
+      untimed && ` · ∞ ${t('play.noTimeLimit')}`),
     h('p', { class: 'muted' }, t('results.bestStreak', { streak: summary.bestStreak }), ' · ', t('results.bestCombo', { combo: fmt(summary.bestCombo ?? 1) })),
     app.settings.powerups && h('p', { class: 'muted' }, used ? t('results.powerupsUsed', { list: used }) : t('results.noPowerups')),
     summary.makeover && h('p', {}, t('results.makeover', summary.makeover)),
@@ -634,7 +655,7 @@ function renderResults() {
     renderHeader();
     clear(main()).append(h('section', { class: 'card results' },
       h('h2', {}, t('results.title')),
-      summaryBlock(summary),
+      summaryBlock(summary, round.untimed),
       h('p', {}, t('results.makeoverIntro', { count: summary.wrong.length })),
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'primary big', onclick: () => { round.startMakeover(); sfx('makeover'); renderPlay(); } }, t('results.startMakeover')),
@@ -657,7 +678,7 @@ function renderResults() {
     h('h2', {}, t('results.finalTitle')),
     isNew.points && h('p', { class: 'badge good' }, t('results.newBest')),
     isNew.correct && h('p', { class: 'badge good' }, t('results.newBestCorrect')),
-    summaryBlock(summary),
+    summaryBlock(summary, round.untimed),
     h('h3', {}, t('results.toPractise')),
     practise.length ? h('ul', { class: 'practise' }, practise) : h('p', {}, t('results.allCorrect')),
     h('div', { class: 'actions' },
@@ -720,7 +741,9 @@ async function init() {
     app.sound = createSound({ ...config.SOUND, ...(app.progress.sound ?? {}) });
     const savedSettings = app.progress.settings;
     if (savedSettings && MODES.some((m) => m.id === savedSettings.mode) && DIFFICULTIES.includes(savedSettings.difficulty)) {
-      Object.assign(app.settings, savedSettings, { options: savedSettings.options ?? {}, powerups: savedSettings.powerups ?? true });
+      Object.assign(app.settings, savedSettings, {
+        options: savedSettings.options ?? {}, powerups: savedSettings.powerups ?? true, timer: savedSettings.timer ?? true,
+      });
     }
     const saved = app.progress.language;
     // First visit: follow the browser language if we have it (SPEC §E6).

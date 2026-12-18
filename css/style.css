@@ -289,6 +289,11 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .answer-box.is-coef .answer-row { align-items: center; }
 .bal-coef { color: var(--gold); }
 
+/* Untimed play (SPEC §L3): the bar's place stays, shown empty with a label */
+.timer.is-untimed .timer-track { opacity: .25; }
+.timer.is-untimed .timer-fill { width: 0 !important; }
+.timer.is-untimed .timer-text { color: var(--muted); white-space: nowrap; }
+
 /* Reactivity series strip (SPEC §J5) */
 .series { margin: .45rem 0; padding: .5rem .8rem; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); }
 .series-strip { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; font-family: var(--font-display); font-size: .95rem; }

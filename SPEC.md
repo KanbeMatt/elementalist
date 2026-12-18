@@ -1274,9 +1274,133 @@ These answers override §J2–§J4 where they differ.
 
 ---
 
+# Part K — Anions: acid radicals, OH⁻ and O²⁻ (approved)
+
+## K1. Goal
+
+Practise the **acid radicals** (gốc acid) on their own: Cl⁻, SO₄²⁻, NO₃⁻, CO₃²⁻ and the rest. Students need them before they can name or write any salt or acid, and right now they only meet them inside whole compounds.
+
+## K2. Where it lives
+
+A new category, **Acid radicals** (Vietnamese: **Gốc acid**), in the Compounds mode's **Names & formulas** group, next to Oxides, Acids, Bases and Salts (§B2).
+
+It reuses the setup switches, difficulty, timer, power-ups, points, makeover round, explanations and both languages. It can be mixed with any other category.
+
+## K3. The radicals
+
+These come from `data/ions.json`, at their existing levels. O²⁻ is left out because it is not an acid radical, and so is OH⁻, which is a hydroxide group (§K8).
+
+| Level | Radicals |
+|---|---|
+| Easy | Cl⁻ chloride · S²⁻ sulfide · NO₃⁻ nitrate · SO₄²⁻ sulfate · CO₃²⁻ carbonate |
+| Medium | + F⁻ fluoride · Br⁻ bromide · I⁻ iodide · PO₄³⁻ phosphate |
+| Hard | + SO₃²⁻ sulfite · NO₂⁻ nitrite · HCO₃⁻ hydrogen carbonate · HSO₄⁻ hydrogen sulfate · H₂PO₄⁻ dihydrogen phosphate · HPO₄²⁻ hydrogen phosphate |
+
+## K4. Question types
+
+| Type | Prompt | Answer | Default |
+|---|---|---|---|
+| **Formula → name** | "Name the acid radical SO₄²⁻." | `sulfate` (vi also `sunfat`, with the old-name note, §E2) | on |
+| **Name → formula** | "Write the acid radical sulfate, with its charge." | `SO4 2-` | on |
+| **Hóa trị (valence)** | "What is the valence of the radical SO₄?" | buttons **I · II · III**, keys A S D (§G3) | on |
+| **Which acid?** | "Which acid does Cl⁻ come from?" | `HCl` (typed formula) | off |
+
+These follow the existing **Directions** switches (§B2). Valence and Which acid? are two extra switches in that group, shown only when Acid radicals is ticked.
+
+## K5. Typing a radical with its charge
+
+A live preview shows the formula with a subscript and the charge as a superscript: `SO4 2-` → **SO₄²⁻**.
+
+| Typed | Result |
+|---|---|
+| `SO4 2-`, `SO4^2-`, `SO4(2-)`, `SO₄²⁻` | correct |
+| `SO42-` (no separator) | correct. The last digit before the sign is read as the charge, when that gives the expected radical |
+| `SO4 -2` (sign before the number) | correct, with a warning: "Write the number first, then the sign: 2−" |
+| `SO4` (no charge) | **correct with a warning**: "Add the charge: SO₄²⁻" (§K8) |
+| `SO4 -` (wrong charge) | wrong, with the hint "Sulfate has charge 2−" |
+| `so4 2-` (lower case) | correct, with the capitals warning (§B3.1) |
+| `SO3 2-` for sulfate | wrong: that's sulfite |
+| `Cl` for chloride | correct, with the "add the charge" warning |
+
+## K6. Explanation (always shown)
+
+- **Identity line:** "**SO₄²⁻** is **sulfate** · charge **2−** · valence **II**."
+- **Where it comes from:** "It comes from **H₂SO₄**: take away 2 H⁺ → charge 2−, so valence II."
+  - For acid salts: "**HSO₄⁻** comes from **H₂SO₄** losing only one H⁺ → charge 1−, valence I."
+- **Name ending:** "-ate ↔ -ic acid (sulfate ↔ sulfuric acid)". This uses the existing -ide/-ate/-ite rules (§B6a). It is shown in English names, which match the 2018 names (§E2). In Vietnamese, the older name is added in brackets: sulfate (sunfat).
+- **Example salt:** "e.g. Na₂SO₄, sodium sulfate", the first salt in the pool with that radical, so the radical is seen in use.
+
+## K7. Power-ups and the rest
+
+| Power-up | In Acid radicals |
+|---|---|
+| **Gợi ý / Scan** | Formula → name: the acid it comes from ("comes from H₂SO₄"). Name → formula: the charge ("charge 2−"). Valence: removes one wrong button. Which acid?: the number of H ("2 H"). |
+| **Second chance** | Valence has 3 buttons, so it's allowed there (§G6). |
+| Others | Work as everywhere else. |
+
+- **Points:** the same as for every other question.
+- **Missed items:** kept per radical and question type.
+- **Planned tests:**
+  - every example in §K5;
+  - the names in both languages (`sulfate`, `sunfat` with the note, `sulfat` with no accents);
+  - valence I/II/III for all 15 radicals;
+  - "Which acid?" for each radical, including HSO₄⁻ → H₂SO₄ and H₂PO₄⁻ → H₃PO₄;
+  - Easy pool = 5 radicals;
+  - the category mixes with Salts in one round.
+
+## K8. Decisions
+
+1. **Place:** a category in Compounds' Names & formulas group. It is **off by default**, so saved setups don't change; the player ticks it.
+2. **Question types:** Formula → name, Name → formula and Valence on by default; Which acid? off.
+3. **Missing charge:** correct, with a warning.
+4. **Acid-salt radicals:** Hard only.
+5. **OH⁻ and O²⁻ are included.** The player needs their names to name bases and oxides. Since they aren't acid radicals, the category is called **Anions** (Vietnamese: **Anion**, with the description "gốc acid, OH⁻, O²⁻"). OH⁻ and O²⁻ are Easy, and they are skipped in "Which acid?". Their explanation says what they form instead: hydroxide → bases (NaOH), oxide → oxides (Na₂O).
+
+---
+
+# Part L — Untimed play (approved)
+
+## L1. Goal
+
+A way to play **without a timer**, for learning at your own pace. This suits a first pass through new material, such as anions or long equations, or a student who freezes under time pressure.
+
+## L2. Setup
+
+- **Timer switch:** a new **Timer** switch (Vietnamese: **Hẹn giờ**) in setup, next to the Power-ups switch.
+  - It works in every mode.
+  - It is **on by default** and remembered with the other settings.
+- **Description shown under the switch:** "Turn off to answer at your own pace" ("Tắt để trả lời thong thả, không giới hạn thời gian").
+
+## L3. Playing without a timer
+
+- **No countdown:**
+  - no timer bar;
+  - no "Time's up";
+  - no countdown ticks (§I3).
+- **Instead of the bar:** a small "∞ No time limit" ("∞ Không giới hạn thời gian") label sits where the bar was, so the screen doesn't jump.
+- **Makeover round:** untimed too, if the main round was.
+- **Freeze:** pointless without a timer, so it is **not offered**. It is not in the starting kit and never given as a streak reward (§L5).
+- **Everything else is unchanged:** power-ups, explanations, streaks and sound.
+
+## L4. Points and best scores
+
+- **No speed bonus:** every correct answer gets the base 100 points, times the combo (§D2).
+- **Separate best scores:** untimed rounds keep their own records (`:untimed` in the best-score key, like `:nopw` for power-ups off, §D6). A relaxed round never beats a timed record, and the other way round.
+- **Results screen:** shows "∞ No time limit" next to the score.
+
+## L5. Decisions
+
+1. **Points:** untimed rounds still score points, without the speed bonus.
+2. **Best scores:** untimed rounds keep separate records.
+3. **Freeze:** left out when untimed. It isn't replaced by another power-up.
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** specced in Part H.
 - **Sound:** specced in Part I.
 - **Metal + acid and displacement:** specced in Part J.
+- **Anions (acid radicals, OH⁻, O²⁻):** specced in Part K.
+- **Untimed play:** specced in Part L.
 - Mixed mode (Locate + Compounds), ionic equations, electron configurations, leaderboards.

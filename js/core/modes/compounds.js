@@ -6,7 +6,8 @@ import { display, displayIon, checkFormula } from '../chem/formula.js';
 import { compoundNames, checkName } from '../chem/names.js';
 import { checkProducts, isNoReactionAnswer, metalHints } from '../chem/products.js';
 import { breakdown } from '../chem/explain.js';
-import { equationText, REACTION_TYPES } from '../chem/chem.js';
+import { equationText, REACTION_TYPES, levelIndex } from '../chem/chem.js';
+import { checkIon, chargeText, valenceOf } from '../chem/ion.js';
 import { isSoluble, solubilityRule, SLIGHTLY_SOLUBLE, DECOMPOSES_IN_WATER } from '../chem/solubility.js';
 import {
   checkCoefficients, atomTotals, termsText, equationSegments, equationWith, startTip, sharedGroups, scanCoefficient, speciesOf,
@@ -14,6 +15,26 @@ import {
 
 const NAME_CATEGORIES = ['oxide', 'acid', 'base', 'salt'];
 const DIRECTIONS = ['toFormula', 'toName'];
+// Anions (SPEC Part K): acid radicals, OH⁻ and O²⁻. Valence and Which acid? are extra directions for them.
+const ANION = 'cat.anion';
+const ANION_DIRECTIONS = ['valence', 'whichAcid'];
+const VALENCES = ['I', 'II', 'III'];
+
+/** The acid a radical comes from: SO₄²⁻ → H₂SO₄, HSO₄⁻ → H₂SO₄ (one H⁺ less), H₂PO₄⁻ → H₃PO₄. OH⁻, O²⁻ → null. */
+export function parentAcid(chem, ion) {
+  const acidOf = (anionId) => [...chem.species.values()].find((s) => s.kind === 'acid' && s.ions[1].ion.id === anionId) ?? null;
+  const direct = acidOf(ion.id);
+  if (direct) return { acid: direct, partial: false };
+  const core = ion.formula.replace(/^H\d?(?=[A-Z])/, '');
+  if (core === ion.formula) return null;
+  const coreIon = [...chem.anions.values()].find((a) => a.formula === core);
+  const acid = coreIon && acidOf(coreIon.id);
+  return acid ? { acid, partial: true } : null;
+}
+
+function anionsFor(chem, difficulty) {
+  return [...chem.anions.values()].filter((a) => levelIndex(a.level) <= levelIndex(difficulty));
+}
 
 const catOption = (c) => `cat.${c}`;
 const rxOption = (t) => `rx.${t}`;
@@ -90,6 +111,13 @@ function buckets({ chem, difficulty, options }) {
       .flatMap((c) => directions.map((type) => ({ category: cat, type, subject: c.formula })));
     if (items.length) out.push(items);
   }
+  if (opts[ANION]) {
+    const dirs = [...directions, ...ANION_DIRECTIONS.filter((d) => opts[dirOption(d)])];
+    const items = anionsFor(chem, difficulty).flatMap((ion) => dirs
+      .filter((dir) => dir !== 'whichAcid' || parentAcid(chem, ion)) // OH⁻ and O²⁻ come from no acid
+      .map((dir) => ({ category: 'anion', type: 'anion', dir, subject: ion.id })));
+    if (items.length) out.push(items);
+  }
   for (const rx of REACTION_TYPES) {
     if (!opts[rxOption(rx)]) continue;
     const metal = METAL_TYPES.includes(rx);
@@ -120,7 +148,10 @@ function buckets({ chem, difficulty, options }) {
 
 const OPTIONS = [
   ...NAME_CATEGORIES.map((c) => ({ id: catOption(c), group: 'names', default: true })),
+  { id: ANION, group: 'names', default: false }, // off by default, so saved setups don't change
   ...DIRECTIONS.map((d) => ({ id: dirOption(d), group: 'directions', default: true })),
+  { id: dirOption('valence'), group: 'directions', default: true },
+  { id: dirOption('whichAcid'), group: 'directions', default: false },
   ...CLASSIFY_KINDS.map((k) => ({ id: clOption(k), group: 'classify', default: false })),
   ...REACTION_TYPES.map((t) => ({ id: rxOption(t), group: 'reactions', default: false })),
   { id: BALANCE, group: 'reactions', default: false },
@@ -148,8 +179,9 @@ export const compoundsMode = {
     const anyNames = NAME_CATEGORIES.some((c) => o[catOption(c)]);
     const anyRx = REACTION_TYPES.some((t) => o[rxOption(t)]) || o[BALANCE];
     const anyClassify = CLASSIFY_KINDS.some((k) => o[clOption(k)]);
-    if (!anyNames && !anyRx && !anyClassify) return 'setup.error.noCategory';
+    if (!anyNames && !o[ANION] && !anyRx && !anyClassify) return 'setup.error.noCategory';
     if (anyNames && !DIRECTIONS.some((d) => o[dirOption(d)])) return 'setup.error.noDirection';
+    if (o[ANION] && ![...DIRECTIONS, ...ANION_DIRECTIONS].some((d) => o[dirOption(d)])) return 'setup.error.noDirection';
     return null;
   },
 
@@ -157,7 +189,7 @@ export const compoundsMode = {
   visibleGroups(options) {
     const o = withDefaults(options);
     const groups = ['names', 'classify', 'reactions'];
-    if (NAME_CATEGORIES.some((c) => o[catOption(c)])) groups.splice(1, 0, 'directions');
+    if (NAME_CATEGORIES.some((c) => o[catOption(c)]) || o[ANION]) groups.splice(1, 0, 'directions');
     return groups;
   },
 
@@ -182,29 +214,34 @@ export const compoundsMode = {
   },
 
   itemKey(q) {
+    if (q.type === 'anion') return `compounds:anion.${q.dir}:${q.subject}`;
     return `compounds:${q.type}:${q.subject}`;
   },
 
   /** Timer length for this question: Balancing gets longer (SPEC §F2). */
   timeSettingFor(q) {
     if (q.type === 'balance') return 'BALANCE_TIME_SECONDS';
-    if (q.type === 'classify') return 'CLASSIFY_TIME_SECONDS';
+    if (q.type === 'classify' || (q.type === 'anion' && q.dir === 'valence')) return 'CLASSIFY_TIME_SECONDS';
     return 'COMPOUND_TIME_SECONDS';
   },
 
   /** No Second chance on two-button questions: the second try would be a free answer (SPEC §G6). */
   retryAllowed(q) {
+    if (q.type === 'anion') return true; // valence has 3 buttons (SPEC §K7)
     return !(q.type === 'classify' && CLASSIFY[q.kind].length < 3);
   },
 
   /** What the answer box should look like: 'formula' (with subscript preview), 'name', 'products' or 'coefficients'. */
   inputKind(q) {
+    if (q.type === 'anion') return { toName: 'name', toFormula: 'ion', valence: 'choice', whichAcid: 'formula' }[q.dir];
     if (q.type === 'products' && q.allowNone) return 'productsOrNone';
     return { toFormula: 'formula', toName: 'name', products: 'products', balance: 'coefficients', classify: 'choice' }[q.type];
   },
 
   /** Formulas for the coefficient boxes (Balancing). */
   inputData(q, ctx) {
+    if (q.type === 'anion' && q.dir === 'valence') return { choices: VALENCES.map((v) => ({ id: v, label: v })) };
+    if (q.type === 'anion' && q.dir === 'toFormula') return { ions: [...ctx.chem.anions.values()].map((a) => a.formula) };
     if (q.type === 'classify') return { choices: CLASSIFY[q.kind].map((id) => ({ id, label: ctx.i18n.t(`compounds.choice.${q.kind}.${id}`) })) };
     if (q.type !== 'balance') return null;
     const r = reactionOf(ctx.chem, q.subject);
@@ -217,6 +254,12 @@ export const compoundsMode = {
 
   prompt(q, i18n, ctx) {
     if (q.type === 'balance') return i18n.t('compounds.prompt.balance');
+    if (q.type === 'anion') {
+      const ion = ctx.chem.anions.get(q.subject);
+      return i18n.t(`compounds.prompt.anion.${q.dir}`, {
+        ion: displayIon(ion.formula, ion.charge), group: display(ion.formula), name: anionName(ion, ctx),
+      });
+    }
     if (q.type === 'classify') {
       if (q.kind === 'react') return i18n.t('compounds.prompt.react', { reactants: pairOf(ctx.chem, q.subject).reactants.map(display).join(' + ') });
       return i18n.t(`compounds.prompt.${q.kind}`, { formula: display(q.subject) });
@@ -235,6 +278,7 @@ export const compoundsMode = {
   /** response: { text } or { timeout: true } */
   check(q, response, ctx) {
     if (response.timeout) return { correct: false, timeout: true, warnings: [], hints: [], typed: null };
+    if (q.type === 'anion') return checkAnion(q, response, ctx);
     if (q.type === 'classify') {
       const correct = response.choice === q.answer;
       return { correct, timeout: false, warnings: [], hints: [], choice: response.choice, typed: correct ? null : ctx.i18n.t(`compounds.choice.${q.kind}.${response.choice}`) };
@@ -271,6 +315,7 @@ export const compoundsMode = {
   /** Scan power-up (SPEC §D5): text that narrows the answer down without giving it away. */
   hint(q, { chem, i18n, rng = Math.random }) {
     if (q.type === 'classify') return classifyHint(q, chem, i18n, rng);
+    if (q.type === 'anion') return anionHint(q, chem, i18n, rng);
     if (q.type === 'balance') {
       const r = reactionOf(chem, q.subject);
       const { index, value } = scanCoefficient(r);
@@ -300,6 +345,7 @@ export const compoundsMode = {
   answerText(q, ctx) {
     if (q.type === 'balance') return equationText(reactionOf(ctx.chem, q.subject));
     if (q.type === 'classify') return ctx.i18n.t(`compounds.choice.${q.kind}.${q.answer}`);
+    if (q.type === 'anion') return anionAnswer(q, ctx);
     if (q.type === 'products') {
       const r = reactionOf(ctx.chem, q.subject);
       return r.none ? ctx.i18n.t('compounds.answer.noReactionShort') : r.products.map(display).join(' + ');
@@ -317,6 +363,11 @@ export const compoundsMode = {
     }];
     for (const w of result.warnings ?? []) lines.push({ kind: 'warning', text: i18n.t(w.key, w.params) });
     if (!result.correct) for (const h of result.hints ?? []) lines.push({ kind: 'hint', text: i18n.t(h.key, h.params) });
+
+    if (q.type === 'anion') {
+      lines.push(...anionExplanation(q, ctx));
+      return lines;
+    }
 
     if (q.type === 'classify') {
       lines.push({ kind: 'answer', text: i18n.t('compounds.answer.classify', { question: compoundsMode.prompt(q, i18n, ctx), answer: compoundsMode.answerText(q, ctx) }) });
@@ -358,6 +409,98 @@ export const compoundsMode = {
     return lines;
   },
 };
+
+// ---------- Anions (SPEC Part K) ----------
+
+function anionName(ion, { i18n, chem, elementName }) {
+  return compoundNames({ kind: 'anion', ion, formula: ion.formula }, i18n.chem, elementName).display;
+}
+
+function checkAnion(q, response, ctx) {
+  const ion = ctx.chem.anions.get(q.subject);
+  const timeout = { correct: false, timeout: true, warnings: [], hints: [], typed: null };
+  if (response.timeout) return timeout;
+  if (q.dir === 'valence') {
+    const correct = response.choice === valenceOf(ion);
+    return { correct, timeout: false, warnings: [], hints: [], choice: response.choice, typed: correct ? null : response.choice };
+  }
+  const text = response.text ?? '';
+  let r;
+  if (q.dir === 'toName') {
+    r = checkName(text, { kind: 'anion', ion, formula: ion.formula }, ctx.i18n.chem, ctx.elementName);
+  } else if (q.dir === 'toFormula') {
+    r = checkIon(text, ion, [...ctx.chem.anions.values()]);
+  } else {
+    r = checkFormula(text, parentAcid(ctx.chem, ion).acid);
+  }
+  return { correct: r.correct, timeout: false, warnings: r.warnings, hints: r.hint ? [r.hint] : [], typed: text };
+}
+
+function anionAnswer(q, ctx) {
+  const ion = ctx.chem.anions.get(q.subject);
+  switch (q.dir) {
+    case 'toName': return anionName(ion, ctx);
+    case 'toFormula': return displayIon(ion.formula, ion.charge);
+    case 'valence': return valenceOf(ion);
+    default: return display(parentAcid(ctx.chem, ion).acid.formula);
+  }
+}
+
+/** Scan (SPEC §K7). */
+function anionHint(q, chem, i18n, rng) {
+  const ion = chem.anions.get(q.subject);
+  const parent = parentAcid(chem, ion);
+  switch (q.dir) {
+    case 'toName':
+      return { kind: 'text', lines: [parent ? i18n.t('hint.anion.fromAcid', { acid: display(parent.acid.formula) }) : i18n.t(`hint.anion.${ion.id === 'OH^-' ? 'hydroxide' : 'oxide'}`)] };
+    case 'toFormula':
+      return { kind: 'text', lines: [i18n.t('hint.anion.charge', { charge: chargeText(ion.charge) })] };
+    case 'valence': {
+      const wrong = VALENCES.filter((v) => v !== valenceOf(ion));
+      return { kind: 'eliminate', remove: [wrong[Math.floor(rng() * wrong.length)]], lines: [i18n.t('hint.eliminateOne')] };
+    }
+    default: {
+      const h = parent.acid.ions[0].count;
+      return { kind: 'text', lines: [i18n.t('hint.anion.hydrogens', { count: h })] };
+    }
+  }
+}
+
+/** Always shown (SPEC §K6): identity, where it comes from, the naming rule and an example compound. */
+function anionExplanation(q, ctx) {
+  const { i18n, chem } = ctx;
+  const ion = chem.anions.get(q.subject);
+  const shown = displayIon(ion.formula, ion.charge);
+  let name = anionName(ion, ctx);
+  const old = i18n.chem.old?.[ion.id]?.[0];
+  if (i18n.locale === 'vi' && old) name = `${name} (${old})`;
+  const lines = [{ kind: 'answer', text: i18n.t('explain.anion.identity', { ion: shown, name, charge: chargeText(ion.charge), valence: valenceOf(ion) }) }];
+
+  const parent = parentAcid(chem, ion);
+  if (parent) {
+    const acid = display(parent.acid.formula);
+    lines.push({ kind: 'info', text: parent.partial
+      ? i18n.t('explain.anion.fromAcidPartial', { ion: shown, acid, charge: chargeText(ion.charge), valence: valenceOf(ion) })
+      : i18n.t('explain.anion.fromAcid', { acid, count: -ion.charge, charge: chargeText(ion.charge), valence: valenceOf(ion) }) });
+    if (ion.acidRule) {
+      lines.push({ kind: 'info', text: i18n.t(`explain.acid.${ion.acidRule}`, {
+        anion: anionName(ion, ctx), acid: compoundNames(parent.acid, i18n.chem, ctx.elementName).display,
+      }) });
+    }
+  } else {
+    lines.push({ kind: 'info', text: i18n.t(ion.id === 'OH^-' ? 'explain.anion.hydroxide' : 'explain.anion.oxide') });
+  }
+
+  // An example compound with this anion, so it's seen in use: the sodium one if there is one.
+  const example = [...chem.species.values()].find((s) => s.kind === 'ionic' && s.ions[1].ion.id === ion.id && s.ions[0].ion.id === 'Na^+')
+    ?? [...chem.species.values()].find((s) => s.kind === 'ionic' && s.ions[1].ion.id === ion.id);
+  if (example) {
+    lines.push({ kind: 'info', text: i18n.t('explain.anion.example', {
+      formula: display(example.formula), name: compoundNames(example, i18n.chem, ctx.elementName).display,
+    }) });
+  }
+  return lines;
+}
 
 function pairOf(chem, id) {
   return chem.reactPairs.find((p) => p.id === id);

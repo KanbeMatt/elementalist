@@ -71,10 +71,14 @@ export function compoundNames(compound, chemNames, elementName = (s) => s) {
     case 'element':
       accepted = [elementName(compound.formula)];
       break;
+    case 'anion': // an ion on its own (SPEC Part K): its names are the ion names
+      accepted = chemNames.ions[compound.ion.id] ?? [compound.ion.formula];
+      old = chemNames.old?.[compound.ion.id] ?? [];
+      break;
     default:
       accepted = chemNames.species[compound.formula] ?? [compound.formula];
   }
-  if (compound.kind !== 'ionic') old = chemNames.oldCompounds?.[compound.formula] ?? [];
+  if (compound.kind !== 'ionic' && compound.kind !== 'anion') old = chemNames.oldCompounds?.[compound.formula] ?? [];
   return { display: accepted[0] ?? compound.formula, accepted, old };
 }
 

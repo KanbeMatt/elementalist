@@ -48,3 +48,9 @@ export function grantReward(inventory, rng = Math.random, available = inventory.
   inventory.add(kind);
   return kind;
 }
+
+/** Untimed play (SPEC §L3): Freeze does nothing without a timer, so it is neither in the kit nor given as a reward. */
+export function withoutTimer(settings) {
+  const { freeze, ...kit } = settings.START_KIT;
+  return { ...settings, KINDS: settings.KINDS.filter((k) => k !== 'freeze'), START_KIT: kit };
+}

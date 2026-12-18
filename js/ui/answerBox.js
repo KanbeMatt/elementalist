@@ -3,12 +3,14 @@
 // onSubmit receives { text }, { coefficients: string[] } or { choice }.
 import { h, clear } from './dom.js';
 import { display } from '../core/chem/formula.js';
+import { previewIon } from '../core/chem/ion.js';
 
 /** Keys for answer buttons 1–4 (keys 1–6 belong to power-ups, SPEC §G10). */
 export const CHOICE_KEYS = ['a', 's', 'd', 'f'];
 
 export function createAnswerBox({ i18n, onSubmit }) {
   let kind = 'formula';
+  let ionFormulas = []; // known ion formulas, to read "SO42-" as SO₄²⁻ in the preview
   let boxes = []; // coefficient inputs, one per formula
   let choiceButtons = []; // { id, button }
   let choicesOpen = false;
@@ -76,9 +78,9 @@ export function createAnswerBox({ i18n, onSubmit }) {
   }
 
   function updatePreview() {
-    const showPreview = ['formula', 'products', 'productsOrNone'].includes(kind) && input.value.trim() !== '';
+    const showPreview = ['formula', 'products', 'productsOrNone', 'ion'].includes(kind) && input.value.trim() !== '';
     preview.hidden = !showPreview;
-    previewText.textContent = showPreview ? display(input.value) : '';
+    previewText.textContent = !showPreview ? '' : kind === 'ion' ? previewIon(input.value, ionFormulas) : display(input.value);
   }
 
   input.addEventListener('input', updatePreview);
@@ -137,6 +139,7 @@ export function createAnswerBox({ i18n, onSubmit }) {
     /** kind: 'formula' | 'name' | 'products' | 'coefficients'; data: { formulas, reactants } for coefficients. */
     reset(newKind, data = null) {
       kind = newKind;
+      ionFormulas = data?.ions ?? [];
       root.classList.toggle('is-coef', isCoef());
       root.classList.toggle('is-choice', isChoice());
       row.hidden = isChoice();

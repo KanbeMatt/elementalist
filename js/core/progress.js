@@ -6,8 +6,8 @@ const STORAGE_KEY = 'elementalist.progress.v1';
 const empty = () => ({ best: {}, missed: {}, language: null, settings: null, sound: null });
 
 /** Best scores are kept per mode + difficulty + length (+ categories, + power-ups off). */
-export function bestKey({ mode, difficulty, length, optionsKey, powerupsOff }) {
-  return `${mode}:${difficulty}:${length}${optionsKey ? `:${optionsKey}` : ''}${powerupsOff ? ':nopw' : ''}`;
+export function bestKey({ mode, difficulty, length, optionsKey, powerupsOff, untimed }) {
+  return `${mode}:${difficulty}:${length}${optionsKey ? `:${optionsKey}` : ''}${powerupsOff ? ':nopw' : ''}${untimed ? ':untimed' : ''}`;
 }
 
 export function createProgress(storage, { missedWeight = 3 } = {}) {
