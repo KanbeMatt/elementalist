@@ -1396,6 +1396,161 @@ A way to play **without a timer**, for learning at your own pace. This suits a f
 
 ---
 
+# Part M — Chain Reactions mode (approved)
+
+## M1. Goal
+
+**Chain Reactions** (Vietnamese: **Chuỗi phản ứng**) is a fourth mode, and the classic Vietnamese "chuỗi phản ứng" exercise turned into a game. Substances are linked by arrows, and for each arrow **A → B** the player writes a reaction that turns A into B.
+
+The mode has two ways to play, chosen in setup:
+
+| | Normal (Bình thường) | Endless (Vô tận) |
+|---|---|---|
+| Board | a random map of substances with **10 arrows** | one arrow at a time |
+| Order | the player picks any arrow | B becomes the next start: A → B → C → … |
+| Lives | 3 | 3 |
+| Round ends | all 10 arrows done, or 0 lives | 0 lives |
+| Score | arrows done, plus points | chain length, plus points |
+
+It reuses everything that already exists:
+- the reactions from Compounds (§B6, Part J), plus the new ones in §M4;
+- the equation checker, balancing (Part F) and explanations;
+- difficulty, both languages, sound and power-ups (§M7).
+
+## M2. Setup
+
+- **Mode:** **Chain Reactions** on the mode menu.
+- **Play style:** **Normal** / **Endless**, chosen with two option buttons.
+- **Difficulty:** Easy / Medium / Hard. A reaction is used only if all its substances are in the pool (§B5).
+- **Timer:** the Timer switch (Part L) works here. When it's on, each arrow gets **60 s** once it's selected (`CHAIN_TIME_SECONDS`). Running out costs a life.
+- **Power-ups:** the switch works as in every mode (§M7).
+- **No round length or makeover round:** Normal always has 10 arrows. Endless runs until the lives run out.
+
+## M3. Which arrows exist
+
+An arrow **A → B** exists when a reaction in the pool has A among its reactants and B among its products. Three rules keep the chains sensible.
+
+1. **Stay on one thread.** B must contain A's **key element**:
+   - the metal, for metals and their compounds;
+   - otherwise the central nonmetal: S, C, N, P or Cl.
+
+   So Fe → FeCl₂ → Fe(OH)₂ and S → SO₂ → SO₃ → H₂SO₄ are arrows. FeCl₂ → NaCl and CuSO₄ → BaSO₄ are not: they're real reactions, but the thread jumps to another element.
+   - One exception: H₂SO₄ → Na₂SO₄ is allowed, because the thread is S.
+2. **No helper substances as nodes.** H₂O, H₂, O₂, CO₂ (except in carbon chains), SO₂ (except in sulfur chains), NO and NO₂ only ever appear as the "other" reactant or a side product.
+3. **One arrow per pair.** When several reactions turn A into B (for example Fe → FeCl₃ with Cl₂), any of them counts as a correct answer (§M5).
+
+## M4. New reactions needed
+
+The usual school chains need some steps the game doesn't have yet. These are added as reaction types in `chem.js`, so they also appear in Reactions, Balancing and "Will it react?":
+
+| Type | Rule | Examples |
+|---|---|---|
+| **Oxide + acid** | basic oxide + acid → salt + H₂O | CuO + 2HCl → CuCl₂ + H₂O · Fe₂O₃ + 6HCl → 2FeCl₃ + 3H₂O |
+| **Oxide + base** | acidic oxide + base → salt + H₂O | CO₂ + 2NaOH → Na₂CO₃ + H₂O · SO₂ + Ca(OH)₂ → CaSO₃ + H₂O |
+| **Heating (nhiệt phân)** | insoluble base → oxide + H₂O; CaCO₃ → CaO + CO₂ (CaCO₃, MgCO₃, BaCO₃) | Cu(OH)₂ → CuO + H₂O · 2Fe(OH)₃ → Fe₂O₃ + 3H₂O |
+| **Nonmetal + O₂** | S, C, P → oxide; SO₂ → SO₃ (catalyst V₂O₅) | S + O₂ → SO₂ · 4P + 5O₂ → 2P₂O₅ · 2SO₂ + O₂ → 2SO₃ |
+| **Metal + O₂ / Cl₂ (more)** | adds Fe → Fe₃O₄ (sắt từ oxide) on Hard only | 3Fe + 2O₂ → Fe₃O₄ |
+| **H₂ / CO + metal oxide** | reduction: CuO, Fe₂O₃, PbO → metal | CuO + H₂ → Cu + H₂O · Fe₂O₃ + 3CO → 2Fe + 3CO₂ |
+
+Conditions appear next to the arrow, as in Part J: "(t°)", "(xt V₂O₅)".
+
+**New species:** C, P, CO (already there as an oxide), Fe₃O₄ (Hard), and V₂O₅ (shown as the catalyst only).
+
+## M5. Answering
+
+- **Picking an arrow (Normal):** click an arrow, or its label, on the map. It lights up, and the answer box opens under the map with the prompt "Fe → FeCl₂".
+- **What to type: the full equation.**
+  - For example: `Fe + 2HCl -> FeCl2 + H2`.
+  - `->`, `→` and `=` all work as the arrow.
+  - Coefficients are optional.
+  - The live preview shows subscripts, as in Reactions.
+- **Checking:**
+  - A must be among the reactants and B among the products.
+  - The set of substances on both sides must match **any** reaction in the database that turns A into B, so Fe + CuSO₄ → FeSO₄ + Cu counts for Fe → FeSO₄ as well as Fe + H₂SO₄.
+  - The order of substances doesn't matter.
+  - Missing side products (e.g. leaving out H₂O) → wrong, with the hint "Missing: H₂O".
+  - Typos in formulas → the same hints as in Reactions (§B3.4, §J4).
+- **Coefficients (§M10):** if typed, they must balance. If left out, the answer is still correct, and the explanation shows the balanced version.
+- **Correct:** the arrow turns **green** (cyan in the theme) and is locked.
+- **Wrong:** the player loses a ♥. The arrow is marked wrong, and the explanation shows one correct equation. In Normal the arrow then counts as **done (red)**, so the player can't keep guessing on it (§M10).
+
+## M6. The map (Normal)
+
+- **Shape:** ~8–11 substances and exactly **10 arrows**, all connected, drawn as an SVG. Usually 2–3 short chains that meet or branch, like a textbook exercise.
+- **Generation:**
+  1. Start from a random substance.
+  2. Grow along arrows from §M3, preferring unused substances, until there are 10 arrows.
+  3. If it gets stuck, retry with another start.
+- **Layout:** left-to-right layers (each arrow goes right or down), with the arrows numbered (1)–(10) like in textbooks.
+- **Labels:** formulas with subscripts. On hover or focus, the substance's name is shown.
+- **States:** an arrow is grey (to do), gold (selected), cyan with ✓ (correct) or magenta with ✗ (wrong).
+- **Other arrows stay clickable** while one is selected. Choosing another one keeps what was typed for each arrow.
+- **Layout and keyboard:**
+  - **Small screens:** on screens below 1000 px the map scrolls sideways.
+  - **Keyboard:** Tab moves between arrows, and Enter selects one.
+
+## M7. Endless
+
+- **Start:** a random substance from the pool that has at least one outgoing arrow.
+- **Each step:** one arrow A → B, chosen at random from A's arrows, preferring arrows **not used yet** this run (no repeats, as you asked).
+- **After answering:**
+  - **Correct:** B becomes the new start.
+  - **Wrong:** the player loses a ♥, sees the answer, and **still moves on to B**, so the chain continues.
+- **Dead ends:** if A has no unused arrow left, the chain jumps to a fresh random start and says "New chain" ("Chuỗi mới").
+- **Display:** the chain so far is shown as a growing strip of formulas, A → B → C → …, with ✓ / ✗ on each arrow and the last few in view.
+- **End:** when the ♥ run out. The results show the chain length, points and the best chain record.
+
+## M8. Lives, points and power-ups
+
+- **Lives:** shown as ♥♥♥ in the HUD. Losing one plays the wrong sound plus a short "crack". At 0, the round ends.
+- **Points:** the same as for every other question (§D2): base 100, combo, speed bonus when timed.
+  - **Normal:** finishing all 10 arrows adds **+50 per ♥ left**.
+  - **Best scores:** kept per play style, difficulty, power-ups and timer.
+- **Power-ups:**
+
+| Power-up | In Chain Reactions |
+|---|---|
+| **Gợi ý / Scan** | Shows the type of the other reactant, e.g. "+ an acid", "+ O₂ (t°)", "heat it (t°)" |
+| **Khiên / Shield** | The next wrong answer **doesn't cost a life** |
+| **Cơ hội thứ hai / Second chance** | One more try on a wrong answer before the life is lost |
+| **Bỏ qua / Skip** | Endless only: swap A → B for another arrow from A (or a new start). It isn't offered in Normal |
+| Freeze, Double | Work as usual (Freeze only when timed) |
+
+- **Earning power-ups:** the starting kit and streak rewards work as in Part D.
+
+## M9. Code changes (planned)
+
+- **`chem.js` + data:** the new reaction types in §M4, which also flow into Compounds.
+- **`js/core/chain.js`** (pure, tested):
+  - builds the arrow graph with the §M3 rules;
+  - generates a Normal map (10 arrows, connected);
+  - picks the next Endless arrow without repeats;
+  - checks a typed equation against all reactions for A → B.
+- **`js/core/modes/chain.js`:** the mode itself. It doesn't use the Round engine's fixed question list; it runs its own small state machine (map, selected arrow, lives).
+- **`js/ui/chainView.js`:** the SVG map with layering and arrow states, plus the Endless strip.
+- **Locale:** text in English and Vietnamese.
+- **Tests:**
+  - the arrow rules (no thread jumps);
+  - maps with exactly 10 arrows, connected;
+  - Endless with no repeats;
+  - the equation checker (order, arrows, optional coefficients, alternative reactions);
+  - lives and the end of a round.
+
+## M10. Decisions
+
+These override §M3, §M5 and §M8 where they differ.
+
+1. **What to type:** the full equation.
+2. **Coefficients:** optional by default. A setup switch, **Require balanced equations** (Bắt buộc cân bằng), makes them required: with it on, an unbalanced answer (or one without coefficients where they're needed) is wrong.
+3. **Wrong answer in Normal:** the arrow **stays open**, and the player can try again. Each wrong try costs a ♥. The answer is not shown until the arrow is solved or the round ends. Hints that would give it away ("Missing: H₂SO₄", "Not in this reaction: HCl") are not shown either. A wrong try only gets hints about the form of the answer (no arrow, A not on the left, B not on the right, unbalanced), or "That isn't a reaction that turns A into B". Endless, and the end of a Normal round, still show the full hints and the answer. Second chance isn't offered in this mode, because retrying is always allowed.
+4. **Many reactions, more on harder levels.** §M3 rule 1 becomes:
+   - **Easy:** B must contain A's key element (one thread).
+   - **Medium:** B must share any element other than H and O with A (FeCl₂ → NaCl is allowed, through Cl).
+   - **Hard:** any product of a reaction with A (except helper substances).
+5. **New reactions:** all six types in §M4 are added. They are also new **Compounds reaction categories**, marked with a **NEW** tag in setup: Oxide + acid, Oxide + base, Heating, Nonmetal + O₂, Reduction. Fe₃O₄ joins Metal + nonmetal (Hard).
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** specced in Part H.
@@ -1403,4 +1558,5 @@ A way to play **without a timer**, for learning at your own pace. This suits a f
 - **Metal + acid and displacement:** specced in Part J.
 - **Anions (acid radicals, OH⁻, O²⁻):** specced in Part K.
 - **Untimed play:** specced in Part L.
+- **Chain Reactions mode:** specced in Part M.
 - Mixed mode (Locate + Compounds), ionic equations, electron configurations, leaderboards.

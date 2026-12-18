@@ -78,7 +78,7 @@ export function createAnswerBox({ i18n, onSubmit }) {
   }
 
   function updatePreview() {
-    const showPreview = ['formula', 'products', 'productsOrNone', 'ion'].includes(kind) && input.value.trim() !== '';
+    const showPreview = ['formula', 'products', 'productsOrNone', 'ion', 'equation'].includes(kind) && input.value.trim() !== '';
     preview.hidden = !showPreview;
     previewText.textContent = !showPreview ? '' : kind === 'ion' ? previewIon(input.value, ionFormulas) : display(input.value);
   }
@@ -230,6 +230,11 @@ export function createAnswerBox({ i18n, onSubmit }) {
       if (i < 0 || !choiceButtons[i]) return false;
       pick(choiceButtons[i].id);
       return true;
+    },
+    /** Puts text back in the box (Chain Reactions keeps what was typed for each arrow). */
+    setValue(text) {
+      input.value = text;
+      updatePreview();
     },
     get value() {
       return isCoef() ? boxes.map((b) => b.value) : input.value;

@@ -3,8 +3,9 @@
 import { locateMode } from './locate.js';
 import { compoundsMode } from './compounds.js';
 import { identifyMode } from './identify.js';
+import { chainMode } from './chain.js';
 
-export const MODES = [locateMode, identifyMode, compoundsMode];
+export const MODES = [locateMode, identifyMode, compoundsMode, chainMode];
 
 export function getMode(id) {
   const mode = MODES.find((m) => m.id === id);

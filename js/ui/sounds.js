@@ -39,6 +39,12 @@ export const SOUNDS = {
   /** Last seconds of the timer; the final second is a little higher. */
   tick: ({ last = false } = {}) => [{ f: last ? 1320 : 990, t: 0, d: 0.035, wave: 'sine', v: 0.12 }],
 
+  /** Chain Reactions: a life lost, a short low crack. */
+  lifeLost: [
+    { noise: true, t: 0.18, d: 0.12, v: 0.22, filter: 1800, filterTo: 300 },
+    { f: 130, to: 65, t: 0.18, d: 0.25, wave: 'square', v: 0.12 },
+  ],
+
   /** A power-up was earned: sparkly gold chime. */
   reward: [1046.5, 1318.5, 1568, 2093].map((f, i) => ({ f, t: 0.12 + i * 0.06, d: 0.3, wave: 'triangle', v: 0.16 })),
 

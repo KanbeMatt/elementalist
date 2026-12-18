@@ -289,6 +289,49 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .answer-box.is-coef .answer-row { align-items: center; }
 .bal-coef { color: var(--gold); }
 
+/* Chain Reactions (SPEC Part M) */
+.play-chain { max-width: 1100px; margin: 16px auto 0; }
+.chain-card { min-height: 0; height: auto; max-height: none; }
+.chain-prompt .badge { margin-right: .5rem; vertical-align: 3px; }
+.hud-lives { display: inline-flex; gap: .15rem; margin-right: .7rem; font-size: 1.15rem; }
+.heart { color: var(--hot); text-shadow: 0 0 8px rgba(255, 107, 139, .45); }
+.heart.is-lost { color: var(--faint); text-shadow: none; }
+.chain-map-wrap { overflow-x: auto; margin-top: 12px; padding: 6px 0 12px; text-align: center; }
+.chain-map { max-width: 100%; height: auto; }
+.chain-node rect { fill: var(--surface-2); stroke: var(--border-strong); stroke-width: 1.5; }
+.chain-node text { fill: var(--text); font: 600 17px var(--font-display); }
+.chain-arrow { cursor: pointer; outline: none; }
+.chain-hit { stroke: transparent; stroke-width: 18; }
+.chain-line { stroke: var(--muted); stroke-width: 2.2; }
+.chain-badge circle { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
+.chain-badge text { fill: var(--text); font: 700 12px var(--font-display); }
+.head-open { fill: var(--muted); }
+.head-selected { fill: var(--gold); }
+.head-correct { fill: var(--accent); }
+.head-wrong { fill: var(--hot); }
+.chain-arrow:hover .chain-line, .chain-arrow:focus-visible .chain-line { stroke: var(--text); }
+.chain-arrow:focus-visible .chain-badge circle { stroke: var(--accent); stroke-width: 2.5; }
+.chain-arrow.state-selected .chain-line { stroke: var(--gold); stroke-width: 3; }
+.chain-arrow.state-selected .chain-badge circle { fill: var(--gold); stroke: var(--gold); }
+.chain-arrow.state-selected .chain-badge text { fill: var(--bg); }
+.chain-arrow.state-correct { cursor: default; }
+.chain-arrow.state-correct .chain-line { stroke: var(--accent); stroke-width: 3; }
+.chain-arrow.state-correct .chain-badge circle { fill: var(--accent); stroke: var(--accent); }
+.chain-arrow.state-correct .chain-badge text { fill: var(--bg); }
+.chain-arrow.state-wrong .chain-line { stroke: var(--hot); stroke-dasharray: 6 4; }
+.chain-arrow.state-wrong .chain-badge circle { stroke: var(--hot); }
+.chain-strip { max-width: 1100px; margin: 12px auto 0; padding: .6rem .9rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.chain-strip h3 { margin: 0 0 .35rem; font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.strip-row { display: flex; flex-wrap: wrap; gap: .4rem .8rem; font-family: var(--font-display); font-size: 1rem; }
+.strip-step { padding: .15rem .5rem; border-radius: 6px; background: var(--surface-2); }
+.strip-step.is-correct .strip-arrow { color: var(--accent); }
+.strip-step.is-wrong .strip-arrow { color: var(--hot); }
+.strip-step.is-current { border: 1px solid var(--gold); color: var(--gold); }
+.tag-new {
+  margin-left: .4rem; padding: .05rem .35rem; border-radius: 4px; vertical-align: 1px;
+  font: 700 .62rem var(--font-display); letter-spacing: .06em; color: var(--bg); background: var(--gold);
+}
+
 /* Untimed play (SPEC §L3): the bar's place stays, shown empty with a label */
 .timer.is-untimed .timer-track { opacity: .25; }
 .timer.is-untimed .timer-fill { width: 0 !important; }

@@ -6,7 +6,7 @@ import { display, displayIon, checkFormula } from '../chem/formula.js';
 import { compoundNames, checkName } from '../chem/names.js';
 import { checkProducts, isNoReactionAnswer, metalHints } from '../chem/products.js';
 import { breakdown } from '../chem/explain.js';
-import { equationText, REACTION_TYPES, levelIndex } from '../chem/chem.js';
+import { equationText, REACTION_TYPES, NEW_REACTION_TYPES, levelIndex } from '../chem/chem.js';
 import { checkIon, chargeText, valenceOf } from '../chem/ion.js';
 import { isSoluble, solubilityRule, SLIGHTLY_SOLUBLE, DECOMPOSES_IN_WATER } from '../chem/solubility.js';
 import {
@@ -153,7 +153,7 @@ const OPTIONS = [
   { id: dirOption('valence'), group: 'directions', default: true },
   { id: dirOption('whichAcid'), group: 'directions', default: false },
   ...CLASSIFY_KINDS.map((k) => ({ id: clOption(k), group: 'classify', default: false })),
-  ...REACTION_TYPES.map((t) => ({ id: rxOption(t), group: 'reactions', default: false })),
+  ...REACTION_TYPES.map((t) => ({ id: rxOption(t), group: 'reactions', default: false, isNew: NEW_REACTION_TYPES.includes(t) })),
   { id: BALANCE, group: 'reactions', default: false },
 ];
 
@@ -599,9 +599,10 @@ function balanceBlock(r, { i18n, chem }) {
 
 /** "Cu + HNO₃ (conc.)": reactants with their conditions (SPEC §J9). */
 function reactantsText(r, i18n) {
-  return (r.promptReactants ?? r.reactants)
+  const text = (r.promptReactants ?? r.reactants)
     .map((f) => (r.labels?.[f] ? `${display(f)} (${i18n.t(`cond.${r.labels[f]}`)})` : display(f)))
     .join(' + ');
+  return r.condition ? `${text} (${i18n.t(`cond.${r.condition}`)})` : text; // heating, catalyst (SPEC §M4)
 }
 
 /** The reactivity series as a strip, with the two metals (or the metal and H) highlighted (SPEC §J5). */
@@ -647,6 +648,7 @@ function metalRule(r, { i18n, chem }) {
 function reactionRule(r, { i18n, chem, elementName }) {
   const d = (f) => display(f);
   if (METAL_TYPES.includes(r.type)) return metalRule(r, { i18n, chem });
+  if (r.magnetite) return i18n.t('explain.rx.magnetite');
   switch (r.type) {
     case 'oxideWater':
       return i18n.t(`explain.rx.oxideWater.${r.oxideType}`, { oxide: d(r.reactants[0]), product: d(r.products[0]) });
@@ -669,7 +671,29 @@ function reactionRule(r, { i18n, chem, elementName }) {
       return i18n.t('explain.rx.baseSalt', { species: d(r.reason.species) });
     case 'metalWater':
       return i18n.t('explain.rx.metalWater', { metal: elementName(r.reactants[0]) });
+    case 'oxideAcid': {
+      const oxide = chem.get(r.reactants[0]);
+      return i18n.t(oxide.oxideType === 'amphoteric' ? 'explain.rx.oxideAcid.amphoteric' : 'explain.rx.oxideAcid', { oxide: d(oxide.formula) });
+    }
+    case 'oxideBase':
+      return i18n.t('explain.rx.oxideBase', { oxide: d(r.reactants[0]) });
+    case 'heating':
+      return chem.get(r.reactants[0]).category === 'base'
+        ? i18n.t('explain.rx.heating.base', { base: d(r.reactants[0]), oxide: d(r.products[0]) })
+        : i18n.t('explain.rx.heating.carbonate', { salt: d(r.reactants[0]), oxide: d(r.products[0]) });
+    case 'nonmetalOxygen':
+      return r.reactants[0] === 'SO2'
+        ? i18n.t('explain.rx.nonmetalOxygen.so3')
+        : i18n.t('explain.rx.nonmetalOxygen', { element: d(r.reactants[0]), oxide: d(r.products[0]) });
+    case 'reduction':
+      return i18n.t('explain.rx.reduction', { reducer: d(r.reactants[1]), oxide: d(r.reactants[0]), metal: d(r.products[0]) });
     default:
       return '';
   }
+}
+
+/** The rule line for a reaction, for other modes (Chain Reactions, SPEC §M5). */
+export function reactionRuleText(r, ctx) {
+  if (r.type === 'saltSalt') return ctx.i18n.t('explain.react.precipitate', { species: display(r.reason.species) });
+  return reactionRule(r, ctx);
 }

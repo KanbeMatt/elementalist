@@ -5,6 +5,7 @@ export const config = {
   BALANCE_TIME_SECONDS: 45, // Balancing questions (SPEC §F2)
   CLASSIFY_TIME_SECONDS: 20, // Classification buttons (SPEC §G2)
   IDENTIFY_TIME_SECONDS: 20, // Identify mode (SPEC §H2)
+  CHAIN_TIME_SECONDS: 60, // Chain Reactions, per arrow when the timer is on (SPEC §M2)
 
   // Sound (SPEC Part I): defaults until the player changes them.
   SOUND: { volume: 60, muted: false, ticks: true },

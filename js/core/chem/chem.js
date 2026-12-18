@@ -5,12 +5,14 @@ import { lcm, atomCounts, renderUnits, display } from './formula.js';
 import { isSoluble } from './solubility.js';
 import { buildReactPairs } from './react.js';
 import { buildMetalReactions } from './metals.js';
+import { buildExtraReactions, NEW_REACTION_TYPES } from './extra.js';
 
 export const LEVELS = ['easy', 'medium', 'hard'];
 export const levelIndex = (level) => LEVELS.indexOf(level);
 const maxLevel = (...levels) => LEVELS[Math.max(...levels.map(levelIndex))];
 
-export const REACTION_TYPES = ['oxideWater', 'metalNonmetal', 'acidBase', 'acidSalt', 'baseSalt', 'metalWater', 'metalAcid', 'metalSalt'];
+export const REACTION_TYPES = ['oxideWater', 'metalNonmetal', 'acidBase', 'acidSalt', 'baseSalt', 'metalWater', 'metalAcid', 'metalSalt', 'oxideAcid', 'oxideBase', 'heating', 'nonmetalOxygen', 'reduction'];
+export { NEW_REACTION_TYPES };
 
 const H_ION = { id: 'H^+', formula: 'H', charge: 1, level: 'easy' };
 
@@ -237,6 +239,8 @@ export function buildChem({ ions, compounds: compoundData, reactions: reactionDa
   // Metal + acid and metal + salt (SPEC Part J).
   const levelOf = (...formulas) => maxLevel(...formulas.map((f) => get(f).level));
   const metals = buildMetalReactions({ add, species, get, ionic, cations, reactions, data: reactionData, levelOf });
+  // Oxide + acid/base, heating, nonmetal + O₂, reduction (SPEC §M4).
+  buildExtraReactions({ add, species, get, ionic });
 
   // "Will it react?" pairs (SPEC §G4).
   const reactPairs = buildReactPairs({

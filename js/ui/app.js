@@ -14,6 +14,7 @@ import { createTimer } from './timer.js';
 import { createSound } from './sound.js';
 import { withoutTimer } from '../core/powerups.js';
 import { soundsFor, tickFor } from '../core/sfx.js';
+import { startChain } from './chainScreen.js';
 
 const app = {
   elements: [],
@@ -27,6 +28,7 @@ const app = {
     length: config.DEFAULT_ROUND_LENGTH,
     powerups: true, // Power-ups switch (SPEC §D6)
     timer: true, // Timer switch: off = untimed play (SPEC Part L)
+    chainStyle: 'normal', // Chain Reactions: normal | endless (SPEC §M2)
     options: {}, // per mode: { locate: { byMass: true, byNumber: false }, compounds: { 'cat.oxide': true, … } }
   },
   round: null,
@@ -63,6 +65,11 @@ function bestSettings(mode) {
   if (mode.options?.some((o) => o.group)) {
     const opts = modeOptions(mode);
     s.optionsKey = Object.keys(opts).filter((k) => opts[k]).sort().join(',');
+  }
+  if (mode.styles) {
+    // Chain Reactions: records per play style and the balanced-equations switch (SPEC §M8).
+    s.length = 'chain';
+    s.optionsKey = [app.settings.chainStyle ?? 'normal', modeOptions(mode).balanced && 'balanced'].filter(Boolean).join(',');
   }
   return s;
 }
@@ -238,7 +245,8 @@ function switchGroups(mode, opts, setOptions) {
             disabled: Boolean(o.locked),
             onchange: (e) => setOptions({ [o.id]: e.target.checked }),
           }),
-          h('span', {}, h('span', { class: 'option-title' }, t(`mode.${mode.id}.option.${o.id}`)),
+          h('span', {}, h('span', { class: 'option-title' }, t(`mode.${mode.id}.option.${o.id}`),
+            o.isNew && h('span', { class: 'tag-new' }, t('setup.new'))),
             h('span', { class: 'option-desc' }, t(`mode.${mode.id}.option.${o.id}.desc`)))))));
   });
 }
@@ -273,9 +281,10 @@ function renderSetup() {
   clear(main()).append(h('section', { class: 'card setup' },
     h('h2', {}, t('setup.title')),
     optionGroup(t('setup.mode'), MODES.map((m) => ({ value: m.id, title: t(`mode.${m.id}.name`), desc: t(`mode.${m.id}.desc`) })), s.mode, (mode) => update({ mode })),
+    mode.styles && optionGroup(t('setup.style'), mode.styles.map((st) => ({ value: st, title: t(`mode.${mode.id}.style.${st}`), desc: t(`mode.${mode.id}.style.${st}.desc`) })), s.chainStyle ?? 'normal', (chainStyle) => update({ chainStyle })),
     switchGroups(mode, opts, setOptions),
     optionGroup(t('setup.difficulty'), difficulties.map((d) => ({ value: d, title: t(`difficulty.${d}`), desc: t(descKey(d)) })), s.difficulty, (difficulty) => update({ difficulty })),
-    !problem && optionGroup(t('setup.length'), lengths.map((l) => ({ value: l, title: l === 'all' ? t('setup.lengthAll', { count: poolSize }) : String(l) })), s.length, (length) => update({ length })),
+    !problem && !mode.noLength && optionGroup(t('setup.length'), lengths.map((l) => ({ value: l, title: l === 'all' ? t('setup.lengthAll', { count: poolSize }) : String(l) })), s.length, (length) => update({ length })),
     h('fieldset', { class: 'options' },
       h('legend', {}, t('setup.group.timer')),
       h('div', { class: 'toggle-row' }, h('label', { class: 'toggle' },
@@ -286,9 +295,10 @@ function renderSetup() {
       h('div', { class: 'toggle-row' }, h('label', { class: 'toggle' },
         h('input', { type: 'checkbox', checked: s.powerups !== false, onchange: (e) => update({ powerups: e.target.checked }) }),
         h('span', {}, h('span', { class: 'option-title' }, t('setup.powerups')), h('span', { class: 'option-desc' }, t('setup.powerups.desc')))))),
-    !problem && h('p', { class: 'muted' }, best
-      ? t('setup.best', { points: app.i18n.formatNumber(best.points ?? 0), score: best.score, total: best.total })
-      : t('setup.bestNone')),
+    !problem && h('p', { class: 'muted' }, !best ? t('setup.bestNone')
+      : mode.styles && s.chainStyle === 'endless'
+        ? t('chain.best.endless', { points: app.i18n.formatNumber(best.points ?? 0), length: best.score })
+        : t('setup.best', { points: app.i18n.formatNumber(best.points ?? 0), score: best.score, total: best.total })),
     !problem && missed > 0 && h('p', { class: 'muted' }, t('setup.missedHint', { count: missed })),
     problem && h('p', { class: 'error', role: 'alert' }, t(problem)),
     h('button', { type: 'button', class: 'primary big', disabled: Boolean(problem), onclick: startRound }, t('setup.start')),
@@ -300,6 +310,10 @@ function renderSetup() {
 function startRound() {
   sfx('click');
   const mode = getMode(app.settings.mode);
+  if (mode.ui === 'chain') {
+    startChain({ app, t, sfx, ctx, renderHeader, renderSetup, main, bestSettings: () => bestSettings(mode) });
+    return;
+  }
   const length = app.settings.length;
   const spareCount = app.settings.powerups && length !== 'all' ? config.POWERUPS.SPARE_QUESTIONS : 0;
   const untimed = app.settings.timer === false;
@@ -743,6 +757,7 @@ async function init() {
     if (savedSettings && MODES.some((m) => m.id === savedSettings.mode) && DIFFICULTIES.includes(savedSettings.difficulty)) {
       Object.assign(app.settings, savedSettings, {
         options: savedSettings.options ?? {}, powerups: savedSettings.powerups ?? true, timer: savedSettings.timer ?? true,
+        chainStyle: savedSettings.chainStyle ?? 'normal',
       });
     }
     const saved = app.progress.language;
