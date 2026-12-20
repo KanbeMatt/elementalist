@@ -15,10 +15,12 @@ import { createSound } from './sound.js';
 import { withoutTimer } from '../core/powerups.js';
 import { soundsFor, tickFor } from '../core/sfx.js';
 import { startChain } from './chainScreen.js';
+import { renderSolubilityPage } from './learn/solubilityPage.js';
 
 const app = {
   elements: [],
   chem: null,
+  appearance: null, // colours of solids (SPEC §O6)
   i18n: null,
   fallbackLocale: null,
   progress: null,
@@ -34,6 +36,8 @@ const app = {
   round: null,
   found: new Set(), // Locate: elements answered correctly this round (stay visible)
   play: null, // per-screen handles while playing
+  page: null, // the open Learn page, or null on the Play side (SPEC Part O)
+  ownSettings: null, // the player's setup, put back after a Practise round started from Learn
 };
 
 const main = () => document.getElementById('app');
@@ -88,6 +92,51 @@ async function setLanguage(lang) {
   renderHeader();
 }
 
+// ---------- Learn pages and addresses (SPEC §O2) ----------
+
+const LEARN_PAGES = { solubility: renderSolubilityPage };
+// Categories the solubility chart helps with.
+const NEEDS_SOLUBILITY = ['cl.solubility', 'cl.react', 'rx.acidSalt', 'rx.baseSalt'];
+
+/** Shows whatever the address says: #learn/solubility, or the setup screen. Ignored during a round. */
+function route() {
+  if (app.round) {
+    history.replaceState(null, '', location.pathname);
+    return;
+  }
+  const page = location.hash.match(/^#learn\/(\w+)/)?.[1] ?? '';
+  if (!Object.hasOwn(LEARN_PAGES, page)) {
+    renderSetup();
+    return;
+  }
+  app.page = page;
+  renderHeader();
+  LEARN_PAGES[page]({ app, t, sfx, main, ctx, practise });
+}
+
+function go(page = null) {
+  if (app.round) return;
+  history.pushState(null, '', page ? `#learn/${page}` : location.pathname);
+  route();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', route); // Back, Forward, and an address typed by hand
+
+/** A round of one Compounds category, without changing the player's own setup. */
+function practise(option) {
+  app.ownSettings ??= structuredClone(app.settings);
+  const compounds = getMode('compounds');
+  Object.assign(app.settings, {
+    mode: 'compounds',
+    length: 10,
+    difficulty: compounds.difficulties.includes(app.settings.difficulty) ? app.settings.difficulty : 'hard',
+    options: { ...app.settings.options, compounds: Object.fromEntries(compounds.options.map((o) => [o.id, o.id === option])) },
+  });
+  app.page = null;
+  history.pushState(null, '', location.pathname);
+  startRound();
+}
+
 // ---------- Header ----------
 
 function renderHeader() {
@@ -98,11 +147,20 @@ function renderHeader() {
     disabled: Boolean(app.round), // language can't change mid-round
     onchange: async (e) => {
       await setLanguage(e.target.value);
-      renderSetup();
+      route();
     },
   }, config.LANGUAGES.map((l) => h('option', { value: l, selected: l === app.i18n.locale }, t(`lang.${l}`))));
   header.append(
     h('div', { class: 'brand' }, h('h1', {}, t('app.title')), h('p', { class: 'tagline' }, t('app.tagline'))),
+    h('nav', { class: 'tabs', 'aria-label': t('header.nav') },
+      [['play', null], ['learn', 'solubility']].map(([id, page]) => h('button', {
+        type: 'button',
+        class: 'tab',
+        'aria-current': (id === 'learn') === Boolean(app.page) ? 'page' : null,
+        disabled: Boolean(app.round), // no looking things up mid-round (SPEC §O2)
+        title: app.round ? t('header.locked') : null,
+        onclick: () => go(page),
+      }, t(`header.${id}`)))),
     h('div', { class: 'header-tools' }, soundControl(), h('label', { class: 'lang' }, h('span', {}, t('header.language')), select)),
   );
 }
@@ -253,6 +311,12 @@ function switchGroups(mode, opts, setOptions) {
 
 function renderSetup() {
   app.round = null;
+  app.page = null;
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  if (app.ownSettings) {
+    Object.assign(app.settings, app.ownSettings);
+    app.ownSettings = null;
+  }
   renderHeader();
   const s = app.settings;
   const mode = getMode(s.mode);
@@ -301,7 +365,10 @@ function renderSetup() {
         : t('setup.best', { points: app.i18n.formatNumber(best.points ?? 0), score: best.score, total: best.total })),
     !problem && missed > 0 && h('p', { class: 'muted' }, t('setup.missedHint', { count: missed })),
     problem && h('p', { class: 'error', role: 'alert' }, t(problem)),
-    h('button', { type: 'button', class: 'primary big', disabled: Boolean(problem), onclick: startRound }, t('setup.start')),
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'primary big', disabled: Boolean(problem), onclick: startRound }, t('setup.start')),
+      ['compounds', 'chain'].includes(mode.id)
+        && h('button', { type: 'button', onclick: () => go('solubility') }, t('learn.first', { page: t('learn.solubility.name') }))),
   ));
 }
 
@@ -691,7 +758,7 @@ function renderResults() {
   app.round = null;
   renderHeader();
   const c = ctx();
-  const practise = summary.stillWrong.map((q) =>
+  const toPractise = summary.stillWrong.map((q) =>
     h('li', {}, h('span', { class: 'muted' }, round.mode.prompt(q, app.i18n, c)), ' → ', h('strong', {}, round.mode.answerText(q, c))));
   clear(main()).append(h('section', { class: 'card results' },
     h('h2', {}, t('results.finalTitle')),
@@ -699,9 +766,11 @@ function renderResults() {
     isNew.correct && h('p', { class: 'badge good' }, t('results.newBestCorrect')),
     summaryBlock(summary, round.untimed),
     h('h3', {}, t('results.toPractise')),
-    practise.length ? h('ul', { class: 'practise' }, practise) : h('p', {}, t('results.allCorrect')),
+    toPractise.length ? h('ul', { class: 'practise' }, toPractise) : h('p', {}, t('results.allCorrect')),
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'primary big', onclick: startRound }, t('results.playAgain')),
+      summary.stillWrong.some((q) => NEEDS_SOLUBILITY.includes(q.category))
+        && h('button', { type: 'button', onclick: () => go('solubility') }, t('learn.open', { page: t('learn.solubility.name') })),
       h('button', { type: 'button', onclick: renderSetup }, t('results.changeSettings'))),
   ));
   main().querySelector('.primary').focus();
@@ -749,11 +818,13 @@ document.addEventListener('keydown', (e) => {
 
 async function init() {
   try {
-    const [elements, en, ions, compounds, reactions] = await Promise.all([
+    const [elements, en, ions, compounds, reactions, appearance] = await Promise.all([
       loadJson('data/elements.json'), loadJson('locales/en.json'),
       loadJson('data/ions.json'), loadJson('data/compounds.json'), loadJson('data/reactions.json'),
+      loadJson('data/appearance.json'),
     ]);
     app.elements = elements;
+    app.appearance = appearance;
     app.chem = buildChem({ ions, compounds, reactions });
     app.fallbackLocale = en;
     app.progress = createProgress(window.localStorage, { missedWeight: config.MISSED_ITEM_WEIGHT });
@@ -770,7 +841,7 @@ async function init() {
     const browser = (navigator.language ?? '').slice(0, 2).toLowerCase();
     const first = config.LANGUAGES.includes(browser) ? browser : config.DEFAULT_LANGUAGE;
     await setLanguage(config.LANGUAGES.includes(saved) ? saved : first);
-    renderSetup();
+    route();
   } catch (err) {
     console.error(err);
     main().textContent = `Could not start the game: ${err.message}. Run "npm start" and open http://localhost:5173.`;

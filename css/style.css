@@ -125,6 +125,64 @@ button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 }
 .badge.good { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); }
 
+/* ---------- Learn (SPEC Part O) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tabs { display: flex; gap: .3rem; margin: 0 auto 0 1.2rem; }
+.tab { padding: .4rem 1rem; font-family: var(--font-display); font-weight: 600; border-color: transparent; background: none; color: var(--muted); }
+.tab[aria-current] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.learn { margin: 14px auto 32px; }
+.learn-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .6rem 1.5rem; margin-bottom: .9rem; }
+.learn-head h2 { font-size: 1.4rem; margin: 0; }
+.learn-head p { margin: .2rem 0 0; }
+.learn-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; }
+.sol-toggle { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.sol-toggle input { accent-color: var(--accent); }
+.sol-layout { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 16px; align-items: start; }
+.sol-scroll { overflow-x: auto; padding: 10px 12px; }
+.sol-table { border-collapse: separate; border-spacing: 3px; width: 100%; font-family: var(--font-display); }
+.sol-table th { padding: .1rem .35rem; font-weight: 600; font-size: .95rem; color: var(--muted); white-space: nowrap; border-radius: 5px; }
+.sol-table tbody th { text-align: right; position: sticky; left: 0; background: var(--surface); }
+.sol-table tr th.is-lit { color: var(--bg); background: var(--gold); }
+.sol-table td { padding: 0; min-width: 38px; }
+.sol-cell {
+  display: block; width: 100%; padding: .22rem 0; text-align: center;
+  font: 700 .92rem/1.35 var(--font-display); border: 1px solid transparent; border-radius: 5px;
+}
+.sol-cell.st-soluble { background: rgba(76, 224, 210, .2); color: var(--accent); }
+.sol-cell.st-insoluble { background: rgba(255, 107, 139, .24); color: #ff9db2; }
+.sol-cell.st-slight { background: rgba(255, 209, 102, .22); color: var(--gold); }
+.sol-cell.st-none { background: transparent; color: var(--faint); }
+.sol-cell.is-covered { background: var(--surface-2); color: var(--faint); border-color: var(--border-strong); }
+.sol-table td.is-lit .sol-cell { border-color: var(--border-strong); }
+.sol-table td .sol-cell:hover, .sol-table td .sol-cell:focus-visible { border-color: var(--text); }
+.sol-table.has-rule .sol-cell:not(.in-rule) { opacity: .22; }
+.sol-legend { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; margin: .7rem 0 0; padding: 0; font-size: .9rem; color: var(--muted); }
+.sol-legend li { display: flex; align-items: center; gap: .45rem; }
+.sol-legend .sol-cell { width: 2rem; }
+.sol-side { display: grid; gap: 14px; }
+.sol-side .card { padding: 14px 16px; }
+.sol-details { min-height: 212px; }
+.sol-details p { margin: .3rem 0; }
+.sol-details h3 { font-size: 1.45rem; margin: 0; }
+.sol-name { margin-left: .6rem; font: 500 1rem var(--font-text); color: var(--muted); }
+.sol-ions { font-family: var(--font-display); }
+.sol-status { font-weight: 600; }
+.sol-status.st-soluble { color: var(--accent); }
+.sol-status.st-insoluble { color: var(--hot); }
+.sol-status.st-slight { color: var(--gold); }
+.sol-color { display: flex; align-items: center; gap: .5rem; }
+.swatch-solid { width: 1.3rem; height: 1.3rem; border-radius: 5px; border: 1px solid var(--border-strong); }
+.sol-tip { margin: 0 0 .5rem; font-size: .88rem; }
+.sol-rules { display: grid; gap: .35rem; }
+.sol-rule { display: flex; gap: .6rem; text-align: left; padding: .4rem .6rem; font-size: .92rem; line-height: 1.4; }
+.sol-rule[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
+.sol-rule-n { flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; text-align: center; font: 700 .8rem/1.4rem var(--font-display); color: var(--bg); background: var(--gold); }
+.sol-rule-slight { display: block; color: var(--gold); font-size: .86rem; }
+@media (max-width: 980px) {
+  .sol-layout { grid-template-columns: minmax(0, 1fr); }
+  .site-header { flex-wrap: wrap; }
+}
+
 /* ---------- Setup ---------- */
 .setup { max-width: 880px; margin: 24px auto; }
 .setup h2 { color: var(--text); font-size: 1.4rem; }

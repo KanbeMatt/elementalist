@@ -1668,6 +1668,163 @@ Volume questions skip step 1, with a note: "One mole of any gas takes up 24.79 L
 
 ---
 
+# Part O — Learn: table, lab and solubility chart (approved)
+
+## O1. Goal
+
+The quizzes test knowledge, but nothing teaches it first. **Learn** (Vietnamese: **Học**) adds three pages to explore with no score, lives or timer:
+
+| Page | Vietnamese | Teaches |
+|---|---|---|
+| **Periodic table** | Bảng tuần hoàn | what each element is and what it forms |
+| **Lab** | Phòng thí nghiệm | how charges build formulas, and what reacts |
+| **Solubility chart** | Bảng tính tan | what dissolves, and how to remember it |
+
+All three use the same data as the quizzes, so they can never disagree with a quiz answer.
+
+## O2. Getting there
+
+- **Header:** two tabs, **Play** (Chơi) and **Learn** (Học). Learn opens a small menu of the three pages.
+- **During a round** the Learn tab is locked, like the language menu, so it can't be used to look up answers.
+- **From a quiz:** each mode in setup gets a "Learn this first" link to the page that fits it. The results screen links "To practise" items to the right page (a missed element opens that element).
+- **Addresses:** each page has its own link (`#learn/table/Fe`, `#learn/lab`, `#learn/solubility`), so Back works and a page can be shared.
+
+## O3. Periodic table
+
+- **Layout:** the full table from Locate (§3) with every symbol, number and name filled in, and a **sidebar** on the right.
+- **Hover** previews an element in the sidebar. **Click** or tap pins it, so the mouse can move away. Arrow keys move between cells.
+- **Search box:** finds an element by name, symbol or number, with the lenient checker (§H4).
+
+**Sidebar, in this order:**
+
+| Field | Example: Fe |
+|---|---|
+| Symbol, name, number | Fe · Sắt (Iron) · 26 |
+| Group and period | VIIIB (8), period 4 · Transition metals |
+| Atomic mass | 56 (exact: 55.845) |
+| Type | Metal (or nonmetal, metalloid, noble gas) |
+| Common valences | II, III |
+| Oxidation states | +2, +3 |
+| Oxides, with their type | FeO (basic), Fe₂O₃ (basic), Fe₃O₄ |
+| Hydroxides | Fe(OH)₂, Fe(OH)₃, with colour and solubility |
+| Ions | Fe²⁺, Fe³⁺ |
+
+- **Nonmetals** show the **acids** of their oxides in the hydroxide row (S: H₂SO₃, H₂SO₄), as Vietnamese textbooks do.
+- **Formulas are links:** clicking one opens it in the lab.
+- **Colouring switch:** by family (as now), by metal / nonmetal, or by state at 25 °C.
+- **Coverage:** every element gets the first four fields. Valences, oxides and hydroxides are filled in for the elements taught at school (about 45). The rest say "not covered at school" instead of guessing.
+
+## O4. Lab: building compounds
+
+**Puzzle pieces**
+- A **cation** has one **hole** per positive charge, and an **anion** has one **tab** per negative charge. Ba²⁺ has 2 holes and PO₄³⁻ has 3 tabs.
+- Pieces sit in a tray on the left, cations above anions, with a filter by level.
+- **Drag** a piece onto the bench, then bring a cation and an anion together: they click into place.
+- **Balancing:** if charges don't match, the missing pieces **fly in by themselves** until every hole is filled. Ba²⁺ + PO₄³⁻ pulls in 2 more Ba²⁺ and 1 more PO₄³⁻: 6 holes, 6 tabs.
+- The finished block shows its formula, its name and the sum "3 × (+2) + 2 × (−3) = 0", then shrinks to a compound card.
+- **Pairs that don't exist** (Al³⁺ + CO₃²⁻) bounce apart, with the reason from the exclusion list (§B4.5).
+- **H⁺** is in the tray too, so acids are built the same way: 2 H⁺ + SO₄²⁻ → H₂SO₄.
+
+**Typing instead**
+- A box above the bench takes a **name or formula** in either language (`Ba3(PO4)2`, `barium phosphate`, `bari photphat`), using the quiz checkers.
+- It also adds things that aren't built from ions: metals, H₂O, CO₂, SO₂, Cl₂ and so on.
+- Suggestions appear while typing.
+
+## O5. Lab: reactions
+
+- **Drag** one substance onto another to mix them. A **Heat (t°)** button warms a single substance or a mixture.
+- **Results come from the game's own reaction data** (about 1,400 reactions). There are three outcomes:
+
+| Outcome | What happens |
+|---|---|
+| **It reacts** | the two cards merge in a beaker, the effect plays, and the products come out as new cards. The balanced equation and the rule appear below |
+| **No reaction** | the cards slide apart, with the reason ("both products are soluble", "Cu is below H") |
+| **Not in the lab** | "The lab doesn't know this one." It never claims "no reaction" when it simply has no data |
+
+- **Wrong conditions:** if a reaction needs heat, the lab says so instead of "no reaction".
+- **More than one possible reaction** (dilute or concentrated acid): the lab asks which to use.
+
+**Effects**
+
+| Product | Effect | Examples |
+|---|---|---|
+| Precipitate | solid falls and settles, in its real colour and texture | AgCl white and curdy · Cu(OH)₂ blue · Fe(OH)₃ red-brown · Fe(OH)₂ pale green · PbI₂ yellow · BaSO₄ white powder |
+| Gas | bubbles rise, coloured if the gas is | H₂ and CO₂ colourless · NO₂ brown · SO₂, H₂S with a smell note |
+| Metal | a coating in its colour | Cu red · Ag grey |
+| Solution | the liquid changes colour | Cu²⁺ blue · Fe³⁺ yellow-brown · Fe²⁺ pale green |
+
+- **Sounds:** fizz, plop and click, using the sound settings (Part I).
+- **Notebook:** lists every reaction found, with its equation. Each one can be replayed. It is saved in the browser.
+- **Bench tools:** Undo, Clear, and a limit of 12 cards so it stays readable.
+- **Without dragging:** click one card, then another, to combine them. This covers keyboards, touch screens and anyone who finds dragging hard.
+
+## O6. Solubility chart
+
+- **Grid:** 21 cations + H⁺ down, 17 anions across, in the quiz's own colours:
+
+| Mark | Meaning |
+|---|---|
+| **T** (S in English) | soluble |
+| **K** (I) | insoluble |
+| **I** (SS) | slightly soluble |
+| **—** | doesn't exist or breaks down in water |
+
+- **Simple view first:** the acid-salt anions (HCO₃⁻, HSO₄⁻ …) and rarer metals are hidden behind a "Show all" switch.
+- **Hover** lights up the row and column. The panel shows the formula, name, the rule that decides it, and the colour of the solid.
+- **Rules to remember**, beside the chart. Clicking a rule lights up every cell it explains and dims the rest:
+  1. **Always soluble metals:** Li⁺, Na⁺, K⁺, NH₄⁺. Everything with them dissolves.
+  2. **Always soluble anions:** NO₃⁻ (and HCO₃⁻, HSO₄⁻, H₂PO₄⁻).
+  3. **Cl⁻, Br⁻, I⁻:** soluble, except with Ag⁺, Pb²⁺ (and Cu⁺; also Hg²⁺ for I⁻).
+  4. **SO₄²⁻:** soluble, except with Ba²⁺, Pb²⁺ (Ca²⁺ and Ag⁺ slightly).
+  5. **OH⁻:** insoluble, except with rule 1 metals and Ba²⁺ (Ca²⁺ slightly).
+  6. **S²⁻:** insoluble, except with rule 1 metals, Mg²⁺, Ca²⁺ and Ba²⁺.
+  7. **CO₃²⁻, SO₃²⁻, PO₄³⁻:** insoluble, except with rule 1 metals.
+- **Hide and check:** a switch blanks the chart, and clicking a cell reveals it. This is for self-testing and isn't scored.
+- **Practise** button: starts a Solubility quiz (§G2).
+
+## O7. Shared
+
+- **Languages:** everything in English and Vietnamese. Colours and textures are text too, so colour is never the only clue.
+- **Screen size:** designed for a computer. On a phone, the table and chart scroll, and the sidebar moves to the bottom. The lab uses tapping instead of dragging.
+- **Reduced motion:** effects become a still picture with a caption.
+
+## O8. Build order and code (planned)
+
+| Step | What | Why this order |
+|---|---|---|
+| **O-1** | Learn tab, addresses, **solubility chart** | smallest: its data already exists |
+| **O-2** | **Periodic table** and sidebar | needs new element data (valences, metalloids, states) |
+| **O-3** | **Lab: building** compounds and typing | puzzle pieces, dragging |
+| **O-4** | **Lab: reactions** and effects | needs a colour and texture list for about 50 solids |
+
+Each step is played and committed before the next one starts.
+
+- **New data:** `elements.json` (type, valences, oxidation states, state at 25 °C); `data/appearance.json` (colours and textures of solids, gases and solutions).
+- **New core, pure and tested:** `core/lab.js` (combine ions, mix, heat, the three outcomes); `core/learn/elementInfo.js`; solubility rules as data.
+- **New UI:** `ui/learn/` with `tablePage.js`, `labPage.js` and `solubilityPage.js`.
+- **Planned tests:**
+  - Ba²⁺ + PO₄³⁻ → 3 and 2; Al³⁺ + CO₃²⁻ refused;
+  - every reaction in the data can be reproduced in the lab;
+  - an unknown pair gives "not in the lab", never "no reaction";
+  - every precipitate has a colour in both languages;
+  - every chart cell matches `isSoluble`, and the seven rules together explain every cell;
+  - Learn can't be opened during a round.
+
+## O9. Decisions
+
+1. **Missing pieces in the lab:** fly in by themselves.
+2. **Learn during a round:** locked.
+3. **Build order:** chart → table → building compounds → reactions.
+4. **Solubility rhyme:** none for now; the rules stand alone.
+5. **Valences and oxidation states:** both are shown.
+
+**Settled while building the chart (O-1):**
+- O²⁻ is not on the chart, because school charts leave oxides out.
+- More rules were needed to explain every cell: **H⁺ (acids): all soluble**, and, with "Show all", F⁻, NO₂⁻ and the acid-salt anions.
+- A solid's colour is shown only when it's a well-known one (`data/appearance.json`). The others show none rather than a guess.
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** specced in Part H.
@@ -1677,4 +1834,5 @@ Volume questions skip step 1, with a note: "One mole of any gas takes up 24.79 L
 - **Untimed play:** specced in Part L.
 - **Chain Reactions mode:** specced in Part M.
 - **Mole calculations:** specced in Part N.
+- **Learn (table, lab, solubility chart):** specced in Part O.
 - Mixed mode (Locate + Compounds), ionic equations, electron configurations, leaderboards.

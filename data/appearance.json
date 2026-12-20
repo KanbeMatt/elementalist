@@ -1,0 +1,24 @@
+{
+  "note": "How solids look when they form in water (SPEC §O5, §O6). Only well-known school colours; a solid that isn't listed shows no colour rather than a guess. Names are in the locales (color.*).",
+  "colors": {
+    "white": "#f4f6ff", "paleYellow": "#f6eeb0", "yellow": "#ffd83d", "black": "#15161c", "blue": "#3b8bf0",
+    "paleGreen": "#c5e8cf", "green": "#58b878", "greyGreen": "#7f9d86", "redBrown": "#a5482a", "brown": "#6b4630", "pink": "#f0aab4", "red": "#e8452c"
+  },
+  "solids": {
+    "white": ["AgCl", "Ag2SO3", "Ag2SO4", "PbCl2", "PbBr2", "PbF2", "PbSO4", "PbCO3", "PbSO3", "Pb3(PO4)2", "Pb(OH)2",
+      "CuCl", "CuBr", "CuI", "FeCO3", "Zn(OH)2", "ZnS", "ZnCO3", "ZnSO3", "Zn3(PO4)2", "Al(OH)3", "AlPO4",
+      "Mg(OH)2", "MgCO3", "MgSO3", "Mg3(PO4)2", "MgF2", "MgHPO4", "Ca(OH)2", "CaCO3", "CaSO3", "CaSO4", "Ca3(PO4)2", "CaF2", "CaHPO4",
+      "BaCO3", "BaSO3", "BaSO4", "Ba3(PO4)2", "BaF2", "BaHPO4", "Mn(OH)2", "Sn(OH)2", "Sn(OH)4"],
+    "paleYellow": ["AgBr", "Ag2CO3", "FePO4"],
+    "yellow": ["AgI", "Ag3PO4", "PbI2", "SnS2"],
+    "black": ["Ag2S", "PbS", "CuS", "Cu2S", "FeS", "NiS", "HgS"],
+    "blue": ["Cu(OH)2", "Cu3(PO4)2"],
+    "paleGreen": ["Fe(OH)2"],
+    "green": ["Ni(OH)2", "NiCO3", "Ni3(PO4)2"],
+    "greyGreen": ["Cr(OH)3"],
+    "redBrown": ["Fe(OH)3"],
+    "brown": ["SnS"],
+    "pink": ["MnS", "MnCO3"],
+    "red": ["HgI2"]
+  }
+}
