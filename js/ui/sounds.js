@@ -83,6 +83,16 @@ export const SOUNDS = {
     { noise: true, t: 0, d: 0.03, v: 0.16, filter: 3500, filterTo: 1200 },
     { f: 520, to: 780, t: 0.01, d: 0.06, wave: 'triangle', v: 0.2 },
   ],
+  'lab.fizz': [
+    { noise: true, t: 0, d: 1.3, v: 0.12, filter: 5200, filterTo: 2600 },
+    ...[0.1, 0.27, 0.41, 0.6, 0.78, 1].map((t, i) => ({ f: 700 + (i % 3) * 260, to: 1200 + (i % 3) * 260, t, d: 0.05, wave: 'sine', v: 0.09 })),
+  ],
+  'lab.plop': [
+    { f: 420, to: 130, t: 0, d: 0.16, wave: 'sine', v: 0.34 },
+    { f: 330, to: 110, t: 0.22, d: 0.18, wave: 'sine', v: 0.24 },
+  ],
+  'lab.fire': [{ noise: true, t: 0, d: 0.9, v: 0.16, filter: 500, filterTo: 1100 }],
+  'lab.pour': [{ noise: true, t: 0, d: 0.45, v: 0.1, filter: 900, filterTo: 2200 }],
   'lab.bounce': [{ f: 240, to: 120, t: 0, d: 0.16, wave: 'triangle', v: 0.28 }],
 
   /** End of the round: three notes. */

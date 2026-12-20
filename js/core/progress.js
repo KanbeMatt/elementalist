@@ -3,7 +3,7 @@
 
 const STORAGE_KEY = 'elementalist.progress.v1';
 
-const empty = () => ({ best: {}, missed: {}, language: null, settings: null, sound: null });
+const empty = () => ({ best: {}, missed: {}, language: null, settings: null, sound: null, notebook: [], motion: null });
 
 /** Best scores are kept per mode + difficulty + length (+ categories, + power-ups off). */
 export function bestKey({ mode, difficulty, length, optionsKey, powerupsOff, untimed }) {
@@ -92,6 +92,29 @@ export function createProgress(storage, { missedWeight = 3 } = {}) {
     set sound(value) {
       data.sound = value;
       save();
+    },
+
+    /** Motion effects in the lab: true, false, or null to follow the computer's own setting. */
+    get motion() {
+      return data.motion;
+    },
+
+    set motion(value) {
+      data.motion = value;
+      save();
+    },
+
+    /** Ids of the reactions found in the lab, oldest first (SPEC §O5). */
+    get notebook() {
+      return data.notebook;
+    },
+
+    /** Adds a reaction; returns whether it is new. */
+    addToNotebook(id) {
+      if (data.notebook.includes(id)) return false;
+      data.notebook = [...data.notebook, id];
+      save();
+      return true;
     },
   };
 }

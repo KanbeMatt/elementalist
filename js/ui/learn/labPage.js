@@ -1,33 +1,50 @@
-// Learn: the lab, where ions join into compounds (SPEC §O4).
+// Learn: the lab, where ions join into compounds and compounds react (SPEC §O4, §O5).
 import { h, clear } from '../dom.js';
 import { display, displayIon } from '../../core/chem/formula.js';
 import { compoundNames } from '../../core/chem/names.js';
 import { LEVELS } from '../../core/chem/chem.js';
-import { chartCell, solidColor } from '../../core/learn/solubilityChart.js';
+import { chartCell } from '../../core/learn/solubilityChart.js';
 import { BENCH_LIMIT, chargeSum, combine, findSubstance, formulaParts, ionById, labIons, partsOf, suggest, suggestionIndex } from '../../core/learn/lab.js';
+import { buildMixes, effectsOf, equationParts, labChem, mix, optionLabel, settle, solidLook } from '../../core/learn/mix.js';
+import { reactionRuleText } from '../../core/modes/compounds.js';
 import { blockSvg, ionSvg } from './pieces.js';
+import { createBeaker } from './beaker.js';
 
 // Kept between visits, e.g. after changing the language.
 // An item is { id, ion: ionId, x, y } or { id, formula, x, y }; x and y are its centre, 0–1 across the bench.
 const view = { level: 'medium', items: [], undo: [], selected: null, nextId: 1 };
+let lab = null; // { chem, mixes }: built on the first visit
 
 const DRAG_FROM = 6; // px: a shorter move is a click
 const FLY_MS = 480;
 const STAGGER_MS = 130;
 const ADMIRE_MS = 2200; // how long the finished block stays before it becomes a card
+const REACT_MS = 2900; // how long the beaker stays before the products come out
+// Where the products appear around the beaker, in pixels.
+const SPREAD = [[], [[0, 0]], [[-105, 0], [105, 0]], [[-105, -42], [105, -42], [0, 42]], [[-105, -42], [105, -42], [-105, 42], [105, 42]]];
+// Good first reactions: a precipitate, a gas, a metal, a very reactive metal, and heating.
+const EXAMPLES = [['CuSO4', 'NaOH'], ['CaCO3', 'HCl'], ['Fe', 'CuSO4'], ['Na', 'H2O'], ['Cu(OH)2']];
 
 const ionOfItem = (chem, item) => (item.ion ? ionById(chem, item.ion) : null);
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function buildLab(gameChem) {
+  const chem = labChem(gameChem);
+  return { chem, mixes: buildMixes(chem) };
+}
 
 /** @param env { app, t, sfx, main, ctx, practise, nav, languages, arg } arg: a formula from the address (#learn/lab/NaCl) */
 export function renderLabPage(env) {
   const { app, t } = env;
-  const { chem } = app;
+  lab ??= buildLab(app.chem);
+  const { chem, mixes } = lab;
   const { elementName } = env.ctx();
   const languages = env.languages();
   const index = suggestionIndex(chem, languages);
   const nodes = new Map(); // item id → its element on the bench
   const building = new Set(); // ids still showing the puzzle
+  const arriving = new Set(); // products waiting for the beaker to finish
+  const calm = () => !(app.progress.motion ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let armed = null; // the card the player clicked: the next card clicked is mixed with it
   const ionName = (ion) => app.i18n.chem.ions[ion.id]?.[0] ?? ion.formula;
   const ionText = (ion) => displayIon(ion.formula, ion.charge);
   const nameOf = (species) => compoundNames(species, app.i18n.chem, elementName).display;
@@ -82,7 +99,7 @@ export function renderLabPage(env) {
     const { status } = parts.anion.id === 'O^2-' ? { status: null } : chartCell(chem, parts.cation.id, parts.anion.id);
     if (status === 'none') lines.push(line(t('lab.breaksInWater', { formula: display(species.formula) }), 'lab-warn'));
     else if (status) lines.push(h('p', { class: `sol-status st-${status}` }, t(`learn.sol.${status}`)));
-    const color = status === 'soluble' ? null : solidColor(app.appearance, species.formula);
+    const color = status === 'soluble' ? null : solidLook(app.appearance, species.formula);
     if (color) {
       lines.push(h('p', { class: 'sol-color' },
         h('span', { class: 'swatch-solid', style: { background: app.appearance.colors[color] } }),
@@ -113,9 +130,76 @@ export function renderLabPage(env) {
 
   function showSelected() {
     const item = itemById(view.selected);
-    if (!item) say(line(t('lab.start')), line(t('lab.startTyping'), 'muted'));
+    if (!item) {
+      say(line(t('lab.start')), line(t('lab.startTyping'), 'muted'), line(t('lab.startMixing')),
+        h('div', { class: 'lab-near is-row' }, EXAMPLES.map((formulas) => h('button', { type: 'button', onclick: () => tryExample(formulas) },
+          formulas.map(display).join(' + ') + (formulas.length === 1 ? ` (${t('cond.heat')})` : '')))));
+    }
     else if (item.ion) showIon(ionOfItem(chem, item));
-    else showSpecies(chem.get(item.formula), item.made ? combine(chem, ...item.made) : undefined);
+    else {
+      showSpecies(chem.get(item.formula), item.made ? combine(chem, ...item.made) : undefined);
+      if (armed === item.id) details.append(line(t('lab.mixNext'), 'lab-next'));
+    }
+  }
+
+  // ---------- Reactions: what the panel says ----------
+  const formulasText = (formulas) => h('h3', {}, formulas.map(display).join(' + '));
+  const condition = (key) => t(`cond.${key}`);
+
+  function equation(reaction) {
+    return equationParts(reaction, effectsOf(chem, app.appearance, reaction), condition).map((p) => (p.text
+      ?? h('span', { class: 'rx-arrow' }, p.arrow && h('small', {}, condition(p.arrow)), ' → ')));
+  }
+
+  const OWN_RULES = ['saltSalt', 'ammonia', 'hydrogenCarbonate']; // the rest is explained as in the quizzes
+  function ruleText(r) {
+    if (OWN_RULES.includes(r.type)) return t(`lab.rx.${r.type}`, { species: r.reason ? display(r.reason.species) : '' });
+    return reactionRuleText(r, { i18n: app.i18n, chem, elementName });
+  }
+
+  /** "You see": each thing in words too, so colour is never the only clue (SPEC §O7). */
+  function seen({ wet, from, to, solids, gases }) {
+    const lines = [
+      ...solids.map((s) => {
+        const look = [s.color && t(`color.${s.color}`), s.texture && t(`lab.texture.${s.texture}`)].filter(Boolean).join(', ');
+        return `${t(`lab.see.${s.kind}`, { formula: display(s.formula) })}${look ? `: ${look}` : ''}`;
+      }),
+      ...gases.map((g) => t(`lab.gas.${g.formula}`)),
+    ];
+    if (wet && from !== to) lines.push(to ? t('lab.see.turns', { color: t(`color.${to}`) }) : t('lab.see.fades'));
+    return lines.length ? lines : [t('lab.see.nothing')];
+  }
+
+  function showReaction(reaction, isNew = false) {
+    const effects = effectsOf(chem, app.appearance, reaction);
+    say(
+      isNew && h('p', { class: 'badge good' }, t('lab.newFound')),
+      h('h3', { class: 'rx-equation' }, equation(reaction)),
+      h('div', { class: 'rx-look' }, createBeaker(effects, app.appearance.colors),
+        h('div', {}, h('strong', {}, t('lab.see')), h('ul', {}, seen(effects).map((x) => h('li', {}, x))))),
+      line(ruleText(reaction)));
+  }
+
+  function showNone(formulas, none) {
+    const params = { metal: none.metal, other: none.other, products: none.products?.map(display).join(' + '), oxide: none.oxide && display(none.oxide) };
+    const rule = { metalAcid: 'explain.rx.noReaction.acid', metalSalt: 'explain.rx.noReaction.salt', neutralOxide: 'explain.oxide.neutral' }[none.why];
+    say(formulasText(formulas), line(t(none.why === 'dissolves' ? 'lab.onlyDissolves' : 'lab.noReaction'), 'lab-warn'),
+      line(t(rule ?? `lab.none.${none.why}`, { ...params, formula: params.oxide ?? display(formulas.find((f) => f !== 'H2O')) })));
+  }
+
+  // ---------- Notebook ----------
+  const notebook = h('div', { class: 'card lab-notebook' });
+  function drawNotebook() {
+    const found = app.progress.notebook.map((id) => mixes.byId.get(id)).filter(Boolean).reverse();
+    clear(notebook).append(
+      h('h3', {}, t('lab.notebook', { n: found.length })),
+      found.length
+        ? h('ul', {}, found.map((r) => h('li', {}, h('button', { type: 'button', title: t('lab.replay'), onclick: () => {
+          env.sfx('click');
+          select(null);
+          showReaction(r);
+        } }, equation(r)))))
+        : line(t('lab.notebookEmpty'), 'muted'));
   }
 
   // ---------- Bench ----------
@@ -124,6 +208,7 @@ export function renderLabPage(env) {
   const undoButton = h('button', { type: 'button', onclick: undo }, t('lab.undo'));
   const clearButton = h('button', { type: 'button', onclick: () => { change([]); select(null); } }, t('lab.clear'));
   const removeButton = h('button', { type: 'button', onclick: () => remove(view.selected) }, t('lab.remove'));
+  const heatButton = h('button', { type: 'button', class: 'lab-heat', onclick: () => react([view.selected], { heated: true }) }, t('lab.heat'));
   const againButton = h('button', { type: 'button', onclick: () => rebuild(view.selected) }, t('lab.again'));
 
   /** Every change to the bench goes through here, so it can be undone. */
@@ -138,6 +223,8 @@ export function renderLabPage(env) {
     env.sfx('click');
     view.items = view.undo.pop();
     building.clear();
+    arriving.clear();
+    bench.querySelectorAll('.beaker').forEach((b) => b.remove());
     for (const el of nodes.values()) el.remove();
     nodes.clear();
     sync();
@@ -151,8 +238,9 @@ export function renderLabPage(env) {
     select(null);
   }
 
-  function select(id) {
+  function select(id, { arm = false } = {}) {
     view.selected = id;
+    armed = arm ? id : null;
     for (const [key, el] of nodes) {
       el.classList.toggle('is-selected', key === id);
       el.setAttribute('aria-pressed', String(key === id));
@@ -166,6 +254,7 @@ export function renderLabPage(env) {
     undoButton.disabled = !view.undo.length;
     clearButton.disabled = !view.items.length;
     removeButton.disabled = !item;
+    heatButton.disabled = !item?.formula;
     againButton.disabled = !item || Boolean(item.ion) || !madeOf(item);
   }
 
@@ -195,6 +284,7 @@ export function renderLabPage(env) {
           onclick: (e) => { if (e.detail === 0) pick(item.id); }, // keyboard; the mouse goes through drag()
         }, ion ? ionSvg(ion) : cardOf(chem.get(item.formula)));
         el.addEventListener('pointerdown', (e) => drag(e, item.id));
+        el.classList.toggle('is-arriving', arriving.has(item.id));
         nodes.set(item.id, el);
         bench.append(el);
       }
@@ -253,8 +343,10 @@ export function renderLabPage(env) {
 
   function bounce(a, b) {
     env.sfx('lab.bounce');
+    if (a.formula && !touching(nodes.get(a.id), nodes.get(b.id))) return; // mixed by clicking: already apart
     const left = a.x <= b.x ? a : b;
-    const push = 110 / bench.clientWidth;
+    const widths = nodes.get(a.id).offsetWidth + nodes.get(b.id).offsetWidth;
+    const push = Math.max(110, widths / 4 + 14) / bench.clientWidth;
     const middle = Math.min(Math.max((a.x + b.x) / 2, push), 1 - push);
     const moved = view.items.map((i) => (i === a || i === b ? { ...i, x: middle + (i === left ? -push : push) } : i));
     view.items = moved; // not an undo step: nothing was made
@@ -310,9 +402,98 @@ export function renderLabPage(env) {
     place(itemById(item.id));
   }
 
+  // ---------- Reacting ----------
+
+  /** Two things meet on the bench. */
+  function meet(idA, idB) {
+    if (itemById(idA).ion) join(idA, idB);
+    else react([idA, idB]);
+  }
+
+  /**
+   * Mixes two substances, or heats one.
+   * @param option the player's pick when the acid's strength decides
+   */
+  function react(ids, { heated = false, option = null } = {}) {
+    const items = ids.map(itemById);
+    if (items.some((i) => !i)) return; // taken away while the panel was asking
+    const formulas = items.map((i) => i.formula);
+    const result = option ? settle(option, heated) : mix(mixes, formulas, { heated });
+    if (result.outcome === 'reacts') {
+      perform(items, result.reaction);
+      return;
+    }
+    select(null);
+    if (items.length === 2) bounce(...items);
+    else env.sfx('lab.fire');
+    if (result.outcome === 'none') showNone(formulas, result.none);
+    else if (result.outcome === 'needsHeat') {
+      say(formulasText(formulas), line(t('lab.needsHeat'), 'lab-warn'),
+        h('button', { type: 'button', class: 'lab-heat', onclick: () => react(ids, { heated: true, option }) }, t('lab.heat')));
+    } else if (result.outcome === 'choose') {
+      say(formulasText(formulas), line(t('lab.choose')), h('div', { class: 'lab-near is-row' }, result.options.map((o) =>
+        h('button', { type: 'button', onclick: () => react(ids, { heated, option: o }) }, condition(optionLabel(o))))));
+    } else if (result.outcome === 'same') say(formulasText(formulas), line(t('lab.same')));
+    else {
+      say(formulasText(formulas), line(t(items.length === 1 ? 'lab.unknownHeat' : 'lab.unknownMix'), 'lab-warn'),
+        line(t('lab.unknownMixTip'), 'muted'));
+    }
+  }
+
+  /** The beaker plays, then the products come out as cards. */
+  function perform(items, reaction) {
+    const { products } = reaction;
+    if (view.items.length - items.length + products.length > BENCH_LIMIT) {
+      say(line(t('lab.full', { n: BENCH_LIMIT }), 'lab-warn'));
+      return;
+    }
+    const middle = (pick, margin, room) => {
+      const at = (items.reduce((sum, i) => sum + i[pick], 0) / items.length) * room;
+      return Math.min(Math.max(at, margin), Math.max(room - margin, margin));
+    };
+    const x = middle('x', 190, bench.clientWidth);
+    const y = middle('y', 105, bench.clientHeight);
+    const cards = products.map((formula, i) => {
+      const [dx, dy] = SPREAD[products.length][i];
+      return { id: view.nextId++, formula, x: (x + dx) / bench.clientWidth, y: (y + dy) / bench.clientHeight };
+    });
+    cards.forEach((c) => arriving.add(c.id));
+    change([...view.items.filter((i) => !items.includes(i)), ...cards]);
+    select(null);
+
+    const effects = effectsOf(chem, app.appearance, reaction);
+    const beaker = createBeaker(effects, app.appearance.colors);
+    Object.assign(beaker.style, { left: `${x}px`, top: `${y}px` });
+    bench.append(beaker);
+    env.sfx(effects.heat ? 'lab.fire' : 'lab.pour');
+    if (effects.gases.some((g) => g.formula !== 'H2O')) setTimeout(() => env.sfx('lab.fizz'), 350);
+    if (effects.wet && effects.solids.length) setTimeout(() => env.sfx('lab.plop'), 900);
+    setTimeout(() => {
+      beaker.remove();
+      for (const { id } of cards) {
+        if (!arriving.delete(id)) continue; // undone meanwhile
+        nodes.get(id)?.classList.remove('is-arriving');
+      }
+    }, calm() ? 1400 : REACT_MS);
+
+    const isNew = app.progress.addToNotebook(reaction.id);
+    if (isNew) drawNotebook();
+    showReaction(reaction, isNew);
+  }
+
+  function tryExample(formulas) {
+    const ids = [];
+    for (const [i, formula] of formulas.entries()) {
+      const added = add({ formula }, formulas.length === 2 ? { x: i ? 0.65 : 0.35, y: 0.5 } : { x: 0.5, y: 0.5 });
+      if (!added) return;
+      ids.push(added.id);
+    }
+    react(ids, { heated: formulas.length === 1 });
+  }
+
   // ---------- Clicking and dragging ----------
 
-  /** Click one ion, then another: the same as dragging them together. */
+  /** Click one ion or card, then another: the same as dragging them together. */
   function pick(id) {
     const before = itemById(view.selected);
     const item = itemById(id);
@@ -320,8 +501,14 @@ export function renderLabPage(env) {
       join(before.id, id);
       return;
     }
+    // Cards mix only after a real click: a card just typed in is selected too, but not armed.
+    if (before?.formula && item.formula && before !== item && armed === before.id) {
+      react([before.id, id]);
+      return;
+    }
     env.sfx('click');
-    select(before === item ? null : id);
+    if (before === item && (item.ion || armed)) select(null);
+    else select(id, { arm: true });
   }
 
   /** A click on a tray piece puts it on the bench; if an opposite ion is selected there, they join. */
@@ -335,17 +522,18 @@ export function renderLabPage(env) {
     else env.sfx('click');
   }
 
-  const touching = (a, b) => {
+  function touching(a, b, near = 14) {
     const [p, q] = [a, b].map((el) => el.getBoundingClientRect());
-    const near = 14;
     return p.left < q.right + near && q.left < p.right + near && p.top < q.bottom + near && q.top < p.bottom + near;
-  };
+  }
 
-  /** The ion under a dragged one, if any. */
+  /** What a dragged ion or card would meet: the same kind of thing. Cards have to overlap, so they can sit side by side. */
   function target(id) {
     const el = nodes.get(id);
-    if (!itemById(id)?.ion) return null;
-    return view.items.find((i) => i.id !== id && i.ion && touching(el, nodes.get(i.id))) ?? null;
+    const item = itemById(id);
+    if (!item || arriving.has(id)) return null;
+    return view.items.find((i) => i.id !== id && Boolean(i.ion) === Boolean(item.ion) && !arriving.has(i.id)
+      && touching(el, nodes.get(i.id), item.ion ? 14 : -8)) ?? null;
   }
 
   function drag(e, id, { fresh = false } = {}) {
@@ -396,7 +584,7 @@ export function renderLabPage(env) {
       const at = { x: parseFloat(el.style.left) / r.width, y: parseFloat(el.style.top) / r.height };
       view.items = view.items.map((i) => (i.id === id ? { ...i, ...at } : i));
       place(itemById(id));
-      if (hit) join(id, hit.id);
+      if (hit) meet(id, hit.id);
       else select(id);
     };
     const listeners = [['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp]];
@@ -511,7 +699,14 @@ export function renderLabPage(env) {
   }
 
   // ---------- Page ----------
-  clear(env.main()).append(h('section', { class: 'learn learn-lab' },
+  const motionSwitch = h('label', { class: 'sol-toggle lab-motion' }, h('input', {
+    type: 'checkbox', checked: !calm(),
+    onchange: (e) => {
+      app.progress.motion = e.target.checked;
+      page.classList.toggle('is-calm', calm());
+    },
+  }), t('lab.motion'));
+  const page = h('section', { class: `learn learn-lab${calm() ? ' is-calm' : ''}` },
     env.nav(),
     h('div', { class: 'lab-layout' },
       h('div', { class: 'card lab-traybox' }, tray),
@@ -522,9 +717,13 @@ export function renderLabPage(env) {
           h('div', { class: 'learn-tools' }, undoButton, clearButton,
             h('button', { type: 'button', class: 'primary', onclick: () => env.practise('compounds') }, t('learn.practise')))),
         bench),
-      h('aside', { class: 'card lab-side' }, details, h('div', { class: 'lab-tools' }, againButton, removeButton)))));
-  bench.append(empty);
+      h('aside', { class: 'lab-aside' },
+        h('div', { class: 'card lab-side' }, details, h('div', { class: 'lab-tools' }, heatButton, againButton, removeButton)),
+        notebook)));
+  clear(env.main()).append(page);
+  bench.append(empty, motionSwitch);
   drawTray();
+  drawNotebook();
   sync();
   select(itemById(view.selected) ? view.selected : null);
   new ResizeObserver(() => view.items.forEach((i) => nodes.has(i.id) && place(i))).observe(bench);

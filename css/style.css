@@ -680,6 +680,58 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .lab-card.cat-salt { --edge: #4ce0d2; }
 .lab-card.cat-oxide { --edge: #ffb454; }
 .lab-item.is-selected .lab-card { box-shadow: 0 0 0 2px var(--text); }
+.lab-aside { display: grid; gap: 14px; min-width: 0; }
+.lab-next { color: var(--accent); }
+.lab-heat { border-color: #ff9d4d; color: #ffc08a; }
+.lab-heat:hover:not(:disabled) { border-color: #ff9d4d; box-shadow: 0 0 12px rgba(255, 157, 77, .5); }
+.lab-item.is-target .lab-card { border-color: var(--accent); box-shadow: 0 0 14px rgba(76, 224, 210, .6); }
+.lab-item.is-arriving { visibility: hidden; }
+.rx-equation { line-height: 1.6; }
+.lab-details .rx-equation { font-size: 1.22rem; }
+.rx-arrow { position: relative; display: inline-block; white-space: pre; }
+.rx-arrow small { display: inline-block; margin: 0 -.2em 0 .35em; font-size: .68em; vertical-align: .75em; color: #ffc08a; }
+.rx-look { display: flex; align-items: center; gap: 1rem; margin: .5rem 0; }
+.rx-look .beaker { flex: none; }
+.rx-look ul { margin: .2rem 0 0; padding-left: 1.1rem; }
+.rx-look li { margin: .15rem 0; }
+.lab-notebook { padding: 12px 16px; font-size: .95rem; }
+.lab-notebook h3 { font-size: 1.05rem; }
+.lab-notebook p { margin: 0; }
+.lab-notebook ul { list-style: none; margin: 0; padding: 0; max-height: 170px; overflow-y: auto; }
+.lab-notebook button { width: 100%; padding: .25rem .4rem; border-color: transparent; background: none; text-align: left; font-family: var(--font-display); }
+.lab-notebook button:hover { background: var(--surface-2); }
+
+/* The beaker */
+.beaker { position: relative; width: 112px; height: 124px; }
+.lab-bench > .beaker { position: absolute; z-index: 6; transform: translate(-50%, -50%) scale(1.45); animation: beaker-in .25s ease-out; pointer-events: none; }
+.beaker.is-heated { margin-bottom: 22px; }
+.beaker-glass { position: absolute; inset: 14px 8px 0; overflow: hidden; border: 3px solid rgba(220, 230, 255, .75); border-top: none; border-radius: 4px 4px 16px 16px; background: rgba(21, 29, 66, .85); }
+.beaker-liquid { position: absolute; inset: 26% 0 0; background: var(--to); opacity: .62; border-top: 2px solid rgba(255, 255, 255, .6); animation: beaker-tint 2s ease-in-out; }
+.beaker-layer { position: absolute; left: 0; right: 0; height: 20px; border-radius: 45% 55% 0 0 / 30% 22% 0 0; animation: beaker-settle 2.1s ease-in; }
+.beaker-layer.is-metal { background-image: linear-gradient(115deg, rgba(255, 255, 255, .45), transparent 45%, rgba(0, 0, 0, .25)); background-blend-mode: overlay; }
+.beaker-layer.is-curdy { border-radius: 40% 60% 0 0 / 70% 50% 0 0; height: 25px; }
+.beaker-layer.is-jelly { opacity: .72; height: 28px; }
+.beaker-flake { position: absolute; top: 26%; width: 5px; height: 5px; border-radius: 50%; opacity: 0; animation: beaker-fall 1.1s ease-in; }
+.beaker-flake.is-curdy { width: 10px; height: 8px; border-radius: 45%; }
+.beaker-flake.is-jelly { width: 11px; height: 9px; filter: blur(1.5px); }
+.beaker-bubble { position: absolute; bottom: 6px; width: var(--size); height: var(--size); border-radius: 50%; border: 1.5px solid var(--gas, rgba(255, 255, 255, .85)); background: color-mix(in srgb, var(--gas, transparent) 55%, transparent); animation: beaker-rise 1.6s linear infinite; }
+.beaker-fume { position: absolute; left: 14px; right: 14px; top: -16px; height: 56px; border-radius: 50%; filter: blur(9px); opacity: .6; animation: beaker-fume 1.9s ease-in-out infinite alternate; }
+.beaker-fume.is-steam { background: rgba(230, 238, 255, .5); }
+.beaker-flame { position: absolute; left: 0; right: 0; top: 100%; height: 22px; display: flex; justify-content: center; gap: 3px; }
+.beaker-flame i { width: 13px; height: 21px; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; background: linear-gradient(#ff7a3d, #ffd166 70%); transform-origin: 50% 100%; animation: beaker-flame .35s ease-in-out infinite alternate; }
+.beaker-flame i:nth-child(2) { animation-delay: -.18s; height: 24px; }
+@keyframes beaker-in { from { opacity: 0; } }
+@keyframes beaker-tint { 0%, 15% { background: var(--from); } }
+@keyframes beaker-settle { 0%, 30% { height: 0; } }
+@keyframes beaker-fall { 0% { transform: none; opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(66px); opacity: 1; } }
+@keyframes beaker-rise { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(-82px); opacity: 0; } }
+@keyframes beaker-fume { from { transform: translateY(6px) scale(.9); } to { transform: translateY(-5px) scale(1.1); } }
+@keyframes beaker-flame { from { transform: scaleY(.8); } to { transform: scaleY(1.12); } }
+/* Motion effects off (the player's switch, or the computer's setting): a still picture */
+.is-calm .beaker, .is-calm .beaker * { animation: none !important; }
+.is-calm .lab-item.is-sliding { transition: none; }
+.is-calm .beaker-bubble { opacity: .9; bottom: calc(10px + var(--size) * 5); }
+.lab-motion { position: absolute; right: 12px; bottom: 8px; z-index: 1; font-size: .88rem; color: var(--muted); }
 .lab-side { padding: 14px 16px; min-height: 300px; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
 .lab-details h3 { font-size: 1.5rem; margin: 0 0 .5rem; }
 .lab-details h3 .sol-name { display: inline-block; }
@@ -687,10 +739,14 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .lab-sum { padding: .35rem .7rem; border-radius: 8px; background: var(--surface-2); font: 600 1.1rem var(--font-display); }
 .lab-warn { color: var(--gold); font-weight: 600; }
 .lab-near { display: grid; gap: .4rem; justify-items: start; margin-top: .6rem; }
+.lab-near.is-row { display: flex; flex-wrap: wrap; }
+.lab-near.is-row button { padding: .35rem .7rem; }
 .lab-tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lab-tools button { padding: .5rem .8rem; font-size: .95rem; }
 @media (max-width: 1000px) {
   .lab-layout { grid-template-columns: 220px minmax(0, 1fr); }
-  .lab-side { grid-column: 1 / -1; min-height: 0; }
+  .lab-aside { grid-column: 1 / -1; }
+  .lab-side { min-height: 0; }
 }
 @media (max-width: 640px) {
   .learn-nav { overflow-x: auto; }

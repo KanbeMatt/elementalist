@@ -1842,6 +1842,17 @@ Each step is played and committed before the next one starts.
 - The typing box knows only the substances the quizzes use. Formulas in the table's sidebar are links only when the lab has them.
 - Compounds' "Learn first" button now opens the lab.
 
+**Settled while building the lab, part 2 (O-4):**
+- **More than the quizzes' data.** The quizzes only sample some families, so the lab (and only the lab) fills them in from the same school rules: acid + any carbonate, sulfite or sulfide; acid + soluble salt; ammonium salt + base → NH₃; heating hydrogen carbonates. About 1,600 reactions in all.
+- **More known "no reactions":** substances that share an ion, things that only dissolve in water, metals and oxides that water doesn't affect, neutral oxides, and Na/K carbonates and hydroxides when heated.
+- **Metal + nonmetal needs heat** in the lab, except very reactive metals with O₂.
+- **Strength of the acid:** the lab asks only when both strengths are known (Cu + H₂SO₄); otherwise the equation shows which one is meant.
+- Amounts are ignored: both cards are used up, and every product comes out as a card, water included.
+- Clicking mixes only after the first card was clicked too; a card that was just typed in doesn't count.
+- The notebook replays a reaction in the side panel, without touching the bench.
+- **Motion effects** has its own switch on the bench. It follows the computer's setting until the player changes it (Windows can turn all animation off).
+- Beaker colours: `data/appearance.json` also lists dry solids, metals, solutions and gases. As before, an unlisted colour isn't guessed.
+
 ---
 
 # Part C — Later ideas

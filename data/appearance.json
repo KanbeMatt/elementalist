@@ -2,7 +2,8 @@
   "note": "How solids look when they form in water (SPEC §O5, §O6). Only well-known school colours; a solid that isn't listed shows no colour rather than a guess. Names are in the locales (color.*).",
   "colors": {
     "white": "#f4f6ff", "paleYellow": "#f6eeb0", "yellow": "#ffd83d", "black": "#15161c", "blue": "#3b8bf0",
-    "paleGreen": "#c5e8cf", "green": "#58b878", "greyGreen": "#7f9d86", "redBrown": "#a5482a", "brown": "#6b4630", "pink": "#f0aab4", "red": "#e8452c"
+    "paleGreen": "#c5e8cf", "green": "#58b878", "greyGreen": "#7f9d86", "redBrown": "#a5482a", "brown": "#6b4630", "pink": "#f0aab4", "red": "#e8452c",
+    "yellowBrown": "#c98f2e", "silver": "#b9c2d3"
   },
   "solids": {
     "white": ["AgCl", "Ag2SO3", "Ag2SO4", "PbCl2", "PbBr2", "PbF2", "PbSO4", "PbCO3", "PbSO3", "Pb3(PO4)2", "Pb(OH)2",
@@ -20,5 +21,26 @@
     "brown": ["SnS"],
     "pink": ["MnS", "MnCO3"],
     "red": ["HgI2"]
+  },
+  "drySolidsNote": "Solids that form without water, e.g. oxides when a base is heated. Same rule: only well-known colours.",
+  "drySolids": {
+    "white": ["Li2O", "Na2O", "K2O", "MgO", "CaO", "BaO", "Al2O3", "ZnO", "SnO2", "P2O5", "LiCl", "NaCl", "KCl", "MgCl2", "CaCl2", "BaCl2", "AlCl3", "ZnCl2", "Na2CO3", "K2CO3"],
+    "black": ["CuO", "FeO", "Fe3O4"],
+    "redBrown": ["Fe2O3"],
+    "green": ["Cr2O3", "NiO"],
+    "yellow": ["PbO", "S"],
+    "red": ["Cu2O"]
+  },
+  "metals": {
+    "red": ["Cu"],
+    "silver": ["Ag", "Hg", "Al", "Zn", "Fe", "Ni", "Sn", "Pb", "Mg", "Ca", "Ba", "Na", "K", "Li"]
+  },
+  "texturesNote": "How a precipitate looks, when schools describe it (lab.texture.* in the locales).",
+  "textures": { "curdy": ["AgCl"], "jelly": ["Al(OH)3", "Zn(OH)2"] },
+  "solutionsNote": "Ions that colour a solution; the others are colourless.",
+  "solutions": { "blue": ["Cu^2+"], "paleGreen": ["Fe^2+"], "yellowBrown": ["Fe^3+"], "green": ["Ni^2+", "Cr^3+"] },
+  "gases": {
+    "all": ["H2", "O2", "Cl2", "CO2", "CO", "SO2", "SO3", "NO", "NO2", "NH3", "H2S"],
+    "colors": { "brown": ["NO2"] }
   }
 }
