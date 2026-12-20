@@ -1551,6 +1551,123 @@ These override §M3, §M5 and §M8 where they differ.
 
 ---
 
+# Part N — Mole calculations (approved)
+
+## N1. Goal
+
+Practise converting between **moles (n)**, **mass (m, grams)** and **gas volume (V, litres)**, in both directions:
+
+- n = m / M, so m = n × M
+- n = V / 24.79, so V = n × 24.79 (gases only, at **25 °C and 1 bar**, "đkc" in the 2018 curriculum)
+
+## N2. Where it lives
+
+A new option group in Compounds, **Moles** (Vietnamese: **Tính số mol**), tagged NEW, after Classification. All four categories are off by default and can be mixed with any others.
+
+| Category | Question | Answer |
+|---|---|---|
+| **Mass → moles** (m → n) | How many moles are in 11.7 g of NaCl? | 0.2 mol |
+| **Moles → mass** (n → m) | What is the mass of 0.2 mol of NaCl? | 11.7 g |
+| **Volume → moles** (V → n) | How many moles are in 4.958 L of CO₂ (25 °C, 1 bar)? | 0.2 mol |
+| **Moles → volume** (n → V) | What volume does 0.2 mol of CO₂ take up (25 °C, 1 bar)? | 4.958 L |
+
+Vietnamese prompts use the textbook wording: "Tính số mol của 11,7 g NaCl.", "Tính thể tích (đkc) của 0,2 mol CO₂."
+
+## N3. Substances
+
+- **Mass questions:** the oxides, acids, bases and salts of the chosen difficulty (§B5), spread evenly across the four types so salts don't dominate. Simple substances (metals, H₂, O₂, Cl₂, S, C, P) are included too.
+- **Volume questions:** only substances that are gases at 25 °C and 1 bar, from a list in `data/compounds.json`:
+
+| Level | Gases |
+|---|---|
+| Easy | H₂, O₂, Cl₂, CO₂, SO₂, **N₂** |
+| Medium | + CO, NO₂, H₂S, **NH₃**, **CH₄** |
+| Hard | + NO, HCl (as a gas) |
+
+- N₂, NH₃ and CH₄ aren't in the game yet. They're added for these questions only.
+- SO₃, H₂O, P₂O₅ and the other acids are not gases at 25 °C, so they never get a volume question.
+
+## N4. Numbers
+
+- **Built from the moles.** The game picks n first and works out m or V, so every answer comes out clean:
+
+| Level | n is picked from |
+|---|---|
+| Easy | 0.1 · 0.2 · 0.3 · 0.5 · 1 · 2 |
+| Medium | + 0.05 · 0.15 · 0.25 · 0.4 · 0.75 · 1.5 |
+| Hard | + 0.01 · 0.02 · 0.025 · 0.035 · 0.125 |
+
+- **Atomic masses** are the school values already in the game (Cl = 35.5, Cu = 64, Fe = 56).
+- **The atomic masses needed are shown** under the question, as in a Vietnamese exam paper: "Cho: Na = 23, Cl = 35,5". The player still has to work out M.
+- **Given values are exact, never rounded** (0.025 mol → 0.61975 L). The number formatter only shows 2 decimals today, so these questions need more.
+
+## N5. Typing and checking
+
+- **Answer box:** a number, with the expected unit shown beside it (mol, g or L).
+- **Decimals:** both `0.2` and `0,2` work in either language. Thousands separators aren't used: a dot or comma always means a decimal.
+- **Unit:** optional. `0.2`, `0.2 mol` and `0,2mol` are all correct. A different unit (`0.2 g`) is wrong.
+- **Rounding:** an answer within **1 %** of the exact value is correct. If it isn't exact, a note shows the exact value.
+- **Common mistakes** get their own hint:
+
+| What the player did | Hint |
+|---|---|
+| used 22.4 instead of 24.79 | "22.4 L/mol is for 0 °C and 1 atm, not for 25 °C and 1 bar." |
+| multiplied instead of divided, or the reverse | "Check the formula: should you multiply or divide?" |
+| ignored a subscript, e.g. took M(H₂O) = 17 | "Check the molar mass: count every atom." |
+| used the atom's mass for a diatomic gas (O = 16 for O₂) | "O₂ has 2 atoms." |
+
+Since Second chance allows a retry, hints shown before the question closes never give M or the answer.
+
+## N6. Explanation (always shown)
+
+Worked in steps, for 11.7 g of NaCl:
+
+1. **Molar mass**, split by atom in the usual highlight colours: M = **23** (Na) + **35.5** (Cl) = 58.5 g/mol. For Al₂(SO₄)₃: 2 × 27 + 3 × (32 + 4 × 16) = 342.
+2. **Formula:** n = m / M
+3. **Numbers:** n = 11.7 / 58.5 = **0.2 mol**
+
+Volume questions skip step 1, with a note: "One mole of any gas takes up 24.79 L at 25 °C and 1 bar, so M isn't needed."
+
+## N7. Timer, power-ups and points
+
+- **Timer:** **60 s** (`MOLE_TIME_SECONDS`), because there is arithmetic to do. The Timer switch works as usual (Part L).
+- **Gợi ý / Scan:** shows the formula to use. For mass questions it also gives M.
+- **Other power-ups, points, streaks, makeover and best scores:** unchanged.
+
+## N8. Code changes (planned)
+
+- **`js/core/chem/moles.js`** (new, pure): molar mass and its steps, question numbers, answer parsing, checking and mistake detection.
+- **`compounds.js`:** the `moles` question type and the four options.
+- **Answer box:** a number input with a unit label.
+- **`data/compounds.json`:** the gas list, plus N₂, NH₃ and CH₄, kept out of every other category.
+- **`i18n.js`:** a number format with more decimals.
+- **Locale:** English and Vietnamese text.
+
+## N9. Acceptance examples (planned tests)
+
+| Question | Typed | Result |
+|---|---|---|
+| 11.7 g NaCl → mol | `0.2`, `0,2`, `0.2 mol` | correct |
+| 11.7 g NaCl → mol | `0.2 g` | wrong (unit) |
+| 0.1 mol Al₂(SO₄)₃ → g | `34.2` | correct |
+| 4.958 L CO₂ → mol | `0.2` | correct |
+| 0.2 mol CO₂ → L | `4.96` | correct, exact value noted |
+| 0.2 mol CO₂ → L | `4.48` | wrong + the 22.4 hint |
+| 0.5 mol O₂ → g | `8` | wrong + the "2 atoms" hint |
+| 0.2 mol NaCl → g | `292.5` | wrong + the multiply/divide hint |
+| Volume questions | any level | only substances from the gas list |
+| N₂, NH₃, CH₄ | other categories | never asked |
+
+## N10. Decisions
+
+1. **Atomic masses:** the ones needed are always shown under the question.
+2. **Two-step questions:** a fifth category, **Mass ↔ volume** (gases only), asked on Hard only.
+3. **Rounding:** answers within 1 % are correct, with the exact value noted.
+4. **Calculator:** none in the game.
+5. **Timer:** 60 s.
+
+---
+
 # Part C — Later ideas
 
 - **Identify mode:** specced in Part H.
@@ -1559,4 +1676,5 @@ These override §M3, §M5 and §M8 where they differ.
 - **Anions (acid radicals, OH⁻, O²⁻):** specced in Part K.
 - **Untimed play:** specced in Part L.
 - **Chain Reactions mode:** specced in Part M.
+- **Mole calculations:** specced in Part N.
 - Mixed mode (Locate + Compounds), ionic equations, electron configurations, leaderboards.

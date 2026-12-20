@@ -38,6 +38,23 @@
     { "note": "unstable hydroxides", "cations": ["Ag^+", "Cu^+", "Hg^2+"], "anions": ["OH^-"] }
   ],
 
+  "gasesNote": "Gases at 25 °C and 1 bar, for mole calculations only (SPEC §N3). N2, NH3 and CH4 appear nowhere else.",
+  "gases": [
+    { "formula": "H2",  "level": "easy" },
+    { "formula": "O2",  "level": "easy" },
+    { "formula": "N2",  "level": "easy" },
+    { "formula": "Cl2", "level": "easy" },
+    { "formula": "CO2", "level": "easy" },
+    { "formula": "SO2", "level": "easy" },
+    { "formula": "CO",  "level": "medium" },
+    { "formula": "NO2", "level": "medium" },
+    { "formula": "H2S", "level": "medium" },
+    { "formula": "NH3", "level": "medium" },
+    { "formula": "CH4", "level": "medium" },
+    { "formula": "NO",  "level": "hard" },
+    { "formula": "HCl", "level": "hard" }
+  ],
+
   "simple": [
     { "formula": "H2O", "atoms": [["H", 2], ["O", 1]] },
     { "formula": "H2",  "atoms": [["H", 2]] },

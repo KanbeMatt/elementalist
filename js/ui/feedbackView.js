@@ -6,6 +6,7 @@ export function renderFeedbackLines(lines) {
     if (line.kind === 'breakdown') return renderBreakdown(line);
     if (line.kind === 'balance') return renderBalance(line);
     if (line.kind === 'series') return renderSeries(line);
+    if (line.kind === 'moles') return renderMoles(line);
     if (line.kind === 'headRow') {
       return h('p', { class: 'fb-row' },
         h('span', { class: `fb fb-${line.head.kind} fb-head` }, line.head.text),
@@ -35,6 +36,18 @@ function renderBalance(b) {
       h('thead', {}, h('tr', {}, h('th', {}, b.head.el), h('th', {}, b.head.left), h('th', {}, b.head.right), h('th', {}, ''))),
       h('tbody', {}, b.rows.map((r) => h('tr', {},
         h('th', {}, r.el), h('td', {}, r.left), h('td', {}, r.right), h('td', { class: 'bal-ok' }, '✓'))))),
+    b.notes.map((n) => h('p', { class: 'bd-note' }, n)),
+  );
+}
+
+/** Worked mole calculation (SPEC §N6): coloured molar mass, then each step. */
+function renderMoles(b) {
+  return h('div', { class: 'breakdown moles' },
+    b.parts && h('p', { class: 'bd-formula' }, b.parts.map((p) => h('span', { class: `seg tone-${p.tone}` }, p.text))),
+    b.parts && h('p', { class: 'mole-step' }, 'M = ',
+      b.single ? null : b.parts.flatMap((p, i) => [i > 0 ? ' + ' : null, h('span', { class: `mole-part tone-${p.tone}` }, p.mass)]),
+      b.single ? null : ' = ', h('strong', {}, b.molarMass)),
+    b.steps.map((s) => h('p', { class: 'mole-step' }, `${s.formula} = ${s.numbers} = `, h('strong', { class: 'mole-result' }, s.result))),
     b.notes.map((n) => h('p', { class: 'bd-note' }, n)),
   );
 }

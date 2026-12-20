@@ -265,6 +265,14 @@ export function buildChem({ ions, compounds: compoundData, reactions: reactionDa
     compoundsFor(category, level) {
       return [...species.values()].filter((s) => s.category === category && levelIndex(s.level) <= levelIndex(level));
     },
+    /** Formulas of gases (25 °C, 1 bar) for mole calculations (SPEC §N3). */
+    gasesFor(level) {
+      return (compoundData.gases ?? []).filter((g) => levelIndex(g.level) <= levelIndex(level)).map((g) => g.formula);
+    },
+    /** Elements and simple molecules (Fe, H2, H2O…) available at a difficulty. */
+    simpleFor(level) {
+      return [...species.values()].filter((s) => ['simple', 'element'].includes(s.kind) && levelIndex(s.level) <= levelIndex(level));
+    },
     reactionsFor(type, level) {
       return reactions.filter((r) => r.type === type && levelIndex(r.level) <= levelIndex(level));
     },

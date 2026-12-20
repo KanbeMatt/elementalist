@@ -289,6 +289,14 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .answer-box.is-coef .answer-row { align-items: center; }
 .bal-coef { color: var(--gold); }
 
+/* Mole calculations (SPEC Part N) */
+.prompt-note { margin: .1rem 0 .5rem; color: var(--muted); font-family: var(--font-display); }
+.prompt-note[hidden], .answer-unit[hidden] { display: none; }
+.answer-unit { align-self: center; min-width: 2.4rem; font: 600 1.15rem var(--font-display); color: var(--gold); }
+.mole-step { margin: .2rem 0; font-family: var(--font-display); font-size: 1.05rem; }
+.mole-part { color: var(--tone); font-weight: 600; }
+.mole-result { color: var(--accent); }
+
 /* Chain Reactions (SPEC Part M) */
 .play-chain { max-width: 1100px; margin: 16px auto 0; }
 .chain-card { min-height: 0; height: auto; max-height: none; }

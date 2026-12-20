@@ -4,6 +4,8 @@
 export function createI18n(locale, fallback = null) {
   const numberFormat = new Intl.NumberFormat(locale.locale, { maximumFractionDigits: 2 });
 
+  const exactFormat = new Intl.NumberFormat(locale.locale, { maximumFractionDigits: 6, useGrouping: false });
+
   function lookup(key) {
     return locale.messages[key] ?? fallback?.messages[key];
   }
@@ -35,6 +37,11 @@ export function createI18n(locale, fallback = null) {
 
     formatNumber(n) {
       return numberFormat.format(n);
+    },
+
+    /** Every decimal, no thousands separators: for calculations (SPEC §N4). */
+    formatExact(n) {
+      return exactFormat.format(n);
     },
   };
 }

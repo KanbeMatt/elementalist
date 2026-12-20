@@ -28,7 +28,8 @@ export function createAnswerBox({ i18n, onSubmit }) {
   const equation = h('div', { class: 'coef-equation' });
   const coefNote = h('p', { class: 'coef-note muted' });
   const choiceRow = h('div', { class: 'choice-row' });
-  const row = h('div', { class: 'answer-row' }, input, equation, button);
+  const unitLabel = h('span', { class: 'answer-unit', hidden: true }); // mole calculations: mol, g or L (SPEC §N5)
+  const row = h('div', { class: 'answer-row' }, input, unitLabel, equation, button);
 
   const isCoef = () => kind === 'coefficients';
   const isChoice = () => kind === 'choice';
@@ -140,6 +141,9 @@ export function createAnswerBox({ i18n, onSubmit }) {
     reset(newKind, data = null) {
       kind = newKind;
       ionFormulas = data?.ions ?? [];
+      unitLabel.hidden = kind !== 'number';
+      unitLabel.textContent = data?.unit ?? '';
+      input.inputMode = kind === 'number' ? 'decimal' : 'text';
       root.classList.toggle('is-coef', isCoef());
       root.classList.toggle('is-choice', isChoice());
       row.hidden = isChoice();

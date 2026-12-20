@@ -2,12 +2,15 @@
 // Same shape as every mode (SPEC §11). Needs ctx.chem (from buildChem) and ctx.i18n.
 
 import { weightedSample } from '../random.js';
-import { display, displayIon, checkFormula } from '../chem/formula.js';
+import { atomCounts, display, displayIon, checkFormula } from '../chem/formula.js';
 import { compoundNames, checkName } from '../chem/names.js';
 import { checkProducts, isNoReactionAnswer, metalHints } from '../chem/products.js';
 import { breakdown } from '../chem/explain.js';
 import { equationText, REACTION_TYPES, NEW_REACTION_TYPES, levelIndex } from '../chem/chem.js';
 import { checkIon, chargeText, valenceOf } from '../chem/ion.js';
+import {
+  MOLE_KINDS, UNITS, MOLAR_VOLUME, amountsFor, checkAmount, massParts, massTable, molarMass, partText, quantities, usesMass, usesVolume,
+} from '../chem/moles.js';
 import { isSoluble, solubilityRule, SLIGHTLY_SOLUBLE, DECOMPOSES_IN_WATER } from '../chem/solubility.js';
 import {
   checkCoefficients, atomTotals, termsText, equationSegments, equationWith, startTip, sharedGroups, scanCoefficient, speciesOf,
@@ -96,6 +99,29 @@ function classifyItems(kind, chem, difficulty) {
   }
 }
 
+// Mole calculations (SPEC Part N): option → the kinds of question it asks.
+const MOLES = {
+  massToMoles: ['massToMoles'],
+  molesToMass: ['molesToMass'],
+  volumeToMoles: ['volumeToMoles'],
+  molesToVolume: ['molesToVolume'],
+  massVolume: ['massToVolume', 'volumeToMass'], // two steps, Hard only (§N10)
+};
+const molOption = (k) => `mol.${k}`;
+
+function moleItems(option, chem, difficulty) {
+  if (option === 'massVolume' && difficulty !== 'hard') return [];
+  const item = (kind, subject, extra) => ({ category: molOption(option), type: 'moles', kind, subject, ...extra });
+  if (usesVolume(MOLES[option][0])) {
+    // Few gases, so the same gas may come back with another amount.
+    return MOLES[option].flatMap((kind) => chem.gasesFor(difficulty).flatMap((f) =>
+      amountsFor(difficulty).map((n) => item(kind, f, { n, unique: `volume:${f}:${n}` }))));
+  }
+  // Same share for oxides, acids, bases, salts and simple substances; the amount is drawn when the question is made.
+  const groups = [...NAME_CATEGORIES.map((c) => chem.compoundsFor(c, difficulty)), chem.simpleFor(difficulty)];
+  return groups.flatMap((list) => list.map((c) => item(MOLES[option][0], c.formula, { unique: `mass:${c.formula}`, share: 1 / list.length })));
+}
+
 function enabled(options, id, fallback) {
   return options[id] ?? fallback;
 }
@@ -132,6 +158,11 @@ function buckets({ chem, difficulty, options }) {
     const items = classifyItems(kind, chem, difficulty);
     if (items.length) out.push(items);
   }
+  for (const option of Object.keys(MOLES)) {
+    if (!opts[molOption(option)]) continue;
+    const items = moleItems(option, chem, difficulty);
+    if (items.length) out.push(items);
+  }
   if (opts[BALANCE]) {
     // Every reaction type, whether or not it is ticked; equations where every coefficient is 1 have nothing to balance.
     const items = REACTION_TYPES.flatMap((rx) => chem.reactionsFor(rx, difficulty))
@@ -153,6 +184,7 @@ const OPTIONS = [
   { id: dirOption('valence'), group: 'directions', default: true },
   { id: dirOption('whichAcid'), group: 'directions', default: false },
   ...CLASSIFY_KINDS.map((k) => ({ id: clOption(k), group: 'classify', default: false })),
+  ...Object.keys(MOLES).map((k) => ({ id: molOption(k), group: 'moles', default: false, isNew: true })),
   ...REACTION_TYPES.map((t) => ({ id: rxOption(t), group: 'reactions', default: false, isNew: NEW_REACTION_TYPES.includes(t) })),
   { id: BALANCE, group: 'reactions', default: false },
 ];
@@ -179,7 +211,8 @@ export const compoundsMode = {
     const anyNames = NAME_CATEGORIES.some((c) => o[catOption(c)]);
     const anyRx = REACTION_TYPES.some((t) => o[rxOption(t)]) || o[BALANCE];
     const anyClassify = CLASSIFY_KINDS.some((k) => o[clOption(k)]);
-    if (!anyNames && !o[ANION] && !anyRx && !anyClassify) return 'setup.error.noCategory';
+    const anyMoles = Object.keys(MOLES).some((k) => o[molOption(k)]);
+    if (!anyNames && !o[ANION] && !anyRx && !anyClassify && !anyMoles) return 'setup.error.noCategory';
     if (anyNames && !DIRECTIONS.some((d) => o[dirOption(d)])) return 'setup.error.noDirection';
     if (o[ANION] && ![...DIRECTIONS, ...ANION_DIRECTIONS].some((d) => o[dirOption(d)])) return 'setup.error.noDirection';
     return null;
@@ -188,7 +221,7 @@ export const compoundsMode = {
   /** Option groups that should be shown, given the current switches. */
   visibleGroups(options) {
     const o = withDefaults(options);
-    const groups = ['names', 'classify', 'reactions'];
+    const groups = ['names', 'classify', 'moles', 'reactions'];
     if (NAME_CATEGORIES.some((c) => o[catOption(c)]) || o[ANION]) groups.splice(1, 0, 'directions');
     return groups;
   },
@@ -205,22 +238,29 @@ export const compoundsMode = {
       // Pick a category evenly, then a question in it (missed ones weigh more).
       const bucket = pools[Math.floor(rng() * pools.length)];
       const [item] = weightedSample(bucket, 1, (it) => weightOf(this.itemKey(it)) * (it.share ?? 1), rng);
-      const { share, ...question } = item;
+      const { share, unique, ...question } = item;
+      if (item.type === 'moles' && item.n === undefined) {
+        const amounts = amountsFor(difficulty);
+        question.n = amounts[Math.floor(rng() * amounts.length)];
+      }
       questions.push({ id: `compounds-${questions.length}-${item.type}-${item.subject}`, mode: 'compounds', ...question });
       // Never ask the same compound/reaction twice in a round.
-      pools = pools.map((b) => b.filter((it) => it.subject !== item.subject)).filter((b) => b.length);
+      const key = (it) => it.unique ?? it.subject;
+      pools = pools.map((b) => b.filter((it) => key(it) !== key(item))).filter((b) => b.length);
     }
     return questions;
   },
 
   itemKey(q) {
     if (q.type === 'anion') return `compounds:anion.${q.dir}:${q.subject}`;
+    if (q.type === 'moles') return `compounds:moles.${q.kind}:${q.subject}`;
     return `compounds:${q.type}:${q.subject}`;
   },
 
   /** Timer length for this question: Balancing gets longer (SPEC §F2). */
   timeSettingFor(q) {
     if (q.type === 'balance') return 'BALANCE_TIME_SECONDS';
+    if (q.type === 'moles') return 'MOLE_TIME_SECONDS';
     if (q.type === 'classify' || (q.type === 'anion' && q.dir === 'valence')) return 'CLASSIFY_TIME_SECONDS';
     return 'COMPOUND_TIME_SECONDS';
   },
@@ -235,7 +275,7 @@ export const compoundsMode = {
   inputKind(q) {
     if (q.type === 'anion') return { toName: 'name', toFormula: 'ion', valence: 'choice', whichAcid: 'formula' }[q.dir];
     if (q.type === 'products' && q.allowNone) return 'productsOrNone';
-    return { toFormula: 'formula', toName: 'name', products: 'products', balance: 'coefficients', classify: 'choice' }[q.type];
+    return { toFormula: 'formula', toName: 'name', products: 'products', balance: 'coefficients', classify: 'choice', moles: 'number' }[q.type];
   },
 
   /** Formulas for the coefficient boxes (Balancing). */
@@ -243,9 +283,18 @@ export const compoundsMode = {
     if (q.type === 'anion' && q.dir === 'valence') return { choices: VALENCES.map((v) => ({ id: v, label: v })) };
     if (q.type === 'anion' && q.dir === 'toFormula') return { ions: [...ctx.chem.anions.values()].map((a) => a.formula) };
     if (q.type === 'classify') return { choices: CLASSIFY[q.kind].map((id) => ({ id, label: ctx.i18n.t(`compounds.choice.${q.kind}.${id}`) })) };
+    if (q.type === 'moles') return { unit: UNITS[MOLE_KINDS[q.kind].asked] };
     if (q.type !== 'balance') return null;
     const r = reactionOf(ctx.chem, q.subject);
     return { formulas: speciesOf(r), reactants: r.reactants.length };
+  },
+
+  /** A line under the question: the atomic masses a mole calculation needs (SPEC §N4). */
+  promptNote(q, { i18n, elements }) {
+    if (q.type !== 'moles' || !usesMass(q.kind)) return null;
+    const masses = massTable(elements);
+    const list = Object.keys(atomCounts(q.subject)).map((el) => `${el} = ${i18n.formatExact(masses.get(el))}`).join(', ');
+    return i18n.t('compounds.mole.given', { masses: list });
   },
 
   categoryLabel(q, i18n) {
@@ -254,6 +303,9 @@ export const compoundsMode = {
 
   prompt(q, i18n, ctx) {
     if (q.type === 'balance') return i18n.t('compounds.prompt.balance');
+    if (q.type === 'moles') {
+      return i18n.t(`compounds.prompt.moles.${q.kind}`, { amount: amountText(q, MOLE_KINDS[q.kind].given, ctx), formula: display(q.subject) });
+    }
     if (q.type === 'anion') {
       const ion = ctx.chem.anions.get(q.subject);
       return i18n.t(`compounds.prompt.anion.${q.dir}`, {
@@ -279,6 +331,15 @@ export const compoundsMode = {
   check(q, response, ctx) {
     if (response.timeout) return { correct: false, timeout: true, warnings: [], hints: [], typed: null };
     if (q.type === 'anion') return checkAnion(q, response, ctx);
+    if (q.type === 'moles') {
+      const c = checkAmount(response.text ?? '', q, massTable(ctx.elements));
+      return {
+        correct: c.correct, timeout: false, typed: response.text,
+        warnings: c.rounded ? [{ key: 'check.mole.rounded', params: { value: compoundsMode.answerText(q, ctx) } }] : [],
+        hints: c.hint ? [c.hint] : [],
+        hintsOnRetry: true, // these hints never contain M or the answer (§N5)
+      };
+    }
     if (q.type === 'classify') {
       const correct = response.choice === q.answer;
       return { correct, timeout: false, warnings: [], hints: [], choice: response.choice, typed: correct ? null : ctx.i18n.t(`compounds.choice.${q.kind}.${response.choice}`) };
@@ -313,7 +374,12 @@ export const compoundsMode = {
   },
 
   /** Scan power-up (SPEC §D5): text that narrows the answer down without giving it away. */
-  hint(q, { chem, i18n, rng = Math.random }) {
+  hint(q, { chem, i18n, elements, rng = Math.random }) {
+    if (q.type === 'moles') {
+      const lines = [i18n.t(`hint.mole.${q.kind}`, { vm: i18n.formatExact(MOLAR_VOLUME) })];
+      if (usesMass(q.kind)) lines.push(i18n.t('hint.mole.molarMass', { formula: display(q.subject), M: i18n.formatExact(molarMass(q.subject, massTable(elements))) }));
+      return { kind: 'text', lines };
+    }
     if (q.type === 'classify') return classifyHint(q, chem, i18n, rng);
     if (q.type === 'anion') return anionHint(q, chem, i18n, rng);
     if (q.type === 'balance') {
@@ -346,6 +412,7 @@ export const compoundsMode = {
     if (q.type === 'balance') return equationText(reactionOf(ctx.chem, q.subject));
     if (q.type === 'classify') return ctx.i18n.t(`compounds.choice.${q.kind}.${q.answer}`);
     if (q.type === 'anion') return anionAnswer(q, ctx);
+    if (q.type === 'moles') return amountText(q, MOLE_KINDS[q.kind].asked, ctx);
     if (q.type === 'products') {
       const r = reactionOf(ctx.chem, q.subject);
       return r.none ? ctx.i18n.t('compounds.answer.noReactionShort') : r.products.map(display).join(' + ');
@@ -363,6 +430,11 @@ export const compoundsMode = {
     }];
     for (const w of result.warnings ?? []) lines.push({ kind: 'warning', text: i18n.t(w.key, w.params) });
     if (!result.correct) for (const h of result.hints ?? []) lines.push({ kind: 'hint', text: i18n.t(h.key, h.params) });
+
+    if (q.type === 'moles') {
+      lines.push(moleSolution(q, ctx));
+      return lines;
+    }
 
     if (q.type === 'anion') {
       lines.push(...anionExplanation(q, ctx));
@@ -409,6 +481,40 @@ export const compoundsMode = {
     return lines;
   },
 };
+
+// ---------- Mole calculations (SPEC Part N) ----------
+
+/** "11.7 g", "0,2 mol": one of a question's quantities. `what`: 'n' | 'm' | 'V' */
+function amountText(q, what, { i18n, elements }) {
+  const values = quantities(q.n, molarMass(q.subject, massTable(elements)));
+  return `${i18n.formatExact(values[what])} ${UNITS[what]}`;
+}
+
+/** The worked solution (§N6): the molar mass split into coloured parts, then each step with its numbers. */
+function moleSolution(q, ctx) {
+  const { i18n, chem, elements } = ctx;
+  const fmt = (x) => i18n.formatExact(x);
+  const masses = massTable(elements);
+  const M = molarMass(q.subject, masses);
+  const values = quantities(q.n, M);
+  const { given, asked } = MOLE_KINDS[q.kind];
+  const factor = { m: { name: 'M', value: M }, V: { name: fmt(MOLAR_VOLUME), value: MOLAR_VOLUME } };
+  const steps = [];
+  const step = (left, formula, numbers, what) => steps.push({ formula: `${left} = ${formula}`, numbers, result: `${fmt(values[what])} ${UNITS[what]}` });
+  if (given !== 'n') step('n', `${given} / ${factor[given].name}`, `${fmt(values[given])} / ${fmt(factor[given].value)}`, 'n');
+  if (asked !== 'n') step(asked, `n × ${factor[asked].name}`, `${fmt(values.n)} × ${fmt(factor[asked].value)}`, asked);
+
+  const parts = usesMass(q.kind) ? massParts(q.subject, chem.get(q.subject)) : null;
+  return {
+    kind: 'moles',
+    parts: parts?.map((p, i) => ({ text: p.text, mass: partText(p, masses, fmt), tone: (i % 2) + 1 })) ?? null,
+    molarMass: parts ? `${fmt(M)} g/mol` : null,
+    // "= 58.5 g/mol" only when there is something to add up (M(Fe) = 56 needs no sum).
+    single: parts?.length === 1 && parts[0].count === 1,
+    steps,
+    notes: usesVolume(q.kind) ? [i18n.t(usesMass(q.kind) ? 'explain.mole.volume' : 'explain.mole.volumeOnly', { vm: fmt(MOLAR_VOLUME) })] : [],
+  };
+}
 
 // ---------- Anions (SPEC Part K) ----------
 

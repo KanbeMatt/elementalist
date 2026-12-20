@@ -29,7 +29,7 @@ js/core/                  pure game logic, tested in Node
   modes/identify.js       Identify: name the highlighted cell (symbol or name)
   modes/chain.js          Chain Reactions (setup); chain.js / chainGame.js: arrows, maps, endless, lives
   modes/compounds.js      Compounds: names & formulas, classification, reaction products, balancing
-  chem/                   formulas, name checker, ions, reactions (metals, extra: heating, reduction…), balancing, solubility, explanations
+  chem/                   formulas, name checker, ions, reactions (metals, extra: heating, reduction…), balancing, moles, solubility, explanations
   modes/index.js          mode registry — add new question types here
   round.js                main round → makeover → done, points, power-ups
   scoring.js              points, combo, speed bonus

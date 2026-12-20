@@ -348,6 +348,7 @@ function renderPlay() {
   const powerBar = h('div', { class: 'powerbar', role: 'toolbar', 'aria-label': t('setup.group.powerups') });
   const category = h('p', { class: 'category', hidden: true });
   const promptText = h('p', { class: 'prompt', 'aria-live': 'polite' });
+  const promptNote = h('p', { class: 'prompt-note', hidden: true }); // e.g. atomic masses (SPEC §N4)
   const hintBox = h('div', { class: 'hint-box', hidden: true });
   const timerFill = h('div', { class: 'timer-fill' });
   const timerText = h('span', { class: 'timer-text' });
@@ -377,12 +378,12 @@ function renderPlay() {
   const hasInput = !isTable || Boolean(mode.input);
   const answerBox = hasInput ? createAnswerBox({ i18n: app.i18n, onSubmit: (response) => answer(response) }) : null;
 
-  app.play = { status, powerBar, category, promptText, hintBox, timerBox, feedback, table, answerBox, timer, retrying: false };
+  app.play = { status, powerBar, category, promptText, promptNote, hintBox, timerBox, feedback, table, answerBox, timer, retrying: false };
 
   // Identify: question and answer box share one row, so the table keeps its room (SPEC §H3).
   const promptArea = isTable && answerBox
     ? [h('div', { class: 'prompt-row' }, promptText, answerBox.root), hintBox, timerBox]
-    : [promptText, hintBox, timerBox, answerBox?.root];
+    : [promptText, promptNote, hintBox, timerBox, answerBox?.root];
   const card = h('div', { class: `card question-card${isTable ? '' : ' is-text'}` },
     status, powerBar, category, ...promptArea, feedback);
   clear(main()).append(h('section', { class: `play${isTable ? '' : ' play-text'}${isTable && hasInput ? ' has-input' : ''}` }, card, table?.root));
@@ -482,6 +483,9 @@ function showQuestion() {
   play.category.hidden = !label;
   play.category.textContent = label ?? '';
   play.promptText.textContent = round.mode.prompt(q, app.i18n, ctx());
+  const note = round.mode.promptNote?.(q, ctx());
+  play.promptNote.hidden = !note;
+  play.promptNote.textContent = note ?? '';
   play.answerBox?.reset(round.mode.inputKind(q), round.mode.inputData?.(q, ctx()));
   renderStatus();
   renderPowerBar();
@@ -534,7 +538,8 @@ function showRetryOffer(result) {
   const retryBtn = h('button', { type: 'button', class: 'primary', onclick: startRetry },
     `${config.POWERUPS.ICONS.retry} ${t('play.secondChance')}`);
   // Balancing keeps the numbers and says which elements are off (SPEC §F6).
-  const offerHints = result.coefficients ? (result.hints ?? []).map((x) => h('p', { class: 'fb fb-hint' }, t(x.key, x.params))) : [];
+  // Mole calculations name the likely slip, never the answer (SPEC §N5).
+  const offerHints = result.coefficients || result.hintsOnRetry ? (result.hints ?? []).map((x) => h('p', { class: 'fb fb-hint' }, t(x.key, x.params))) : [];
   clear(play.feedback).append(
     h('div', { class: 'feedback-lines' }, h('p', { class: 'fb fb-wrong fb-head' }, t('play.retryOffer')), offerHints),
     h('div', { class: 'retry-actions' }, retryBtn,
