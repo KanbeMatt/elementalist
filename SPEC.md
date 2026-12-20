@@ -1705,9 +1705,11 @@ All three use the same data as the quizzes, so they can never disagree with a qu
 | Type | Metal (or nonmetal, metalloid, noble gas) |
 | Common valences | II, III |
 | Oxidation states | +2, +3 |
+| Pure substance (đơn chất) | Fe (O₂ and O₃ for oxygen, graphite and diamond for carbon) |
 | Oxides, with their type | FeO (basic), Fe₂O₃ (basic), Fe₃O₄ |
 | Hydroxides | Fe(OH)₂, Fe(OH)₃, with colour and solubility |
 | Ions | Fe²⁺, Fe³⁺ |
+| Ores and sources, with formulas | hematite Fe₂O₃, magnetite Fe₃O₄, limonite, siderite, pyrite (air for N₂ and O₂, seawater for Br₂) |
 
 - **Nonmetals** show the **acids** of their oxides in the hydroxide row (S: H₂SO₃, H₂SO₄), as Vietnamese textbooks do.
 - **Formulas are links:** clicking one opens it in the lab.
@@ -1822,6 +1824,13 @@ Each step is played and committed before the next one starts.
 - O²⁻ is not on the chart, because school charts leave oxides out.
 - More rules were needed to explain every cell: **H⁺ (acids): all soluble**, and, with "Show all", F⁻, NO₂⁻ and the acid-salt anions.
 - A solid's colour is shown only when it's a well-known one (`data/appearance.json`). The others show none rather than a guess.
+
+**Settled while building the table (O-2):**
+- Cells show the symbol and number, plus the name when the window is big enough to read it. Learn pages use the whole window (up to 1840 px), unlike the quizzes.
+- 36 elements have valences and compounds (`data/school.json`). Noble gases say they hardly react; the rest say "not covered at school".
+- Chromium and manganese show both hydroxides and acids, since their high oxidation states form acids.
+- Formulas become links once the lab exists (O-3).
+- The whole table is always visible: cells shrink to fit and it never scrolls sideways, even on a phone. This replaces §O7's "the table scrolls". When cells get very small, the numbers show only in the sidebar.
 
 ---
 

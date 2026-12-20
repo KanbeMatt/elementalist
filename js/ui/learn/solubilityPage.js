@@ -7,7 +7,7 @@ import { buildChart, chartIons, RULES, solidColor } from '../../core/learn/solub
 // Kept between visits, e.g. after changing the language.
 const view = { showAll: false, hidden: false, revealed: new Set(), rule: null };
 
-/** @param env { app, t, sfx, main, ctx, practise } */
+/** @param env { app, t, sfx, main, ctx, practise, nav } */
 export function renderSolubilityPage(env) {
   const { app, t } = env;
   const chart = buildChart(app.chem);
@@ -170,12 +170,13 @@ export function renderSolubilityPage(env) {
   };
 
   clear(env.main()).append(h('section', { class: 'learn' },
+    env.nav(),
     h('div', { class: 'learn-head' },
-      h('div', {}, h('h2', {}, t('learn.solubility.name')), h('p', { class: 'muted' }, t('learn.solubility.desc'))),
+      h('p', { class: 'muted' }, t('learn.solubility.desc')),
       h('div', { class: 'learn-tools' },
         toggle(t('learn.sol.showAll'), view.showAll, setShowAll),
         toggle(t('learn.sol.hide'), view.hidden, setHidden),
-        h('button', { type: 'button', class: 'primary', onclick: () => env.practise('cl.solubility') }, t('learn.practise')))),
+        h('button', { type: 'button', class: 'primary', onclick: () => env.practise('compounds', 'cl.solubility') }, t('learn.practise')))),
     h('div', { class: 'sol-layout' },
       h('div', { class: 'sol-main' },
         h('div', { class: 'card sol-scroll' }, table),

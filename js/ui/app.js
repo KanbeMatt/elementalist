@@ -16,11 +16,13 @@ import { withoutTimer } from '../core/powerups.js';
 import { soundsFor, tickFor } from '../core/sfx.js';
 import { startChain } from './chainScreen.js';
 import { renderSolubilityPage } from './learn/solubilityPage.js';
+import { renderTablePage } from './learn/tablePage.js';
 
 const app = {
   elements: [],
   chem: null,
   appearance: null, // colours of solids (SPEC §O6)
+  school: null, // valences, oxides and hydroxides per element (SPEC §O3)
   i18n: null,
   fallbackLocale: null,
   progress: null,
@@ -94,24 +96,32 @@ async function setLanguage(lang) {
 
 // ---------- Learn pages and addresses (SPEC §O2) ----------
 
-const LEARN_PAGES = { solubility: renderSolubilityPage };
+const LEARN_PAGES = { table: renderTablePage, solubility: renderSolubilityPage };
+// The page that helps with each mode.
+const PAGE_FOR_MODE = { locate: 'table', identify: 'table', compounds: 'solubility', chain: 'solubility' };
 // Categories the solubility chart helps with.
 const NEEDS_SOLUBILITY = ['cl.solubility', 'cl.react', 'rx.acidSalt', 'rx.baseSalt'];
 
-/** Shows whatever the address says: #learn/solubility, or the setup screen. Ignored during a round. */
+/** Shows whatever the address says: #learn/table/Fe, #learn/solubility, or the setup screen. Ignored during a round. */
 function route() {
   if (app.round) {
     history.replaceState(null, '', location.pathname);
     return;
   }
-  const page = location.hash.match(/^#learn\/(\w+)/)?.[1] ?? '';
+  const [, page = '', arg = null] = location.hash.match(/^#learn\/(\w+)(?:\/(\w+))?/) ?? [];
   if (!Object.hasOwn(LEARN_PAGES, page)) {
     renderSetup();
     return;
   }
   app.page = page;
   renderHeader();
-  LEARN_PAGES[page]({ app, t, sfx, main, ctx, practise });
+  LEARN_PAGES[page]({ app, t, sfx, main, ctx, practise, arg, nav: learnNav });
+}
+
+/** Links between the Learn pages, at the top of each one. */
+function learnNav() {
+  return h('nav', { class: 'learn-nav', 'aria-label': t('header.learn') }, Object.keys(LEARN_PAGES).map((id) =>
+    h('button', { type: 'button', 'aria-current': id === app.page ? 'page' : null, onclick: () => go(id) }, t(`learn.${id}.name`))));
 }
 
 function go(page = null) {
@@ -122,16 +132,17 @@ function go(page = null) {
 }
 window.addEventListener('popstate', route); // Back, Forward, and an address typed by hand
 
-/** A round of one Compounds category, without changing the player's own setup. */
-function practise(option) {
+/** A round of one mode (optionally just one of its categories), without changing the player's own setup. */
+function practise(modeId, option = null) {
   app.ownSettings ??= structuredClone(app.settings);
-  const compounds = getMode('compounds');
+  const mode = getMode(modeId);
+  const difficulties = mode.difficulties ?? DIFFICULTIES;
   Object.assign(app.settings, {
-    mode: 'compounds',
+    mode: modeId,
     length: 10,
-    difficulty: compounds.difficulties.includes(app.settings.difficulty) ? app.settings.difficulty : 'hard',
-    options: { ...app.settings.options, compounds: Object.fromEntries(compounds.options.map((o) => [o.id, o.id === option])) },
+    difficulty: difficulties.includes(app.settings.difficulty) ? app.settings.difficulty : 'hard',
   });
+  if (option) app.settings.options = { ...app.settings.options, [modeId]: Object.fromEntries(mode.options.map((o) => [o.id, o.id === option])) };
   app.page = null;
   history.pushState(null, '', location.pathname);
   startRound();
@@ -141,6 +152,7 @@ function practise(option) {
 
 function renderHeader() {
   document.title = t('app.title');
+  document.body.classList.toggle('is-learn', Boolean(app.page)); // Learn pages use the whole window
   const header = clear(document.getElementById('header'));
   const select = h('select', {
     id: 'language',
@@ -153,7 +165,7 @@ function renderHeader() {
   header.append(
     h('div', { class: 'brand' }, h('h1', {}, t('app.title')), h('p', { class: 'tagline' }, t('app.tagline'))),
     h('nav', { class: 'tabs', 'aria-label': t('header.nav') },
-      [['play', null], ['learn', 'solubility']].map(([id, page]) => h('button', {
+      [['play', null], ['learn', 'table']].map(([id, page]) => h('button', {
         type: 'button',
         class: 'tab',
         'aria-current': (id === 'learn') === Boolean(app.page) ? 'page' : null,
@@ -367,8 +379,7 @@ function renderSetup() {
     problem && h('p', { class: 'error', role: 'alert' }, t(problem)),
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'primary big', disabled: Boolean(problem), onclick: startRound }, t('setup.start')),
-      ['compounds', 'chain'].includes(mode.id)
-        && h('button', { type: 'button', onclick: () => go('solubility') }, t('learn.first', { page: t('learn.solubility.name') }))),
+      h('button', { type: 'button', onclick: () => go(PAGE_FOR_MODE[mode.id]) }, t('learn.first', { page: t(`learn.${PAGE_FOR_MODE[mode.id]}.name`) }))),
   ));
 }
 
@@ -759,7 +770,10 @@ function renderResults() {
   renderHeader();
   const c = ctx();
   const toPractise = summary.stillWrong.map((q) =>
-    h('li', {}, h('span', { class: 'muted' }, round.mode.prompt(q, app.i18n, c)), ' → ', h('strong', {}, round.mode.answerText(q, c))));
+    h('li', {}, h('span', { class: 'muted' }, round.mode.prompt(q, app.i18n, c)), ' → ',
+      round.mode.ui === 'table' // Locate and Identify: the answer opens that element in the table (SPEC §O2)
+        ? h('button', { type: 'button', class: 'link to-element', onclick: () => go(`table/${app.elements[q.answer - 1].symbol}`) }, round.mode.answerText(q, c))
+        : h('strong', {}, round.mode.answerText(q, c))));
   clear(main()).append(h('section', { class: 'card results' },
     h('h2', {}, t('results.finalTitle')),
     isNew.points && h('p', { class: 'badge good' }, t('results.newBest')),
@@ -818,13 +832,14 @@ document.addEventListener('keydown', (e) => {
 
 async function init() {
   try {
-    const [elements, en, ions, compounds, reactions, appearance] = await Promise.all([
+    const [elements, en, ions, compounds, reactions, appearance, school] = await Promise.all([
       loadJson('data/elements.json'), loadJson('locales/en.json'),
       loadJson('data/ions.json'), loadJson('data/compounds.json'), loadJson('data/reactions.json'),
-      loadJson('data/appearance.json'),
+      loadJson('data/appearance.json'), loadJson('data/school.json'),
     ]);
     app.elements = elements;
     app.appearance = appearance;
+    app.school = school;
     app.chem = buildChem({ ions, compounds, reactions });
     app.fallbackLocale = en;
     app.progress = createProgress(window.localStorage, { missedWeight: config.MISSED_ITEM_WEIGHT });

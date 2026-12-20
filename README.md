@@ -20,6 +20,7 @@ data/elements.json        118 elements: position, family, masses (no names)
 data/ions.json            cations/anions with charges and difficulty levels
 data/compounds.json       nonmetal oxides, acids, exclusion rules
 data/appearance.json      colours of solids
+data/school.json          per element: type, state, valences, oxides, hydroxides, acids
 data/reactions.json       reactivity series, curated acid + salt and oxidising-acid reactions
 locales/en.json, vi.json  all UI text, element names, ion/compound names
 js/config.js              timer length, round lengths, variant mix, languages
@@ -38,7 +39,7 @@ js/core/                  pure game logic, tested in Node
   sfx.js                  which sounds an answer makes
   progress.js             best scores, missed items, language, sound settings (localStorage)
   i18n.js                 translations and number formatting
-js/core/learn/            Learn pages' logic (solubility chart and rules)
+js/core/learn/            Learn pages' logic (solubility chart and rules, element info)
 js/ui/                    browser UI (app screens, table view, timer, sound)
   sound.js, sounds.js     synthesized sound effects (Web Audio, no files)
 scripts/serve.js          tiny static server for local dev
