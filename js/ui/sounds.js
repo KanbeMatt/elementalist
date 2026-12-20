@@ -78,6 +78,13 @@ export const SOUNDS = {
   /** The player's own button presses (Start, Next). */
   click: [{ f: 1200, t: 0, d: 0.02, wave: 'square', v: 0.06 }],
 
+  /** Lab: a puzzle piece clicks into place; two ions that don't fit bounce apart. */
+  'lab.snap': [
+    { noise: true, t: 0, d: 0.03, v: 0.16, filter: 3500, filterTo: 1200 },
+    { f: 520, to: 780, t: 0.01, d: 0.06, wave: 'triangle', v: 0.2 },
+  ],
+  'lab.bounce': [{ f: 240, to: 120, t: 0, d: 0.16, wave: 'triangle', v: 0.28 }],
+
   /** End of the round: three notes. */
   roundEnd: [523.25, 659.25, 783.99].map((f, i) => ({ f, t: i * 0.12, d: i === 2 ? 0.4 : 0.14, wave: 'square', v: 0.18 })),
 

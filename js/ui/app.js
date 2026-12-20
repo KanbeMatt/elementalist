@@ -17,6 +17,7 @@ import { soundsFor, tickFor } from '../core/sfx.js';
 import { startChain } from './chainScreen.js';
 import { renderSolubilityPage } from './learn/solubilityPage.js';
 import { renderTablePage } from './learn/tablePage.js';
+import { renderLabPage } from './learn/labPage.js';
 
 const app = {
   elements: [],
@@ -24,6 +25,7 @@ const app = {
   appearance: null, // colours of solids (SPEC §O6)
   school: null, // valences, oxides and hydroxides per element (SPEC §O3)
   i18n: null,
+  locales: {}, // every language: the lab accepts names in all of them (SPEC §O4)
   fallbackLocale: null,
   progress: null,
   settings: {
@@ -86,9 +88,8 @@ async function loadJson(url) {
   return res.json();
 }
 
-async function setLanguage(lang) {
-  const locale = lang === 'en' ? app.fallbackLocale : await loadJson(`locales/${lang}.json`);
-  app.i18n = createI18n(locale, app.fallbackLocale);
+function setLanguage(lang) {
+  app.i18n = createI18n(app.locales[lang], app.fallbackLocale);
   app.progress.language = lang;
   document.documentElement.lang = lang;
   renderHeader();
@@ -96,26 +97,33 @@ async function setLanguage(lang) {
 
 // ---------- Learn pages and addresses (SPEC §O2) ----------
 
-const LEARN_PAGES = { table: renderTablePage, solubility: renderSolubilityPage };
+const LEARN_PAGES = { table: renderTablePage, lab: renderLabPage, solubility: renderSolubilityPage };
 // The page that helps with each mode.
-const PAGE_FOR_MODE = { locate: 'table', identify: 'table', compounds: 'solubility', chain: 'solubility' };
+const PAGE_FOR_MODE = { locate: 'table', identify: 'table', compounds: 'lab', chain: 'solubility' };
 // Categories the solubility chart helps with.
 const NEEDS_SOLUBILITY = ['cl.solubility', 'cl.react', 'rx.acidSalt', 'rx.baseSalt'];
 
-/** Shows whatever the address says: #learn/table/Fe, #learn/solubility, or the setup screen. Ignored during a round. */
+/** Names in every language, the current one first. */
+function languages() {
+  const numberBySymbol = new Map(app.elements.map((e) => [e.symbol, e.number]));
+  return [app.i18n, ...config.LANGUAGES.filter((l) => l !== app.i18n.locale).map((l) => createI18n(app.locales[l], app.fallbackLocale))]
+    .map((i18n) => ({ chem: i18n.chem, elementNames: (symbol) => i18n.elementNames(numberBySymbol.get(symbol)) }));
+}
+
+/** Shows whatever the address says: #learn/table/Fe, #learn/lab/NaCl, #learn/solubility, or the setup screen. Ignored during a round. */
 function route() {
   if (app.round) {
     history.replaceState(null, '', location.pathname);
     return;
   }
-  const [, page = '', arg = null] = location.hash.match(/^#learn\/(\w+)(?:\/(\w+))?/) ?? [];
+  const [, page = '', arg = null] = location.hash.match(/^#learn\/(\w+)(?:\/([\w()]+))?/) ?? [];
   if (!Object.hasOwn(LEARN_PAGES, page)) {
     renderSetup();
     return;
   }
   app.page = page;
   renderHeader();
-  LEARN_PAGES[page]({ app, t, sfx, main, ctx, practise, arg, nav: learnNav });
+  LEARN_PAGES[page]({ app, t, sfx, main, ctx, practise, languages, go, arg, nav: learnNav });
 }
 
 /** Links between the Learn pages, at the top of each one. */
@@ -157,8 +165,8 @@ function renderHeader() {
   const select = h('select', {
     id: 'language',
     disabled: Boolean(app.round), // language can't change mid-round
-    onchange: async (e) => {
-      await setLanguage(e.target.value);
+    onchange: (e) => {
+      setLanguage(e.target.value);
       route();
     },
   }, config.LANGUAGES.map((l) => h('option', { value: l, selected: l === app.i18n.locale }, t(`lang.${l}`))));
@@ -832,16 +840,17 @@ document.addEventListener('keydown', (e) => {
 
 async function init() {
   try {
-    const [elements, en, ions, compounds, reactions, appearance, school] = await Promise.all([
-      loadJson('data/elements.json'), loadJson('locales/en.json'),
-      loadJson('data/ions.json'), loadJson('data/compounds.json'), loadJson('data/reactions.json'),
+    const [elements, ions, compounds, reactions, appearance, school, ...locales] = await Promise.all([
+      loadJson('data/elements.json'), loadJson('data/ions.json'), loadJson('data/compounds.json'), loadJson('data/reactions.json'),
       loadJson('data/appearance.json'), loadJson('data/school.json'),
+      ...config.LANGUAGES.map((l) => loadJson(`locales/${l}.json`)),
     ]);
     app.elements = elements;
     app.appearance = appearance;
     app.school = school;
     app.chem = buildChem({ ions, compounds, reactions });
-    app.fallbackLocale = en;
+    app.locales = Object.fromEntries(config.LANGUAGES.map((l, i) => [l, locales[i]]));
+    app.fallbackLocale = app.locales.en;
     app.progress = createProgress(window.localStorage, { missedWeight: config.MISSED_ITEM_WEIGHT });
     app.sound = createSound({ ...config.SOUND, ...(app.progress.sound ?? {}) });
     const savedSettings = app.progress.settings;
@@ -855,7 +864,7 @@ async function init() {
     // First visit: follow the browser language if we have it (SPEC §E6).
     const browser = (navigator.language ?? '').slice(0, 2).toLowerCase();
     const first = config.LANGUAGES.includes(browser) ? browser : config.DEFAULT_LANGUAGE;
-    await setLanguage(config.LANGUAGES.includes(saved) ? saved : first);
+    setLanguage(config.LANGUAGES.includes(saved) ? saved : first);
     route();
   } catch (err) {
     console.error(err);

@@ -42,8 +42,9 @@ function categoryOf(anionId) {
   return 'salt';
 }
 
-function isExcluded(rules, cationId, anionId) {
-  return rules.some((r) => {
+/** The rule that says a pair doesn't exist, if any. */
+function exclusionFor(rules, cationId, anionId) {
+  return rules.find((r) => {
     const cationHit = r.cations ? r.cations.includes(cationId) : r.cationsExcept ? !r.cationsExcept.includes(cationId) : true;
     const anionHit = r.anions ? r.anions.includes(anionId) : r.anionsExcept ? !r.anionsExcept.includes(anionId) : true;
     return cationHit && anionHit;
@@ -113,10 +114,12 @@ export function buildChem({ ions, compounds: compoundData, reactions: reactionDa
   const anions = new Map(ions.anions.map((i) => [i.id, i]));
   const species = new Map(); // formula → compound / species
 
+  const exclusion = (cationId, anionId) => exclusionFor(compoundData.exclude, cationId, anionId) ?? null;
+
   // Ionic compounds: metal oxides, bases, salts.
   for (const cation of ions.cations) {
     for (const anion of ions.anions) {
-      if (isExcluded(compoundData.exclude, cation.id, anion.id)) continue;
+      if (exclusion(cation.id, anion.id)) continue;
       const c = ionicCompound(cation, anion);
       if (!species.has(c.formula)) species.set(c.formula, c);
     }
@@ -158,7 +161,7 @@ export function buildChem({ ions, compounds: compoundData, reactions: reactionDa
 
   const get = (f) => species.get(f);
   const ionic = (cationId, anionId) => {
-    if (isExcluded(compoundData.exclude, cationId, anionId)) return null;
+    if (exclusion(cationId, anionId)) return null;
     return species.get(ionicCompound(cations.get(cationId), anions.get(anionId)).formula) ?? null;
   };
 
@@ -261,6 +264,8 @@ export function buildChem({ ions, compounds: compoundData, reactions: reactionDa
       return reactPairs.filter((p) => levelIndex(p.level) <= levelIndex(level));
     },
     get,
+    /** For the lab (SPEC §O4): the compound of two ions, the rule against it, and how it would be written. */
+    ionic, exclusion, ionicCompound,
     /** Compounds of a category (oxide/acid/base/salt) available at a difficulty. */
     compoundsFor(category, level) {
       return [...species.values()].filter((s) => s.category === category && levelIndex(s.level) <= levelIndex(level));

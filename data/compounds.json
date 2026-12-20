@@ -29,13 +29,14 @@
 
   "amphotericOxides": ["Al2O3", "ZnO", "Cr2O3", "PbO", "SnO", "SnO2"],
   "exclude": [
-    { "note": "carbonates/sulfites of +3/+4 metals don't exist", "cations": ["Al^3+", "Fe^3+", "Cr^3+", "Sn^4+"], "anions": ["CO3^2-", "SO3^2-"] },
-    { "note": "CuCO3 is a basic carbonate; Cu2+ oxidises I- to CuI", "cations": ["Cu^2+"], "anions": ["CO3^2-", "I^-"] },
-    { "note": "Fe3+ oxidises I-", "cations": ["Fe^3+"], "anions": ["I^-"] },
-    { "note": "copper(I): only halides, oxide and sulfide", "cations": ["Cu^+"], "anionsExcept": ["Cl^-", "Br^-", "I^-", "O^2-", "S^2-"] },
-    { "note": "acid salts only for these metals", "cationsExcept": ["Li^+", "Na^+", "K^+", "NH4^+", "Mg^2+", "Ca^2+", "Ba^2+"], "anions": ["HCO3^-", "HSO4^-", "H2PO4^-", "HPO4^2-"] },
-    { "note": "no ammonium oxide; NH4OH is ammonia solution", "cations": ["NH4^+"], "anions": ["O^2-", "OH^-"] },
-    { "note": "unstable hydroxides", "cations": ["Ag^+", "Cu^+", "Hg^2+"], "anions": ["OH^-"] }
+    { "id": "carbonate3", "note": "carbonates/sulfites of +3/+4 metals don't exist", "cations": ["Al^3+", "Fe^3+", "Cr^3+", "Sn^4+"], "anions": ["CO3^2-", "SO3^2-"] },
+    { "id": "copperCarbonate", "note": "CuCO3 is a basic carbonate", "cations": ["Cu^2+"], "anions": ["CO3^2-"] },
+    { "id": "copperIodide", "note": "Cu2+ oxidises I- to CuI", "cations": ["Cu^2+"], "anions": ["I^-"] },
+    { "id": "ironIodide", "note": "Fe3+ oxidises I-", "cations": ["Fe^3+"], "anions": ["I^-"] },
+    { "id": "copperI", "note": "copper(I): only halides, oxide and sulfide", "cations": ["Cu^+"], "anionsExcept": ["Cl^-", "Br^-", "I^-", "O^2-", "S^2-"] },
+    { "id": "acidSalt", "note": "acid salts only for these metals", "cationsExcept": ["Li^+", "Na^+", "K^+", "NH4^+", "Mg^2+", "Ca^2+", "Ba^2+"], "anions": ["HCO3^-", "HSO4^-", "H2PO4^-", "HPO4^2-"] },
+    { "id": "ammonium", "note": "no ammonium oxide; NH4OH is ammonia solution", "cations": ["NH4^+"], "anions": ["O^2-", "OH^-"] },
+    { "id": "hydroxide", "note": "unstable hydroxides", "cations": ["Ag^+", "Cu^+", "Hg^2+"], "anions": ["OH^-"] }
   ],
 
   "gasesNote": "Gases at 25 °C and 1 bar, for mole calculations only (SPEC §N3). N2, NH3 and CH4 appear nowhere else.",

@@ -1832,6 +1832,16 @@ Each step is played and committed before the next one starts.
 - Formulas become links once the lab exists (O-3).
 - The whole table is always visible: cells shrink to fit and it never scrolls sideways, even on a phone. This replaces §O7's "the table scrolls". When cells get very small, the numbers show only in the sidebar.
 
+**Settled while building the lab, part 1 (O-3):**
+- Holes and tabs sit on one edge, so a finished block is always two flush columns: cations left, anions right.
+- **Clicking works like dragging:** click one ion, then an opposite one. Dragging a piece off the bench removes it.
+- The finished block rests about 2 seconds, then becomes a card. A small picture of it stays in the side panel, and "Build it again" replays it.
+- **H⁺ + OH⁻** (or O²⁻) makes water. H⁺ with an acid-salt anion (HCO₃⁻ …) is refused, with a tip to use the anion without H.
+- **Typed mistakes are explained:** a pair that doesn't exist gives its reason (AgOH), and wrong numbers or a missing (II) offer the real compounds (FeCl → FeCl₂, FeCl₃).
+- An ion with its charge can be typed too (`SO4 2-`).
+- The typing box knows only the substances the quizzes use. Formulas in the table's sidebar are links only when the lab has them.
+- Compounds' "Learn first" button now opens the lab.
+
 ---
 
 # Part C — Later ideas

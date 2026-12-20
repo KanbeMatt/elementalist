@@ -13,7 +13,7 @@ const COLOR_BY = {
   state: { keys: STATES, of: (el, school) => elementState(school, el), label: 'learn.state' },
 };
 
-/** @param env { app, t, sfx, main, practise, nav, arg } arg: a symbol from the address (#learn/table/Fe) */
+/** @param env { app, t, sfx, main, practise, nav, go, arg } arg: a symbol from the address (#learn/table/Fe) */
 export function renderTablePage(env) {
   const { app, t } = env;
   const { elements, school } = app;
@@ -30,6 +30,11 @@ export function renderTablePage(env) {
   const wideRow = (label, items) => [h('dt', { class: 'is-wide' }, t(label)), h('dd', { class: 'is-wide' }, list(items))];
   const signed = (n) => (n > 0 ? `+${n}` : `−${-n}`);
 
+  /** A formula that opens in the lab, when the lab has that substance (SPEC §O3). */
+  const labLink = (formula, text = display(formula)) => (app.chem.get(formula)
+    ? h('button', { type: 'button', class: 'to-lab', title: t('learn.openLab', { formula: display(formula) }), onclick: () => env.go(`lab/${formula}`) }, text)
+    : text);
+
   function compoundItem(c) {
     const notes = [
       c.type && t(`learn.oxide.${c.type}`),
@@ -37,7 +42,7 @@ export function renderTablePage(env) {
       c.color && t(`color.${c.color}`),
     ].filter(Boolean).join(', ');
     return h('li', {},
-      h('strong', {}, display(c.formula)),
+      h('strong', {}, labLink(c.formula)),
       c.color && h('span', { class: 'swatch-solid is-small', style: { background: app.appearance.colors[c.color] } }),
       h('span', { class: 'el-cname' }, c.name, notes && h('span', { class: 'el-note' }, ` · ${notes}`)));
   }
@@ -62,7 +67,7 @@ export function renderTablePage(env) {
         row('learn.el.mass', mass),
         row('learn.el.type', info.state === 'unknown' ? t(`learn.type.${info.type}`)
           : t('learn.el.typeState', { type: t(`learn.type.${info.type}`), state: t(`learn.state.${info.state}`).toLocaleLowerCase(app.i18n.locale) })),
-        info.forms.length > 0 && row('learn.el.substance', info.forms.map((f) => display(f.formula) + (f.form ? ` (${t(`form.${f.form}`)})` : '')).join(', ')),
+        info.forms.length > 0 && row('learn.el.substance', info.forms.map((f, i) => [i > 0 && ', ', labLink(f.formula), f.form && ` (${t(`form.${f.form}`)})`]).flat()),
         info.valences.length > 0 && row('learn.el.valences', info.valences.join(', ')),
         info.ox.length > 0 && row('learn.el.ox', info.ox.map(signed).join(', ')),
         info.ions.length > 0 && row('learn.el.ions', info.ions.map((i) => displayIon(i.formula, i.charge)).join(', ')),
@@ -70,7 +75,7 @@ export function renderTablePage(env) {
         info.hydroxides.length > 0 && wideRow('learn.el.hydroxides', info.hydroxides),
         info.acids.length > 0 && wideRow('learn.el.acids', info.acids),
         info.sources.length > 0 && [h('dt', { class: 'is-wide' }, t('learn.el.sources')), h('dd', { class: 'is-wide el-sources' }, info.sources.map((s) =>
-          h('span', { class: 'el-source' }, t(`mineral.${s.id}`), s.formula && h('strong', {}, ` ${display(s.formula)}`))))]),
+          h('span', { class: 'el-source' }, t(`mineral.${s.id}`), s.formula && h('strong', {}, ' ', labLink(s.formula)))))]),
     );
     if (!info.known) side.append(h('p', { class: 'muted el-none' }, t(info.type === 'nobleGas' ? 'learn.el.noble' : 'learn.el.notCovered')));
   }

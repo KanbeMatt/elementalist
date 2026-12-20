@@ -39,7 +39,7 @@ js/core/                  pure game logic, tested in Node
   sfx.js                  which sounds an answer makes
   progress.js             best scores, missed items, language, sound settings (localStorage)
   i18n.js                 translations and number formatting
-js/core/learn/            Learn pages' logic (solubility chart and rules, element info)
+js/core/learn/            Learn pages' logic (solubility chart and rules, element info, lab)
 js/ui/                    browser UI (app screens, table view, timer, sound)
   sound.js, sounds.js     synthesized sound effects (Web Audio, no files)
 scripts/serve.js          tiny static server for local dev

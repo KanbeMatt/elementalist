@@ -1,0 +1,537 @@
+// Learn: the lab, where ions join into compounds (SPEC §O4).
+import { h, clear } from '../dom.js';
+import { display, displayIon } from '../../core/chem/formula.js';
+import { compoundNames } from '../../core/chem/names.js';
+import { LEVELS } from '../../core/chem/chem.js';
+import { chartCell, solidColor } from '../../core/learn/solubilityChart.js';
+import { BENCH_LIMIT, chargeSum, combine, findSubstance, formulaParts, ionById, labIons, partsOf, suggest, suggestionIndex } from '../../core/learn/lab.js';
+import { blockSvg, ionSvg } from './pieces.js';
+
+// Kept between visits, e.g. after changing the language.
+// An item is { id, ion: ionId, x, y } or { id, formula, x, y }; x and y are its centre, 0–1 across the bench.
+const view = { level: 'medium', items: [], undo: [], selected: null, nextId: 1 };
+
+const DRAG_FROM = 6; // px: a shorter move is a click
+const FLY_MS = 480;
+const STAGGER_MS = 130;
+const ADMIRE_MS = 2200; // how long the finished block stays before it becomes a card
+
+const ionOfItem = (chem, item) => (item.ion ? ionById(chem, item.ion) : null);
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** @param env { app, t, sfx, main, ctx, practise, nav, languages, arg } arg: a formula from the address (#learn/lab/NaCl) */
+export function renderLabPage(env) {
+  const { app, t } = env;
+  const { chem } = app;
+  const { elementName } = env.ctx();
+  const languages = env.languages();
+  const index = suggestionIndex(chem, languages);
+  const nodes = new Map(); // item id → its element on the bench
+  const building = new Set(); // ids still showing the puzzle
+  const ionName = (ion) => app.i18n.chem.ions[ion.id]?.[0] ?? ion.formula;
+  const ionText = (ion) => displayIon(ion.formula, ion.charge);
+  const nameOf = (species) => compoundNames(species, app.i18n.chem, elementName).display;
+  const itemById = (id) => view.items.find((i) => i.id === id);
+
+  // ---------- Details ----------
+  const details = h('div', { class: 'lab-details', 'aria-live': 'polite' });
+  const say = (...lines) => clear(details).append(...lines.flat().filter(Boolean));
+  const line = (text, cls) => h('p', { class: cls }, text);
+
+  function formulaTitle(species, parts) {
+    const pieces = parts && formulaParts(parts);
+    return h('h3', {},
+      pieces ? pieces.map((p, i) => h('span', { class: `seg tone-${i + 1}` }, p)) : display(species.formula),
+      h('span', { class: 'sol-name' }, nameOf(species)));
+  }
+
+  /** How the charges decide the formula. */
+  function buildLines({ cation, anion, counts, units }) {
+    return [
+      h('p', { class: 'sol-ions' },
+        h('span', { class: 'seg tone-1' }, ionText(cation)), ` ${ionName(cation)} + `,
+        h('span', { class: 'seg tone-2' }, ionText(anion)), ` ${ionName(anion)}`),
+      line(t('lab.build', {
+        cation: ionText(cation), anion: ionText(anion), holes: cation.charge, tabs: -anion.charge, units, m: counts[0], n: counts[1],
+      })),
+      line(chargeSum({ cation, anion, counts }), 'lab-sum'),
+      h('div', { class: 'lab-mini' }, blockSvg({ cation, anion, counts, units }).svg),
+      [cation, anion].map((ion, i) => ion.polyatomic && counts[i] > 1
+        && line(t('explain.brackets', { group: display(ion.formula), count: counts[i], name: ionName(ion) }))),
+    ].flat();
+  }
+
+  function kindLine(species, parts) {
+    if (species.formula === 'H2O') return t('lab.kind.water');
+    if (species.kind === 'element') return t('lab.kind.metal');
+    if (species.kind === 'molecular') return t('lab.kind.molecular');
+    if (!parts) return t('lab.kind.simple');
+    return parts.anion.acidSalt
+      ? t('explain.type.acidSalt', { formula: display(species.formula), anion: ionText(parts.anion) })
+      : t(`explain.type.${species.category}`);
+  }
+
+  function propertyLines(species, parts) {
+    const lines = [];
+    if (species.oxideType) lines.push(line(t(`explain.oxide.${species.oxideType}`, { formula: display(species.formula) })));
+    if (species.unstable) {
+      return [...lines, line(t('lab.unstable', { formula: display(species.formula), products: species.unstable.map(display).join(' + ') }), 'lab-warn')];
+    }
+    if (!parts || species.formula === 'H2O') return lines;
+    // Schools leave oxides out of the solubility table, so nothing is claimed about them.
+    const { status } = parts.anion.id === 'O^2-' ? { status: null } : chartCell(chem, parts.cation.id, parts.anion.id);
+    if (status === 'none') lines.push(line(t('lab.breaksInWater', { formula: display(species.formula) }), 'lab-warn'));
+    else if (status) lines.push(h('p', { class: `sol-status st-${status}` }, t(`learn.sol.${status}`)));
+    const color = status === 'soluble' ? null : solidColor(app.appearance, species.formula);
+    if (color) {
+      lines.push(h('p', { class: 'sol-color' },
+        h('span', { class: 'swatch-solid', style: { background: app.appearance.colors[color] } }),
+        t('learn.sol.color', { color: t(`color.${color}`) })));
+    }
+    return lines;
+  }
+
+  /** @param made the ions just joined: needed for water, which isn't taken apart otherwise */
+  function showSpecies(species, made = partsOf(chem, species)) {
+    say(formulaTitle(species, made), made && buildLines(made), line(kindLine(species, made), 'muted'), propertyLines(species, made));
+  }
+
+  function showIon(ion) {
+    const cation = ion.charge > 0;
+    say(
+      h('h3', {}, h('span', { class: `seg tone-${cation ? 1 : 2}` }, ionText(ion)), h('span', { class: 'sol-name' }, ionName(ion))),
+      line(t(cation ? 'lab.cation' : 'lab.anion', { ion: ionText(ion), n: Math.abs(ion.charge) })),
+      line(t(cation ? 'lab.nextAnion' : 'lab.nextCation'), 'muted'));
+  }
+
+  function showRefusal({ reason, cation, anion }) {
+    say(
+      cation && h('h3', {}, h('span', { class: 'seg tone-1' }, ionText(cation)), ' + ', h('span', { class: 'seg tone-2' }, ionText(anion))),
+      line(t(cation ? 'lab.noPair' : 'lab.repel'), 'lab-warn'),
+      line(t(`lab.why.${reason}`)));
+  }
+
+  function showSelected() {
+    const item = itemById(view.selected);
+    if (!item) say(line(t('lab.start')), line(t('lab.startTyping'), 'muted'));
+    else if (item.ion) showIon(ionOfItem(chem, item));
+    else showSpecies(chem.get(item.formula), item.made ? combine(chem, ...item.made) : undefined);
+  }
+
+  // ---------- Bench ----------
+  const bench = h('div', { class: 'lab-bench', role: 'group', 'aria-label': t('lab.bench') });
+  const empty = h('p', { class: 'lab-empty muted' }, t('lab.empty'));
+  const undoButton = h('button', { type: 'button', onclick: undo }, t('lab.undo'));
+  const clearButton = h('button', { type: 'button', onclick: () => { change([]); select(null); } }, t('lab.clear'));
+  const removeButton = h('button', { type: 'button', onclick: () => remove(view.selected) }, t('lab.remove'));
+  const againButton = h('button', { type: 'button', onclick: () => rebuild(view.selected) }, t('lab.again'));
+
+  /** Every change to the bench goes through here, so it can be undone. */
+  function change(items) {
+    view.undo = [...view.undo.slice(-49), view.items];
+    view.items = items;
+    sync();
+  }
+
+  function undo() {
+    if (!view.undo.length) return;
+    env.sfx('click');
+    view.items = view.undo.pop();
+    building.clear();
+    for (const el of nodes.values()) el.remove();
+    nodes.clear();
+    sync();
+    select(itemById(view.selected) ? view.selected : null);
+  }
+
+  function remove(id) {
+    if (!itemById(id)) return;
+    env.sfx('click');
+    change(view.items.filter((i) => i.id !== id));
+    select(null);
+  }
+
+  function select(id) {
+    view.selected = id;
+    for (const [key, el] of nodes) {
+      el.classList.toggle('is-selected', key === id);
+      el.setAttribute('aria-pressed', String(key === id));
+    }
+    updateTools();
+    showSelected();
+  }
+
+  function updateTools() {
+    const item = itemById(view.selected);
+    undoButton.disabled = !view.undo.length;
+    clearButton.disabled = !view.items.length;
+    removeButton.disabled = !item;
+    againButton.disabled = !item || Boolean(item.ion) || !madeOf(item);
+  }
+
+  /** The two ions a card was, or can be, built from. */
+  const madeOf = (item) => (item.made ? combine(chem, ...item.made) : partsOf(chem, chem.get(item.formula)));
+
+  const cardOf = (species) => h('span', { class: `lab-card cat-${species.category ?? 'simple'}` },
+    h('strong', {}, display(species.formula)), h('span', {}, nameOf(species)));
+
+  /** Draws what's missing, removes what's gone, and puts everything in its place. */
+  function sync() {
+    for (const [id, el] of nodes) {
+      if (itemById(id)) continue;
+      el.remove();
+      nodes.delete(id);
+      building.delete(id);
+    }
+    for (const item of view.items) {
+      if (!nodes.has(item.id)) {
+        const ion = ionOfItem(chem, item);
+        const el = h('button', {
+          type: 'button', class: 'lab-item',
+          'aria-label': ion ? `${ionText(ion)}, ${ionName(ion)}` : `${display(item.formula)}, ${nameOf(chem.get(item.formula))}`,
+          onkeydown: (e) => {
+            if (e.key === 'Delete' || e.key === 'Backspace') remove(item.id);
+          },
+          onclick: (e) => { if (e.detail === 0) pick(item.id); }, // keyboard; the mouse goes through drag()
+        }, ion ? ionSvg(ion) : cardOf(chem.get(item.formula)));
+        el.addEventListener('pointerdown', (e) => drag(e, item.id));
+        nodes.set(item.id, el);
+        bench.append(el);
+      }
+      place(item);
+    }
+    empty.hidden = view.items.length > 0;
+    updateTools();
+  }
+
+  /** Keeps an item fully on the bench, whatever the bench's size. */
+  function place({ id, x, y }) {
+    const el = nodes.get(id);
+    const inside = (at, size, room) => Math.min(Math.max(at * room, size / 2 + 4), Math.max(room - size / 2 - 4, size / 2 + 4));
+    el.style.left = `${inside(x, el.offsetWidth, bench.clientWidth)}px`;
+    el.style.top = `${inside(y, el.offsetHeight, bench.clientHeight)}px`;
+  }
+
+  /** A spot away from everything else, starting in the middle. */
+  function freeSpot() {
+    const spots = [0.5, 0.25, 0.75].flatMap((y) => [0.5, 0.3, 0.7, 0.12, 0.88].map((x) => ({ x, y })));
+    const gap = (s) => Math.min(...view.items.map((i) => Math.hypot((i.x - s.x) * bench.clientWidth, (i.y - s.y) * bench.clientHeight)), 170);
+    return spots.reduce((best, s) => (gap(s) > gap(best) ? s : best));
+  }
+
+  function add(item, at = freeSpot()) {
+    if (view.items.length >= BENCH_LIMIT) {
+      say(line(t('lab.full', { n: BENCH_LIMIT }), 'lab-warn'));
+      return null;
+    }
+    const added = { id: view.nextId++, ...item, ...at };
+    change([...view.items, added]);
+    select(added.id);
+    return added;
+  }
+
+  // ---------- Joining ----------
+
+  /** Two ions meet: they click together, or bounce apart with the reason. */
+  function join(idA, idB) {
+    const [a, b] = [itemById(idA), itemById(idB)];
+    const result = combine(chem, a.ion, b.ion);
+    if (!result.ok) {
+      bounce(a, b);
+      showRefusal(result);
+      return;
+    }
+    const card = {
+      id: view.nextId++, formula: result.species.formula, made: [result.cation.id, result.anion.id],
+      x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+    };
+    building.add(card.id);
+    change([...view.items.filter((i) => i !== a && i !== b), card]);
+    select(card.id);
+    build(card, result);
+  }
+
+  function bounce(a, b) {
+    env.sfx('lab.bounce');
+    const left = a.x <= b.x ? a : b;
+    const push = 110 / bench.clientWidth;
+    const middle = Math.min(Math.max((a.x + b.x) / 2, push), 1 - push);
+    const moved = view.items.map((i) => (i === a || i === b ? { ...i, x: middle + (i === left ? -push : push) } : i));
+    view.items = moved; // not an undo step: nothing was made
+    for (const i of [a, b]) {
+      nodes.get(i.id).classList.add('is-sliding');
+      setTimeout(() => nodes.get(i.id)?.classList.remove('is-sliding'), 350);
+    }
+    sync();
+  }
+
+  function rebuild(id) {
+    const item = itemById(id);
+    const parts = item && madeOf(item);
+    if (!parts || building.has(id)) return;
+    building.add(id);
+    build(item, parts);
+  }
+
+  /** The missing pieces fly in, the block rests a moment, then it shrinks to a card. */
+  async function build(item, parts) {
+    const el = nodes.get(item.id);
+    const { svg, pieces } = blockSvg(parts);
+    clear(el).append(svg);
+    el.classList.add('is-building');
+    place(item);
+    const alive = () => el.isConnected && building.has(item.id);
+    const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+    env.sfx('lab.snap');
+    if (!calm()) {
+      const missing = pieces.filter((p) => !p.first);
+      missing.forEach((p, i) => p.el.animate([
+        { transform: `translate(${p.cation ? -260 : 260}px, ${i % 2 ? 90 : -90}px) rotate(${p.cation ? -25 : 25}deg)`, opacity: 0 },
+        { opacity: 1, offset: 0.5 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: FLY_MS, delay: 250 + i * STAGGER_MS, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' }));
+      for (let i = 0; i < missing.length; i++) {
+        await wait(i ? STAGGER_MS : 250 + FLY_MS);
+        if (!alive()) return;
+        env.sfx('lab.snap');
+      }
+    }
+    el.classList.add('is-done');
+    await wait(ADMIRE_MS);
+    if (!alive()) return;
+    if (!calm()) {
+      await svg.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.35)', opacity: 0 }], { duration: 260, easing: 'ease-in' }).finished;
+      if (!alive()) return;
+    }
+    building.delete(item.id);
+    el.classList.remove('is-building', 'is-done');
+    clear(el).append(cardOf(chem.get(item.formula)));
+    place(itemById(item.id));
+  }
+
+  // ---------- Clicking and dragging ----------
+
+  /** Click one ion, then another: the same as dragging them together. */
+  function pick(id) {
+    const before = itemById(view.selected);
+    const item = itemById(id);
+    if (before?.ion && item.ion && before !== item) {
+      join(before.id, id);
+      return;
+    }
+    env.sfx('click');
+    select(before === item ? null : id);
+  }
+
+  /** A click on a tray piece puts it on the bench; if an opposite ion is selected there, they join. */
+  function fromTray(ion) {
+    const partner = itemById(view.selected);
+    const meets = partner?.ion && (ionOfItem(chem, partner).charge > 0) !== (ion.charge > 0);
+    const side = ion.charge > 0 ? -0.12 : 0.12;
+    const added = add({ ion: ion.id }, meets ? { x: Math.min(Math.max(partner.x + side, 0.05), 0.95), y: partner.y } : undefined);
+    if (!added) return;
+    if (meets) join(partner.id, added.id);
+    else env.sfx('click');
+  }
+
+  const touching = (a, b) => {
+    const [p, q] = [a, b].map((el) => el.getBoundingClientRect());
+    const near = 14;
+    return p.left < q.right + near && q.left < p.right + near && p.top < q.bottom + near && q.top < p.bottom + near;
+  };
+
+  /** The ion under a dragged one, if any. */
+  function target(id) {
+    const el = nodes.get(id);
+    if (!itemById(id)?.ion) return null;
+    return view.items.find((i) => i.id !== id && i.ion && touching(el, nodes.get(i.id))) ?? null;
+  }
+
+  function drag(e, id, { fresh = false } = {}) {
+    if (e.button !== 0) return;
+    const el = nodes.get(id);
+    const from = [e.clientX, e.clientY];
+    const start = itemById(id);
+    let moved = fresh;
+    if (!fresh) el.setPointerCapture?.(e.pointerId);
+
+    const isOutside = (ev) => {
+      const r = bench.getBoundingClientRect();
+      return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    };
+    const onMove = (ev) => {
+      if (ev.pointerId !== e.pointerId || !el.isConnected) return;
+      if (!moved && Math.hypot(ev.clientX - from[0], ev.clientY - from[1]) < DRAG_FROM) return;
+      moved = true;
+      el.classList.add('is-dragging');
+      const r = bench.getBoundingClientRect();
+      el.style.left = fresh ? `${ev.clientX - r.left}px` : `${start.x * r.width + ev.clientX - from[0]}px`;
+      el.style.top = fresh ? `${ev.clientY - r.top}px` : `${start.y * r.height + ev.clientY - from[1]}px`;
+      const hit = target(id);
+      for (const [key, node] of nodes) node.classList.toggle('is-target', key === hit?.id);
+    };
+    const onUp = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      for (const [type, fn] of listeners) window.removeEventListener(type, fn);
+      if (!el.isConnected) return;
+      for (const node of nodes.values()) node.classList.remove('is-target', 'is-dragging');
+      if (ev.type === 'pointercancel') {
+        place(itemById(id));
+        return;
+      }
+      if (!moved) {
+        pick(id);
+        return;
+      }
+      if (isOutside(ev)) { // dropped off the bench: taken away
+        if (fresh) {
+          undo();
+          select(null);
+        } else remove(id);
+        return;
+      }
+      const hit = target(id);
+      const r = bench.getBoundingClientRect();
+      const at = { x: parseFloat(el.style.left) / r.width, y: parseFloat(el.style.top) / r.height };
+      view.items = view.items.map((i) => (i.id === id ? { ...i, ...at } : i));
+      place(itemById(id));
+      if (hit) join(id, hit.id);
+      else select(id);
+    };
+    const listeners = [['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp]];
+    for (const [type, fn] of listeners) window.addEventListener(type, fn);
+    if (fresh) onMove(e);
+  }
+
+  /** Dragging out of the tray makes a new piece; on touch screens the tray scrolls instead, and a tap adds. */
+  function trayPointer(e, ion) {
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    const from = [e.clientX, e.clientY];
+    const stop = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+    const onMove = (ev) => {
+      if (Math.hypot(ev.clientX - from[0], ev.clientY - from[1]) < DRAG_FROM) return;
+      stop();
+      const added = add({ ion: ion.id }, { x: 0.5, y: 0.5 });
+      if (added) drag({ button: 0, pointerId: ev.pointerId, clientX: ev.clientX, clientY: ev.clientY }, added.id, { fresh: true });
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  }
+
+  // ---------- Tray ----------
+  const tray = h('div', { class: 'lab-tray' });
+
+  function drawTray() {
+    const { cations, anions } = labIons(chem, view.level);
+    const byCharge = (a, b) => Math.abs(a.charge) - Math.abs(b.charge); // 1, then 2, then 3
+    const group = (label, ions) => h('div', {},
+      h('h3', {}, t(label)),
+      h('div', { class: 'lab-pieces' }, ions.sort(byCharge).map((ion) => {
+        const b = h('button', { type: 'button', class: 'lab-piece', title: ionName(ion), 'aria-label': `${ionText(ion)}, ${ionName(ion)}`, onclick: () => fromTray(ion) }, ionSvg(ion));
+        b.addEventListener('pointerdown', (e) => trayPointer(e, ion));
+        return b;
+      })));
+    clear(tray).append(
+      h('div', { class: 'seg-switch', role: 'group', 'aria-label': t('lab.level') }, LEVELS.map((level) => h('button', {
+        type: 'button', 'aria-pressed': String(level === view.level), onclick: () => { view.level = level; drawTray(); },
+      }, t(`difficulty.${level}`)))),
+      group('lab.cations', cations), group('lab.anions', anions));
+  }
+
+  // ---------- Typing ----------
+  const options = h('ul', { class: 'lab-options', id: 'lab-options', role: 'listbox', hidden: true });
+  const input = h('input', {
+    type: 'text', class: 'el-search', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'lab-options', 'aria-autocomplete': 'list',
+    placeholder: t('lab.type'), 'aria-label': t('lab.type'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+    oninput: () => openOptions(suggest(input.value, index)),
+    onblur: () => openOptions([]),
+    onkeydown: (e) => {
+      const rows = [...options.children];
+      const at = rows.findIndex((r) => r.getAttribute('aria-selected') === 'true');
+      if (['ArrowDown', 'ArrowUp'].includes(e.key) && rows.length) {
+        e.preventDefault();
+        const next = e.key === 'ArrowDown' ? (at + 1) % rows.length : (at <= 0 ? rows.length : at) - 1;
+        rows.forEach((r, i) => r.setAttribute('aria-selected', String(i === next)));
+        input.setAttribute('aria-activedescendant', rows[next].id);
+      } else if (e.key === 'Escape') openOptions([]);
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (at >= 0) rows[at].dispatchEvent(new MouseEvent('mousedown'));
+        else submit(input.value);
+      }
+    },
+  });
+
+  function openOptions(list) {
+    clear(options).append(...list.map(({ species, label }, i) => h('li', {
+      role: 'option', id: `lab-option-${i}`, 'aria-selected': 'false',
+      onmousedown: (e) => { e.preventDefault(); done(); addSpecies(species); }, // before the box loses focus
+    }, h('strong', {}, display(species.formula)), h('span', {}, label))));
+    options.hidden = !list.length;
+    input.setAttribute('aria-expanded', String(list.length > 0));
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function done() {
+    input.value = '';
+    openOptions([]);
+  }
+
+  /** A typed compound of ions builds itself; anything else arrives as a card. */
+  function addSpecies(species) {
+    const added = add({ formula: species.formula });
+    if (!added) return;
+    if (partsOf(chem, species)) rebuild(added.id);
+    else env.sfx('click');
+  }
+
+  function submit(text) {
+    if (!text.trim()) return;
+    const found = findSubstance(text, chem, languages);
+    openOptions([]);
+    if (found?.type === 'species') {
+      done();
+      addSpecies(found.species);
+    } else if (found?.type === 'ion') {
+      done();
+      fromTray(found.ion);
+    } else if (found?.type === 'impossible') {
+      env.sfx('lab.bounce');
+      showRefusal({ ...combine(chem, found.cation.id, found.anion.id) });
+    } else if (found?.type === 'near') {
+      say(line(t('lab.near')), h('div', { class: 'lab-near' }, found.species.map((s) =>
+        h('button', { type: 'button', onclick: () => { done(); addSpecies(s); } }, display(s.formula), h('span', { class: 'sol-name' }, nameOf(s))))));
+    } else say(line(t('lab.unknown', { text: text.trim() }), 'lab-warn'), line(t('lab.unknownTip'), 'muted'));
+  }
+
+  // ---------- Page ----------
+  clear(env.main()).append(h('section', { class: 'learn learn-lab' },
+    env.nav(),
+    h('div', { class: 'lab-layout' },
+      h('div', { class: 'card lab-traybox' }, tray),
+      h('div', { class: 'lab-main' },
+        h('div', { class: 'learn-head' },
+          h('form', { class: 'lab-type', onsubmit: (e) => { e.preventDefault(); submit(input.value); } },
+            input, options, h('button', { type: 'submit' }, t('lab.add'))),
+          h('div', { class: 'learn-tools' }, undoButton, clearButton,
+            h('button', { type: 'button', class: 'primary', onclick: () => env.practise('compounds') }, t('learn.practise')))),
+        bench),
+      h('aside', { class: 'card lab-side' }, details, h('div', { class: 'lab-tools' }, againButton, removeButton)))));
+  bench.append(empty);
+  drawTray();
+  sync();
+  select(itemById(view.selected) ? view.selected : null);
+  new ResizeObserver(() => view.items.forEach((i) => nodes.has(i.id) && place(i))).observe(bench);
+
+  // Opened from a formula elsewhere: build it, then drop it from the address so a reload doesn't add another.
+  if (env.arg) {
+    history.replaceState(null, '', '#learn/lab');
+    submit(env.arg);
+  }
+}
