@@ -294,6 +294,13 @@
     { "r": [ "Ag", "HNO3" ], "book": "N11", "page": 55, "cond": "conc" },
     { "r": [ "Al", "NaOH" ], "book": "O12", "page": 123 },
     { "r": [ "Al2O3", "NaOH" ], "book": "O12", "page": 126 },
-    { "r": [ "Al(OH)3", "NaOH" ], "book": "O12", "page": 127 }
+    { "r": [ "Al(OH)3", "NaOH" ], "book": "O12", "page": 127 },
+    { "r": ["CH4", "Cl2"], "book": "H11", "page": 86 },
+    { "r": ["CH3Cl", "Cl2"], "book": "H11", "page": 86 },
+    { "r": ["CH2Cl2", "Cl2"], "book": "H11", "page": 86 },
+    { "r": ["CHCl3", "Cl2"], "book": "H11", "page": 86 },
+    { "r": ["CH4", "Cl2"], "book": "O9", "page": 115 },
+    { "r": ["CH4", "Cl2"], "book": "O11", "page": 103 },
+    { "r": ["C2H6", "Br2"], "book": "O11", "page": 105 }
   ]
 }

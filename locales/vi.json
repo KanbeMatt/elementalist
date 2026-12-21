@@ -878,7 +878,14 @@
     "lab.book.O12": "SGK cũ Hóa học 12",
     "lab.book.N10": "SGK cũ Hóa học 10 nâng cao",
     "lab.book.N11": "SGK cũ Hóa học 11 nâng cao",
-    "lab.book.N12": "SGK cũ Hóa học 12 nâng cao"
+    "lab.book.N12": "SGK cũ Hóa học 12 nâng cao",
+    "cond.light": "ánh sáng",
+    "lab.light": "Chiếu ánh sáng",
+    "lab.needsLight": "Chưa có gì xảy ra: trong bóng tối hỗn hợp này không phản ứng. Cần chiếu ánh sáng (hoặc đun nóng).",
+    "lab.rx.halogenation": "Phản ứng thế: ánh sáng làm Cl₂ (hoặc Br₂) tách ra, và nguyên tử halogen thay thế một nguyên tử H trong alkane. H tách ra dưới dạng HCl. Còn Cl₂ thì phản ứng thế tiếp tục: CH₃Cl → CH₂Cl₂ → CHCl₃ → CCl₄.",
+    "lab.gas.CH3Cl": "Khí CH₃Cl không màu",
+    "lab.gas.CH3Br": "Khí CH₃Br không màu",
+    "lab.gas.C2H5Cl": "Khí C₂H₅Cl không màu"
   },
   "chem": {
     "templates": {

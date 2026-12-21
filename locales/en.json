@@ -878,7 +878,14 @@
     "lab.book.O12": "old Chemistry 12",
     "lab.book.N10": "old Chemistry 10 (advanced)",
     "lab.book.N11": "old Chemistry 11 (advanced)",
-    "lab.book.N12": "old Chemistry 12 (advanced)"
+    "lab.book.N12": "old Chemistry 12 (advanced)",
+    "cond.light": "light",
+    "lab.light": "Shine light",
+    "lab.needsLight": "Nothing happens yet: in the dark this mixture doesn't react. It needs light (or heat).",
+    "lab.rx.halogenation": "Substitution: light splits Cl₂ (or Br₂), and the halogen takes the place of one H atom in the alkane. The H leaves as HCl. With more Cl₂ the swap goes on: CH₃Cl → CH₂Cl₂ → CHCl₃ → CCl₄.",
+    "lab.gas.CH3Cl": "CH₃Cl gas, colourless",
+    "lab.gas.CH3Br": "CH₃Br gas, colourless",
+    "lab.gas.C2H5Cl": "C₂H₅Cl gas, colourless"
   },
   "chem": {
     "templates": {

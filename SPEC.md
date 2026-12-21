@@ -1877,6 +1877,7 @@ Each step is played and committed before the next one starts.
 - A reaction found only there shows "📖 Not in the Kết nối tri thức books, but in: old Chemistry 11, p. 40 · …". The KNTT books always come first, and up to three pages are shown.
 - Found by matching scans, then checked by hand for the important ones: metals with HNO₃ (old Hóa học 11 p. 40, 11 nâng cao p. 50, Hóa học 12 nâng cao p. 172, 197, 199, 214) and Al with NaOH → NaAlO₂ (old Hóa học 12 p. 123, 126, 127). The scans lose many equations, so some reactions in these books may still say "Extension".
 - Al and Zn with dilute HNO₃ give N₂O or NH₄NO₃ in the old book, not the lab's NO, so those are not labelled. Zincates are in none of the books.
+- **Light as a condition:** alkanes with Cl₂ or Br₂ react only in light (Chemistry 11 p. 86). The lab says the mix needs light and offers "Shine light", which works like heating but without a flame, and writes "ánh sáng" over the arrow. Added: CH₄ → CH₃Cl → CH₂Cl₂ → CHCl₃ → CCl₄ with Cl₂, CH₄ + Br₂, and C₂H₆ with Cl₂ and Br₂.
 
 ---
 

@@ -54,7 +54,7 @@
   "solutions": { "blue": ["Cu^2+"], "paleGreen": ["Fe^2+"], "yellowBrown": ["Fe^3+"], "green": ["Ni^2+", "Cr^3+"] },
   "gases": {
     "all": ["H2", "O2", "Cl2", "CO2", "CO", "SO2", "SO3", "NO", "NO2", "NH3", "H2S",
-      "N2", "N2O", "O3", "F2", "CH4", "C2H2", "C2H4", "C2H6", "C3H8", "C4H10", "PH3", "SiF4", "SF6", "CF4", "COCl2"],
+      "N2", "N2O", "O3", "F2", "CH4", "C2H2", "C2H4", "C2H6", "C3H8", "C4H10", "PH3", "SiF4", "SF6", "CF4", "COCl2", "CH3Cl", "CH3Br", "C2H5Cl"],
     "colors": { "brown": ["NO2"], "yellowGreen": ["Cl2"], "paleYellow": ["F2"] }
   }
 }

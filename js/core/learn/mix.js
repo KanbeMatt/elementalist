@@ -110,7 +110,7 @@ export function buildMixes(chem, extra = { groups: [] }) {
       const inputs = inputsOf(equation.reactants);
       const key = keyOf(...inputs);
       const strength = STRENGTHS.find((s) => flags[s]);
-      const heat = flags.heat ? 'heat' : flags.cold ? null : condition;
+      const heat = flags.heat ? 'heat' : flags.light ? 'light' : flags.cold ? null : condition;
       if (strength) {
         // The entry that was there, if it says nothing, is about the dilute acid.
         for (const r of [...(reactions.get(key) ?? []), ...(none.get(key) ?? [])]) r.labels ??= { [flags[strength]]: 'dilute' };
@@ -276,7 +276,7 @@ export const solidLook = (appearance, formula, dry = false) => {
 export function effectsOf(chem, appearance, reaction) {
   const { reactants, products, condition } = reaction;
   const get = (f) => chem.get(f);
-  const heat = Boolean(condition);
+  const heat = Boolean(condition) && condition !== 'light'; // light: CH₄ + Cl₂
   const isGas = (f) => appearance.gases.all.includes(f) || reaction.gas === f;
   const dissolves = (f) => {
     const s = get(f);
@@ -305,7 +305,7 @@ export function effectsOf(chem, appearance, reaction) {
   // A solid that went into the water and left no other solid behind.
   const dissolved = wet && !solids.length
     ? reactants.filter((f) => f !== 'H2O' && !dissolves(f) && !isGas(f) && get(f).state !== 'l' && get(f).kind !== 'acid') : [];
-  return { wet, heat, dissolved, from: wet ? tint(reactants) : null, to: wet ? tint(products) : null, solids, gases, liquids, gasIn: reactants.some(isGas) };
+  return { wet, heat, light: condition === 'light', dissolved, from: wet ? tint(reactants) : null, to: wet ? tint(products) : null, solids, gases, liquids, gasIn: reactants.some(isGas) };
 }
 
 /**

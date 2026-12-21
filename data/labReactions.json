@@ -142,6 +142,12 @@
     {"formula": "C2H5OK", "state": "aq", "names": ["potassium ethoxide"]},
     {"formula": "CH3ONa", "state": "aq", "names": ["sodium methoxide"]},
     {"formula": "C2H5Br", "state": "l", "names": ["bromoethane"]},
+    {"formula": "CH3Cl", "state": "g", "names": ["chloromethane", "methyl chloride", "metyl clorua"]},
+    {"formula": "CH2Cl2", "state": "l", "names": ["dichloromethane", "metylen clorua"]},
+    {"formula": "CHCl3", "state": "l", "names": ["trichloromethane", "chloroform", "clorofom"]},
+    {"formula": "CCl4", "state": "l", "names": ["tetrachloromethane", "carbon tetrachloride", "cacbon tetraclorua"]},
+    {"formula": "CH3Br", "state": "g", "names": ["bromomethane", "methyl bromide", "metyl bromua"]},
+    {"formula": "C2H5Cl", "state": "g", "names": ["chloroethane", "ethyl chloride", "etyl clorua"]},
     {"formula": "C2H4Br2", "state": "l", "names": ["1,2-dibromoethane"]},
     {"formula": "C2H2Br4", "state": "l", "names": ["1,1,2,2-tetrabromoethane"]},
     {"formula": "C6H12O6", "state": "aq", "names": ["glucose", "glucozơ"]},
@@ -1019,6 +1025,15 @@
     { "type": "acidRain", "list": [
       "4NO2 + O2 + 2H2O = 4HNO3 | wet",
       "2SO2 + O2 + 2H2O = 2H2SO4 | wet"
+    ] },
+    { "type": "halogenation", "condition": "light", "list": [
+      "CH4 + Cl2 = CH3Cl + HCl",
+      "CH3Cl + Cl2 = CH2Cl2 + HCl",
+      "CH2Cl2 + Cl2 = CHCl3 + HCl",
+      "CHCl3 + Cl2 = CCl4 + HCl",
+      "CH4 + Br2 = CH3Br + HBr",
+      "C2H6 + Cl2 = C2H5Cl + HCl",
+      "C2H6 + Br2 = C2H5Br + HBr"
     ] },
     { "type": "solvay", "list": [
       "NaCl + NH4HCO3 = NaHCO3 + NH4Cl | wet"

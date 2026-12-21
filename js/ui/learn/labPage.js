@@ -457,8 +457,9 @@ export function renderLabPage(env) {
     else env.sfx('lab.fire');
     if (result.outcome === 'none') showNone(formulas, result.none);
     else if (result.outcome === 'needsHeat') {
-      say(formulasText(formulas), line(t('lab.needsHeat'), 'lab-warn'),
-        h('button', { type: 'button', class: 'lab-heat', onclick: () => react(ids, { heated: true, option }) }, t('lab.heat')));
+      const light = result.reaction.condition === 'light'; // the same step, with a lamp instead of a flame
+      say(formulasText(formulas), line(t(light ? 'lab.needsLight' : 'lab.needsHeat'), 'lab-warn'),
+        h('button', { type: 'button', class: 'lab-heat', onclick: () => react(ids, { heated: true, option }) }, t(light ? 'lab.light' : 'lab.heat')));
     } else if (result.outcome === 'choose') {
       say(formulasText(formulas), line(t(STRENGTHS.includes(optionLabel(result.options[0])) ? 'lab.choose' : 'lab.chooseWay')), h('div', { class: 'lab-near is-row' }, result.options.map((o) =>
         h('button', { type: 'button', onclick: () => react(ids, { heated, option: o }) }, condition(optionLabel(o))))));

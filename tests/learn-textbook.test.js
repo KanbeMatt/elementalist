@@ -69,3 +69,13 @@ test('reactions left out of KNTT point to the old books or the special topics', 
   // The current books come first.
   assert.equal(textbookRefs(textbook, mix(mixes, ['Fe', 'CuSO4']).reaction)[0].series, 'KNTT');
 });
+
+test('methane and chlorine need light, as in Chemistry 11 p. 86', () => {
+  const dark = mix(mixes, ['CH4', 'Cl2']);
+  assert.equal(dark.outcome, 'needsHeat');
+  assert.equal(dark.reaction.condition, 'light');
+  const lit = mix(mixes, ['CH4', 'Cl2'], { heated: true }).reaction;
+  assert.deepEqual(lit.products, ['CH3Cl', 'HCl']);
+  assert.deepEqual(textbookRefs(textbook, lit)[0], { book: 'H11', page: 86, series: 'KNTT' });
+  assert.deepEqual(mix(mixes, ['CHCl3', 'Cl2'], { heated: true }).reaction.products, ['CCl4', 'HCl']);
+});
