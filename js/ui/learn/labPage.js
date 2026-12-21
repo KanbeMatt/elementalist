@@ -5,8 +5,9 @@ import { compoundNames } from '../../core/chem/names.js';
 import { LEVELS } from '../../core/chem/chem.js';
 import { chartCell } from '../../core/learn/solubilityChart.js';
 import { BENCH_LIMIT, chargeSum, combine, findSubstance, formulaParts, ionById, labIons, partsOf, suggest, suggestionIndex } from '../../core/learn/lab.js';
-import { buildMixes, effectsOf, equationParts, labChem, mix, optionLabel, settle, solidLook } from '../../core/learn/mix.js';
+import { STRENGTHS, buildMixes, effectsOf, equationParts, labChem, mix, optionLabel, settle, solidLook } from '../../core/learn/mix.js';
 import { reactionRuleText } from '../../core/modes/compounds.js';
+import { beyondSeries, textbookRefs } from '../../core/learn/textbook.js';
 import { blockSvg, ionSvg } from './pieces.js';
 import { createBeaker } from './beaker.js';
 
@@ -152,8 +153,10 @@ export function renderLabPage(env) {
   const condition = (key) => t(`cond.${key}`);
 
   function equation(reaction) {
+    const catalyst = (c) => (/^[a-z]/.test(c) ? t(`lab.cat.${c}`) : display(c)); // "yeast": words, not a formula
     return equationParts(reaction, effectsOf(chem, app.appearance, reaction), condition).map((p) => (p.text
-      ?? h('span', { class: 'rx-arrow' }, p.arrow && h('small', {}, [condition(p.arrow), p.catalyst && display(p.catalyst)].filter(Boolean).join(', ')), ' → ')));
+      ?? h('span', { class: 'rx-arrow' }, (p.arrow || p.catalyst)
+        && h('small', {}, [p.arrow && condition(p.arrow), p.catalyst && catalyst(p.catalyst)].filter(Boolean).join(', ')), ' → ')));
   }
 
   function ruleText(r) {
@@ -187,7 +190,18 @@ export function renderLabPage(env) {
       h('div', { class: 'rx-look' }, createBeaker(effects, app.appearance.colors),
         h('div', {}, h('strong', {}, t('lab.see')), h('ul', {}, seen(effects).map((x) => h('li', {}, x))))),
       line(ruleText(reaction)),
-      reaction.extra && line(t('lab.extra'), 'muted lab-extra'));
+      source(reaction));
+  }
+
+  /** Where it is in the textbooks, or that it goes beyond them (SPEC §O9). */
+  function source(reaction) {
+    const refs = textbookRefs(app.textbook, reaction);
+    if (refs.length) {
+      const pages = refs.slice(0, 3).map(({ book, page }) => t('lab.book.page', { book: t(`lab.book.${book}`), page }));
+      return line(`📖 ${t('lab.book.in', { pages: pages.join(' · ') })}`, 'muted lab-book');
+    }
+    if (beyondSeries(app.textbook, chem, reaction)) return line(t('lab.book.beyond'), 'muted lab-extra');
+    return reaction.extra && line(t('lab.extra'), 'muted lab-extra');
   }
 
   function showNone(formulas, none) {
@@ -446,7 +460,7 @@ export function renderLabPage(env) {
       say(formulasText(formulas), line(t('lab.needsHeat'), 'lab-warn'),
         h('button', { type: 'button', class: 'lab-heat', onclick: () => react(ids, { heated: true, option }) }, t('lab.heat')));
     } else if (result.outcome === 'choose') {
-      say(formulasText(formulas), line(t('lab.choose')), h('div', { class: 'lab-near is-row' }, result.options.map((o) =>
+      say(formulasText(formulas), line(t(STRENGTHS.includes(optionLabel(result.options[0])) ? 'lab.choose' : 'lab.chooseWay')), h('div', { class: 'lab-near is-row' }, result.options.map((o) =>
         h('button', { type: 'button', onclick: () => react(ids, { heated, option: o }) }, condition(optionLabel(o))))));
     } else if (result.outcome === 'same') say(formulasText(formulas), line(t('lab.same')));
     else {

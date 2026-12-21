@@ -28,7 +28,9 @@ const OXIDE_WATER_UNSURE = ['Mg^2+'];
 
 const NOBLE = ['Au', 'Pt'];
 const PASSIVE = ['Al', 'Fe', 'Cr'];
-const STRENGTHS = ['dilute', 'conc', 'concHot', 'concCold'];
+export const STRENGTHS = ['dilute', 'conc', 'concHot', 'concCold'];
+/** Other ways one substance can go, e.g. glucose: ferment it, or heat it strongly. */
+const WAYS = ['yeast', 'strongHeat', 'burn', 'platinum'];
 
 /**
  * The game's substances plus the ones only the lab needs. The quizzes keep using the original.
@@ -82,7 +84,14 @@ export function buildMixes(chem, extra = { groups: [] }) {
     if (coefficients) add({ id: `lab:${type}:${reactants.join('+')}`, type, reactants, products, coefficients, ...extra });
   }
   function refuse(reactants, why, extra = {}) {
-    if (!known(...reactants)) none.set(keyOf(...reactants), [{ none: true, why, ...extra }]);
+    const key = keyOf(...reactants);
+    if (none.has(key)) return;
+    const only = reactions.get(key);
+    if (!only) none.set(key, [{ none: true, why, ...extra }]);
+    // Only the concentrated acid reacts, e.g. CuSO₄ + HCl: the dilute one is "no reaction".
+    else if (only.every((r) => ['conc', 'concHot'].includes(optionLabel(r)))) {
+      none.set(key, [{ none: true, why, ...extra, labels: { [Object.keys(only[0].labels)[0]]: 'dilute' } }]);
+    }
   }
 
   // ---------- What the quizzes know ----------
@@ -104,13 +113,14 @@ export function buildMixes(chem, extra = { groups: [] }) {
       const heat = flags.heat ? 'heat' : flags.cold ? null : condition;
       if (strength) {
         // The entry that was there, if it says nothing, is about the dilute acid.
-        for (const r of reactions.get(key) ?? []) r.labels ??= { [flags[strength]]: 'dilute' };
+        for (const r of [...(reactions.get(key) ?? []), ...(none.get(key) ?? [])]) r.labels ??= { [flags[strength]]: 'dilute' };
       } else none.delete(key);
       add({
         id: `lab:${type}:${inputs.join('+')}${strength ? `:${strength}` : heat && inputs.length > 1 ? ':heat' : ''}`,
         type, ...equation, extra: true,
         ...(heat && { condition: heat }),
         ...(strength && { labels: { [flags[strength]]: strength } }),
+        ...(flags.by && { labels: { [inputs[0]]: flags.by } }),
         ...((flags.wet || flags.dry) && { wet: Boolean(flags.wet) }),
         catalyst: flags.cat ?? null, gas: flags.gas ?? null, oxidiser: flags.ox ?? null, reducer: flags.red ?? null,
       }, inputs);
@@ -231,8 +241,8 @@ export function mix(mixes, formulas, { heated = false } = {}) {
   const key = keyOf(...formulas);
   const options = [...(mixes.none.get(key) ?? []), ...(mixes.reactions.get(key) ?? [])];
   if (!options.length) return { outcome: 'unknown' };
-  if (options.length > 1 && options.every((o) => STRENGTHS.includes(optionLabel(o)))) {
-    const order = (o) => STRENGTHS.indexOf(optionLabel(o));
+  if (options.length > 1 && (options.every((o) => STRENGTHS.includes(optionLabel(o))) || options.every((o) => WAYS.includes(optionLabel(o))))) {
+    const order = (o) => [...STRENGTHS, ...WAYS].indexOf(optionLabel(o));
     return { outcome: 'choose', options: options.sort((a, b) => order(a) - order(b)) };
   }
   // Different products hot and cold, e.g. Cl₂ + KOH.
@@ -305,7 +315,7 @@ export function effectsOf(chem, appearance, reaction) {
 export function equationParts(reaction, effects, label) {
   const { reactants, products, coefficients, labels = {} } = reaction;
   const n = (i) => (coefficients[i] > 1 ? coefficients[i] : '');
-  const left = reactants.map((f, i) => `${n(i)}${display(f)}${labels[f] && labels[f] !== 'solution' ? ` (${label(labels[f])})` : ''}`);
+  const left = reactants.map((f, i) => `${n(i)}${display(f)}${STRENGTHS.includes(labels[f]) ? ` (${label(labels[f])})` : ''}`);
   // ↑ only when no gas went in; ↓ only for solids leaving a solution.
   const onlySlaking = ['oxideWater', 'metalWater'].includes(reaction.type); // Ca(OH)₂ here is written without ↓
   const mark = (f) => {

@@ -43,12 +43,13 @@ export function atomCounts(formula) {
   }
   function group() {
     const counts = {};
-    while (i < formula.length && formula[i] !== ')') {
+    while (i < formula.length && formula[i] !== ')' && formula[i] !== ']') {
       let part;
-      if (formula[i] === '(') {
+      if (formula[i] === '(' || formula[i] === '[') { // [ ] for complexes: [Cu(NH3)4](OH)2
+        const close = formula[i] === '(' ? ')' : ']';
         i++;
         part = group();
-        if (formula[i] !== ')') throw new Error('unclosed bracket');
+        if (formula[i] !== close) throw new Error('unclosed bracket');
         i++;
       } else {
         const m = /^[A-Z][a-z]?/.exec(formula.slice(i));

@@ -27,7 +27,7 @@
     "Si": { "valences": ["IV"], "ox": [-4, 4], "oxides": ["SiO2"], "acids": ["H2SiO3"] },
     "P":  { "valences": ["III", "V"], "ox": [-3, 3, 5], "oxides": ["P2O3", "P2O5"], "acids": ["H3PO3", "H3PO4"] },
     "S":  { "valences": ["II", "IV", "VI"], "ox": [-2, 4, 6], "oxides": ["SO2", "SO3"], "acids": ["H2S", "H2SO3", "H2SO4"] },
-    "Cl": { "valences": ["I"], "ox": [-1, 1, 3, 5, 7], "oxides": ["Cl2O7"], "acids": ["HCl", "HClO", "HClO3", "HClO4"] },
+    "Cl": { "valences": ["I", "III", "V", "VII"], "ox": [-1, 1, 3, 5, 7], "oxides": ["Cl2O7"], "acids": ["HCl", "HClO", "HClO3", "HClO4"] },
     "K":  { "valences": ["I"], "ox": [1], "oxides": ["K2O"], "hydroxides": ["KOH"] },
     "Ca": { "valences": ["II"], "ox": [2], "oxides": ["CaO"], "hydroxides": ["Ca(OH)2"] },
     "Ti": { "valences": ["IV"], "ox": [3, 4], "oxides": ["TiO2"] },

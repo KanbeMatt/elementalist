@@ -1863,6 +1863,15 @@ Each step is played and committed before the next one starts.
 - **Fixed in the quizzes too:** FeO and Fe(OH)₂ with HNO₃ no longer give Fe(NO₃)₂; HNO₃ oxidises Fe²⁺ to Fe³⁺. The quizzes leave these two pairs out.
 - **Table:** N also shows valences I and V, with a note on why some books write IV for N₂O₅. In Vietnamese, ores also show the traditional transcription: magnetite (manhetit).
 
+**Checked against the textbooks (Kết nối tri thức, KHTN 6–9 and Hóa học 10–12):**
+- `data/textbook.json` lists 172 reactions the books show, by book and page (the book's own page numbers). Each was read off the scanned page. Entries match on what goes in; when the same mix can go several ways, the entry also names the acid's strength, heating, or a product.
+- **In the lab, a reaction from the books shows "📖 In your textbooks: KHTN 8, p. 50 · Chemistry 12, p. 133"** (up to three pages). The note "Extension" now means it is not in these books.
+- **Metals with HNO₃** (NO, NO₂ …) are not in the series. Chemistry 11 only shows NH₃, CaCO₃ and gold in aqua regia with it, so the lab says so ("older textbooks did"). The quizzes keep these reactions.
+- **Fixed to match the books:** Cl valences I, III, V, VII (KHTN 7); Ca/Ba nitrates decompose to the oxide + NO₂ + O₂ (Chemistry 12); NaBr and NaI with concentrated H₂SO₄ give NaHSO₄ (Chemistry 10); complexes use square brackets: [Ag(NH₃)₂]Cl, [Cu(NH₃)₄](OH)₂, K₂[HgI₄] (Chemistry 12).
+- **Added from the books:** glucose fermentation and ethanol → acetic acid with yeast (KHTN 9); NH₃ + O₂ → NO over Pt (Chemistry 10, 11); acid rain, NO₂ / SO₂ + O₂ + H₂O (Chemistry 10, 11); CuSO₄ + concentrated HCl → yellow [CuCl₄]²⁻ (Chemistry 12); the Solvay process as NaCl + NH₄HCO₃ (Chemistry 12, where NH₃, CO₂ and water go in separately).
+- **One substance, several ways:** glucose can ferment or char, and NH₃ can burn or go over Pt, so the lab asks which, as it does for the acid's strength.
+- **Not yet:** the lead–acid battery (Pb + PbO₂ + H₂SO₄) needs three cards; electrolysis, aqua regia and the KMnO₄ titration are left for later.
+
 ---
 
 # Part C — Later ideas
