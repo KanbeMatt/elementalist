@@ -27,6 +27,7 @@ export function buildExtraReactions({ add, species, get, ionic }) {
   // ---------- Oxide + acid → salt + water (basic and amphoteric oxides) ----------
   for (const oxide of [...species.values()].filter((s) => s.category === 'oxide' && s.kind === 'ionic')) {
     for (const acidF of ACIDS_FOR_OXIDES) {
+      if (acidF === 'HNO3' && oxide.formula === 'FeO') continue; // HNO₃ oxidises Fe²⁺ to Fe³⁺
       const salt = ionic(cationOf(oxide).id, get(acidF).ions[1].ion.id);
       if (!salt) continue;
       add('oxideAcid', [oxide.formula, acidF], [salt.formula, 'H2O'], { key: oxide.formula });

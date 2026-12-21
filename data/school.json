@@ -18,7 +18,7 @@
     "Be": { "valences": ["II"], "ox": [2], "oxides": ["BeO"], "hydroxides": ["Be(OH)2"] },
     "B":  { "valences": ["III"], "ox": [3], "oxides": ["B2O3"], "acids": ["H3BO3"] },
     "C":  { "valences": ["II", "IV"], "ox": [-4, 2, 4], "oxides": ["CO", "CO2"], "acids": ["H2CO3"] },
-    "N":  { "valences": ["II", "III", "IV"], "ox": [-3, 1, 2, 3, 4, 5], "oxides": ["N2O", "NO", "NO2", "N2O5"], "acids": ["HNO2", "HNO3"] },
+    "N":  { "valences": ["I", "II", "III", "IV", "V"], "ox": [-3, 1, 2, 3, 4, 5], "oxides": ["N2O", "NO", "NO2", "N2O5"], "acids": ["HNO2", "HNO3"] },
     "O":  { "valences": ["II"], "ox": [-2, -1] },
     "F":  { "valences": ["I"], "ox": [-1], "acids": ["HF"] },
     "Na": { "valences": ["I"], "ox": [1], "oxides": ["Na2O"], "hydroxides": ["NaOH"] },

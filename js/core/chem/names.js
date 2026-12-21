@@ -76,7 +76,7 @@ export function compoundNames(compound, chemNames, elementName = (s) => s) {
       old = chemNames.old?.[compound.ion.id] ?? [];
       break;
     default:
-      accepted = chemNames.species[compound.formula] ?? [compound.formula];
+      accepted = compound.names ?? chemNames.species[compound.formula] ?? [compound.formula]; // names: lab-only substances
   }
   if (compound.kind !== 'ionic' && compound.kind !== 'anion') old = chemNames.oldCompounds?.[compound.formula] ?? [];
   return { display: accepted[0] ?? compound.formula, accepted, old };

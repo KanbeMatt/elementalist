@@ -3,7 +3,8 @@
   "colors": {
     "white": "#f4f6ff", "paleYellow": "#f6eeb0", "yellow": "#ffd83d", "black": "#15161c", "blue": "#3b8bf0",
     "paleGreen": "#c5e8cf", "green": "#58b878", "greyGreen": "#7f9d86", "redBrown": "#a5482a", "brown": "#6b4630", "pink": "#f0aab4", "red": "#e8452c",
-    "yellowBrown": "#c98f2e", "silver": "#b9c2d3"
+    "yellowBrown": "#c98f2e", "silver": "#b9c2d3",
+    "orange": "#f08a24", "purple": "#a03bd1", "purpleBlack": "#3d2350", "deepBlue": "#2440c8", "bloodRed": "#b3131f", "yellowGreen": "#c3d94a"
   },
   "solids": {
     "white": ["AgCl", "Ag2SO3", "Ag2SO4", "PbCl2", "PbBr2", "PbF2", "PbSO4", "PbCO3", "PbSO3", "Pb3(PO4)2", "Pb(OH)2",
@@ -22,25 +23,38 @@
     "pink": ["MnS", "MnCO3"],
     "red": ["HgI2"]
   },
+  "labSolidsNote": "Precipitates that aren't on the solubility chart (lab only).",
+  "labSolids": {
+    "white": ["H2SiO3", "CaSiO3", "BaSiO3"],
+    "yellow": ["BaCrO4", "PbCrO4", "HgO"],
+    "black": ["Ag2O", "MnO2"],
+    "redBrown": ["Ag2CrO4"]
+  },
   "drySolidsNote": "Solids that form without water, e.g. oxides when a base is heated. Same rule: only well-known colours.",
   "drySolids": {
-    "white": ["Li2O", "Na2O", "K2O", "MgO", "CaO", "BaO", "Al2O3", "ZnO", "SnO2", "P2O5", "LiCl", "NaCl", "KCl", "MgCl2", "CaCl2", "BaCl2", "AlCl3", "ZnCl2", "Na2CO3", "K2CO3"],
-    "black": ["CuO", "FeO", "Fe3O4"],
+    "white": ["Li2O", "Na2O", "K2O", "MgO", "CaO", "BaO", "Al2O3", "ZnO", "SnO2", "P2O5", "LiCl", "NaCl", "KCl", "MgCl2", "CaCl2", "BaCl2", "AlCl3", "ZnCl2", "Na2CO3", "K2CO3", "NH4Cl", "NH4Br", "NH4I", "SiO2", "CuSO4", "B2O3", "CaOCl2"],
+    "black": ["CuO", "FeO", "Fe3O4", "C"],
+    "purpleBlack": ["I2"],
+    "paleYellow": ["Na2O2"],
+    "orange": ["K2Cr2O7", "(NH4)2Cr2O7"],
+    "brown": ["PbO2"],
     "redBrown": ["Fe2O3"],
-    "green": ["Cr2O3", "NiO"],
-    "yellow": ["PbO", "S"],
-    "red": ["Cu2O"]
+    "green": ["Cr2O3", "NiO", "K2MnO4", "(CuOH)2CO3"],
+    "yellow": ["PbO", "S", "K2CrO4", "WO3"],
+    "red": ["Cu2O", "HgO", "CrO3"]
   },
   "metals": {
     "red": ["Cu"],
-    "silver": ["Ag", "Hg", "Al", "Zn", "Fe", "Ni", "Sn", "Pb", "Mg", "Ca", "Ba", "Na", "K", "Li"]
+    "silver": ["Ag", "Hg", "Al", "Zn", "Fe", "Ni", "Sn", "Pb", "Mg", "Ca", "Ba", "Na", "K", "Li", "Cr", "Mn", "Pt", "W"],
+    "yellow": ["Au"]
   },
   "texturesNote": "How a precipitate looks, when schools describe it (lab.texture.* in the locales).",
-  "textures": { "curdy": ["AgCl"], "jelly": ["Al(OH)3", "Zn(OH)2"] },
+  "textures": { "curdy": ["AgCl"], "jelly": ["Al(OH)3", "Zn(OH)2", "H2SiO3"] },
   "solutionsNote": "Ions that colour a solution; the others are colourless.",
   "solutions": { "blue": ["Cu^2+"], "paleGreen": ["Fe^2+"], "yellowBrown": ["Fe^3+"], "green": ["Ni^2+", "Cr^3+"] },
   "gases": {
-    "all": ["H2", "O2", "Cl2", "CO2", "CO", "SO2", "SO3", "NO", "NO2", "NH3", "H2S"],
-    "colors": { "brown": ["NO2"] }
+    "all": ["H2", "O2", "Cl2", "CO2", "CO", "SO2", "SO3", "NO", "NO2", "NH3", "H2S",
+      "N2", "N2O", "O3", "F2", "CH4", "C2H2", "C2H4", "C2H6", "C3H8", "C4H10", "PH3", "SiF4", "SF6", "CF4", "COCl2"],
+    "colors": { "brown": ["NO2"], "yellowGreen": ["Cl2"], "paleYellow": ["F2"] }
   }
 }

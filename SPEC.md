@@ -1853,6 +1853,16 @@ Each step is played and committed before the next one starts.
 - **Motion effects** has its own switch on the bench. It follows the computer's setting until the player changes it (Windows can turn all animation off).
 - Beaker colours: `data/appearance.json` also lists dry solids, metals, solutions and gases. As before, an unlisted colour isn't guessed.
 
+**More reactions in the lab (after the first try-out):**
+- `data/labReactions.json`: about 770 more equations and 143 more substances (KMnO₄, MnO₂, H₂O₂, CaC₂, acetic acid…), in 48 families, **for the lab only**. The quizzes don't use them. Some go beyond the textbook, so all of them carry the note "Extension".
+- With Ca(OH)₂, sulfites, sulfides, fluorides, HBr, HI and H₃PO₄ added to the generated families, the lab knows about 3,200 reactions.
+- Every family has its own explanation. For redox it names the oxidising and the reducing agent.
+- Hot and cold can give different products (Cl₂ + KOH). Cold concentrated HNO₃ and H₂SO₄ is a choice of its own (Al, Fe and Cr become passive).
+- Water, and O₂ from the air, join in by themselves, so no mixture needs more than two cards. Catalysts are written above the arrow.
+- "Surprise me" plays a reaction that isn't in the notebook yet.
+- **Fixed in the quizzes too:** FeO and Fe(OH)₂ with HNO₃ no longer give Fe(NO₃)₂; HNO₃ oxidises Fe²⁺ to Fe³⁺. The quizzes leave these two pairs out.
+- **Table:** N also shows valences I and V, with a note on why some books write IV for N₂O₅. In Vietnamese, ores also show the traditional transcription: magnetite (manhetit).
+
 ---
 
 # Part C — Later ideas

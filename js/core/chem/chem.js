@@ -204,6 +204,7 @@ export function buildChem({ ions, compounds: compoundData, reactions: reactionDa
     const acid = get(acidFormula);
     const anionId = acid.ions[1].ion.id;
     for (const base of [...species.values()].filter((s) => s.category === 'base')) {
+      if (acidFormula === 'HNO3' && base.formula === 'Fe(OH)2') continue; // HNO₃ oxidises Fe²⁺ to Fe³⁺
       const salt = ionic(base.ions[0].ion.id, anionId);
       if (salt) add('acidBase', [base.formula, acid.formula], [salt.formula, 'H2O'], { key: salt.formula });
     }

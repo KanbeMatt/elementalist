@@ -694,6 +694,9 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .rx-look .beaker { flex: none; }
 .rx-look ul { margin: .2rem 0 0; padding-left: 1.1rem; }
 .rx-look li { margin: .15rem 0; }
+.lab-extra { font-size: .88rem; }
+.lab-near.is-row .lab-random { border-color: var(--accent); color: var(--accent); }
+.el-facts dd.el-note { font-size: .88rem; font-weight: 400; color: var(--muted); }
 .lab-notebook { padding: 12px 16px; font-size: .95rem; }
 .lab-notebook h3 { font-size: 1.05rem; }
 .lab-notebook p { margin: 0; }

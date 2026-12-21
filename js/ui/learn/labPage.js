@@ -23,19 +23,19 @@ const REACT_MS = 2900; // how long the beaker stays before the products come out
 // Where the products appear around the beaker, in pixels.
 const SPREAD = [[], [[0, 0]], [[-105, 0], [105, 0]], [[-105, -42], [105, -42], [0, 42]], [[-105, -42], [105, -42], [-105, 42], [105, 42]]];
 // Good first reactions: a precipitate, a gas, a metal, a very reactive metal, and heating.
-const EXAMPLES = [['CuSO4', 'NaOH'], ['CaCO3', 'HCl'], ['Fe', 'CuSO4'], ['Na', 'H2O'], ['Cu(OH)2']];
+const EXAMPLES = [['CuSO4', 'NaOH'], ['CaCO3', 'HCl'], ['Fe', 'CuSO4'], ['Na', 'H2O'], ['Cu(OH)2'], ['FeCl3', 'KSCN'], ['KMnO4', 'HCl']];
 
 const ionOfItem = (chem, item) => (item.ion ? ionById(chem, item.ion) : null);
 
-function buildLab(gameChem) {
-  const chem = labChem(gameChem);
-  return { chem, mixes: buildMixes(chem) };
+function buildLab(gameChem, extra) {
+  const chem = labChem(gameChem, extra);
+  return { chem, mixes: buildMixes(chem, extra) };
 }
 
 /** @param env { app, t, sfx, main, ctx, practise, nav, languages, arg } arg: a formula from the address (#learn/lab/NaCl) */
 export function renderLabPage(env) {
   const { app, t } = env;
-  lab ??= buildLab(app.chem);
+  lab ??= buildLab(app.chem, app.labData);
   const { chem, mixes } = lab;
   const { elementName } = env.ctx();
   const languages = env.languages();
@@ -81,6 +81,7 @@ export function renderLabPage(env) {
   function kindLine(species, parts) {
     if (species.formula === 'H2O') return t('lab.kind.water');
     if (species.kind === 'element') return t('lab.kind.metal');
+    if (species.extra) return t('lab.kind.extra');
     if (species.kind === 'molecular') return t('lab.kind.molecular');
     if (!parts) return t('lab.kind.simple');
     return parts.anion.acidSalt
@@ -88,11 +89,18 @@ export function renderLabPage(env) {
       : t(`explain.type.${species.category}`);
   }
 
+  const colorLine = (color, key) => h('p', { class: 'sol-color' },
+    h('span', { class: 'swatch-solid', style: { background: app.appearance.colors[color] } }), t(key, { color: t(`color.${color}`) }));
+
   function propertyLines(species, parts) {
     const lines = [];
     if (species.oxideType) lines.push(line(t(`explain.oxide.${species.oxideType}`, { formula: display(species.formula) })));
     if (species.unstable) {
       return [...lines, line(t('lab.unstable', { formula: display(species.formula), products: species.unstable.map(display).join(' + ') }), 'lab-warn')];
+    }
+    if (species.extra) {
+      const look = species.tint ?? solidLook(app.appearance, species.formula);
+      return look ? [...lines, colorLine(look, species.tint ? 'lab.tint' : 'learn.sol.color')] : lines;
     }
     if (!parts || species.formula === 'H2O') return lines;
     // Schools leave oxides out of the solubility table, so nothing is claimed about them.
@@ -100,11 +108,7 @@ export function renderLabPage(env) {
     if (status === 'none') lines.push(line(t('lab.breaksInWater', { formula: display(species.formula) }), 'lab-warn'));
     else if (status) lines.push(h('p', { class: `sol-status st-${status}` }, t(`learn.sol.${status}`)));
     const color = status === 'soluble' ? null : solidLook(app.appearance, species.formula);
-    if (color) {
-      lines.push(h('p', { class: 'sol-color' },
-        h('span', { class: 'swatch-solid', style: { background: app.appearance.colors[color] } }),
-        t('learn.sol.color', { color: t(`color.${color}`) })));
-    }
+    if (color) lines.push(colorLine(color, 'learn.sol.color'));
     return lines;
   }
 
@@ -133,7 +137,8 @@ export function renderLabPage(env) {
     if (!item) {
       say(line(t('lab.start')), line(t('lab.startTyping'), 'muted'), line(t('lab.startMixing')),
         h('div', { class: 'lab-near is-row' }, EXAMPLES.map((formulas) => h('button', { type: 'button', onclick: () => tryExample(formulas) },
-          formulas.map(display).join(' + ') + (formulas.length === 1 ? ` (${t('cond.heat')})` : '')))));
+          formulas.map(display).join(' + ') + (formulas.length === 1 ? ` (${t('cond.heat')})` : ''))),
+          h('button', { type: 'button', class: 'lab-random', onclick: tryNew }, t('lab.random'))));
     }
     else if (item.ion) showIon(ionOfItem(chem, item));
     else {
@@ -148,23 +153,27 @@ export function renderLabPage(env) {
 
   function equation(reaction) {
     return equationParts(reaction, effectsOf(chem, app.appearance, reaction), condition).map((p) => (p.text
-      ?? h('span', { class: 'rx-arrow' }, p.arrow && h('small', {}, condition(p.arrow)), ' → ')));
+      ?? h('span', { class: 'rx-arrow' }, p.arrow && h('small', {}, [condition(p.arrow), p.catalyst && display(p.catalyst)].filter(Boolean).join(', ')), ' → ')));
   }
 
-  const OWN_RULES = ['saltSalt', 'ammonia', 'hydrogenCarbonate']; // the rest is explained as in the quizzes
   function ruleText(r) {
-    if (OWN_RULES.includes(r.type)) return t(`lab.rx.${r.type}`, { species: r.reason ? display(r.reason.species) : '' });
+    const show = (f) => (f ? display(f) : '');
+    if (app.i18n.has(`lab.rx.${r.type}`)) { // the rest is explained as in the quizzes
+      return t(`lab.rx.${r.type}`, { species: show(r.reason?.species), ox: show(r.oxidiser), red: show(r.reducer) });
+    }
     return reactionRuleText(r, { i18n: app.i18n, chem, elementName });
   }
 
   /** "You see": each thing in words too, so colour is never the only clue (SPEC §O7). */
-  function seen({ wet, from, to, solids, gases }) {
+  function seen({ wet, from, to, solids, gases, liquids, dissolved }) {
     const lines = [
+      ...dissolved.map((f) => t('lab.see.dissolves', { formula: display(f) })),
       ...solids.map((s) => {
         const look = [s.color && t(`color.${s.color}`), s.texture && t(`lab.texture.${s.texture}`)].filter(Boolean).join(', ');
         return `${t(`lab.see.${s.kind}`, { formula: display(s.formula) })}${look ? `: ${look}` : ''}`;
       }),
       ...gases.map((g) => t(`lab.gas.${g.formula}`)),
+      ...liquids.map((f) => t('lab.see.liquid', { formula: display(f) })),
     ];
     if (wet && from !== to) lines.push(to ? t('lab.see.turns', { color: t(`color.${to}`) }) : t('lab.see.fades'));
     return lines.length ? lines : [t('lab.see.nothing')];
@@ -177,7 +186,8 @@ export function renderLabPage(env) {
       h('h3', { class: 'rx-equation' }, equation(reaction)),
       h('div', { class: 'rx-look' }, createBeaker(effects, app.appearance.colors),
         h('div', {}, h('strong', {}, t('lab.see')), h('ul', {}, seen(effects).map((x) => h('li', {}, x))))),
-      line(ruleText(reaction)));
+      line(ruleText(reaction)),
+      reaction.extra && line(t('lab.extra'), 'muted lab-extra'));
   }
 
   function showNone(formulas, none) {
@@ -206,7 +216,12 @@ export function renderLabPage(env) {
   const bench = h('div', { class: 'lab-bench', role: 'group', 'aria-label': t('lab.bench') });
   const empty = h('p', { class: 'lab-empty muted' }, t('lab.empty'));
   const undoButton = h('button', { type: 'button', onclick: undo }, t('lab.undo'));
-  const clearButton = h('button', { type: 'button', onclick: () => { change([]); select(null); } }, t('lab.clear'));
+  const clearButton = h('button', { type: 'button', onclick: () => {
+    arriving.clear();
+    bench.querySelectorAll('.beaker').forEach((b) => b.remove());
+    change([]);
+    select(null);
+  } }, t('lab.clear'));
   const removeButton = h('button', { type: 'button', onclick: () => remove(view.selected) }, t('lab.remove'));
   const heatButton = h('button', { type: 'button', class: 'lab-heat', onclick: () => react([view.selected], { heated: true }) }, t('lab.heat'));
   const againButton = h('button', { type: 'button', onclick: () => rebuild(view.selected) }, t('lab.again'));
@@ -481,14 +496,23 @@ export function renderLabPage(env) {
     showReaction(reaction, isNew);
   }
 
-  function tryExample(formulas) {
+  /** A reaction that isn't in the notebook yet, from the lab's own list first. */
+  function tryNew() {
+    const missing = [...mixes.byId.values()].filter((r) => !app.progress.notebook.includes(r.id));
+    const extra = missing.filter((r) => r.extra);
+    const pool = extra.length ? extra : missing.length ? missing : [...mixes.byId.values()];
+    const { inputs, condition: needed } = pool[Math.floor(Math.random() * pool.length)];
+    tryExample(inputs, Boolean(needed));
+  }
+
+  function tryExample(formulas, heated = formulas.length === 1) {
     const ids = [];
     for (const [i, formula] of formulas.entries()) {
       const added = add({ formula }, formulas.length === 2 ? { x: i ? 0.65 : 0.35, y: 0.5 } : { x: 0.5, y: 0.5 });
       if (!added) return;
       ids.push(added.id);
     }
-    react(ids, { heated: formulas.length === 1 });
+    react(ids, { heated });
   }
 
   // ---------- Clicking and dragging ----------

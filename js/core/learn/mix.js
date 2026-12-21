@@ -17,8 +17,8 @@ const OXIDISED_EASILY = ['Fe^2+', 'Sn^2+', 'Cu^+'];
 // Sulfides that dilute acids dissolve; CuS, PbS, Ag₂S and HgS stay as they are.
 const SULFIDES_WITH_ACID = ['Li^+', 'Na^+', 'K^+', 'NH4^+', 'Mg^2+', 'Ca^2+', 'Ba^2+', 'Fe^2+', 'Zn^2+', 'Mn^2+'];
 const GAS_FROM = [
-  { anion: 'CO3^2-', gas: ['H2O', 'CO2'], acids: ['HCl', 'HBr', 'HNO3', 'H2SO4'] },
-  { anion: 'HCO3^-', gas: ['H2O', 'CO2'], acids: ['HCl', 'HBr', 'HNO3', 'H2SO4'] },
+  { anion: 'CO3^2-', gas: ['H2O', 'CO2'], acids: ['HCl', 'HBr', 'HI', 'HNO3', 'H2SO4'] },
+  { anion: 'HCO3^-', gas: ['H2O', 'CO2'], acids: ['HCl', 'HBr', 'HI', 'HNO3', 'H2SO4'] },
   { anion: 'SO3^2-', gas: ['H2O', 'SO2'], acids: ['HCl', 'HBr', 'H2SO4'] },
   { anion: 'S^2-', gas: ['H2S'], acids: ['HCl', 'HBr', 'H2SO4'], cations: SULFIDES_WITH_ACID },
 ];
@@ -26,14 +26,42 @@ const HEAT_STABLE = ['Na2CO3', 'K2CO3', 'NaOH', 'KOH'];
 const NO_COLD_WATER = ['Zn', 'Fe', 'Ni', 'Sn', 'Pb', 'Cu', 'Hg', 'Ag'];
 const OXIDE_WATER_UNSURE = ['Mg^2+'];
 
-/** The game's substances plus the ones only the lab needs (NH₃). The quizzes keep using the original. */
-export function labChem(chem) {
+const NOBLE = ['Au', 'Pt'];
+const PASSIVE = ['Al', 'Fe', 'Cr'];
+const STRENGTHS = ['dilute', 'conc', 'concHot', 'concCold'];
+
+/**
+ * The game's substances plus the ones only the lab needs. The quizzes keep using the original.
+ * @param extra data/labReactions.json
+ */
+export function labChem(chem, extra = { substances: [] }) {
   const species = new Map([...chem.species, ['NH3', { formula: 'NH3', kind: 'simple', category: null, level: 'medium' }]]);
+  for (const { formula, state, names, tint = null } of extra.substances) {
+    species.set(formula, { formula, kind: state === 'element' ? 'element' : 'simple', category: null, level: 'hard', extra: true, state, names, tint });
+  }
   return { ...chem, species, get: (f) => species.get(f) };
 }
 
-/** Every reaction and every known "no reaction", by what goes in. `chem`: from labChem. */
-export function buildMixes(chem) {
+/** "2KI + Cl2 = 2KCl + I2 | ox:Cl2 heat" → { reactants, products, coefficients, flags: { ox: 'Cl2', heat: true } } */
+export function parseEquation(line) {
+  const [equation, flagText = ''] = line.split(' | ');
+  const [left, right] = equation.split(' = ').map((side) => side.split(' + ').map((term) => /^(\d*)(.+)$/.exec(term)));
+  const flags = Object.fromEntries(flagText.split(' ').filter(Boolean).map((f) => {
+    const [key, value = true] = f.split(':');
+    return [key, value];
+  }));
+  return { reactants: left.map((m) => m[2]), products: right.map((m) => m[2]), coefficients: [...left, ...right].map((m) => Number(m[1] || 1)), flags };
+}
+
+/** What goes on the bench: water, then oxygen from the air, join in by themselves. */
+function inputsOf(reactants) {
+  let inputs = reactants;
+  for (const helper of ['H2O', 'O2']) if (inputs.length > 2) inputs = inputs.filter((f) => f !== helper);
+  return inputs;
+}
+
+/** Every reaction and every known "no reaction", by what goes in. `chem`: from labChem; `extra`: data/labReactions.json. */
+export function buildMixes(chem, extra = { groups: [] }) {
   const reactions = new Map(); // key → reactions (several when the acid's strength decides)
   const none = new Map(); // key → [{ none: true, why, … }]
   const byId = new Map();
@@ -65,6 +93,37 @@ export function buildMixes(chem) {
     else if (!known(...p.reactants)) add({ ...p, type: p.pairType });
   }
   for (const n of chem.nonReactions) none.set(keyOf(...n.reactants), [{ none: true, why: n.type, metal: n.metal, other: n.other, labels: n.labels }]);
+
+  // ---------- The lab's own list ----------
+  for (const { type, condition = null, list } of extra.groups) {
+    for (const line of list) {
+      const { flags, ...equation } = parseEquation(line);
+      const inputs = inputsOf(equation.reactants);
+      const key = keyOf(...inputs);
+      const strength = STRENGTHS.find((s) => flags[s]);
+      const heat = flags.heat ? 'heat' : flags.cold ? null : condition;
+      if (strength) {
+        // The entry that was there, if it says nothing, is about the dilute acid.
+        for (const r of reactions.get(key) ?? []) r.labels ??= { [flags[strength]]: 'dilute' };
+      } else none.delete(key);
+      add({
+        id: `lab:${type}:${inputs.join('+')}${strength ? `:${strength}` : heat && inputs.length > 1 ? ':heat' : ''}`,
+        type, ...equation, extra: true,
+        ...(heat && { condition: heat }),
+        ...(strength && { labels: { [flags[strength]]: strength } }),
+        ...((flags.wet || flags.dry) && { wet: Boolean(flags.wet) }),
+        catalyst: flags.cat ?? null, gas: flags.gas ?? null, oxidiser: flags.ox ?? null, reducer: flags.red ?? null,
+      }, inputs);
+    }
+  }
+  for (const metal of PASSIVE.filter(chem.get)) {
+    for (const acid of ['HNO3', 'H2SO4']) {
+      const key = keyOf(metal, acid);
+      none.set(key, [...(none.get(key) ?? []), { none: true, why: 'passive', metal, labels: { [acid]: 'concCold' } }]);
+    }
+  }
+  for (const metal of NOBLE.filter(chem.get)) for (const other of ['O2', 'H2O', 'HCl', 'H2SO4', 'HNO3']) refuse([metal, other], 'noble', { metal });
+  refuse(['Ag', 'O2'], 'silverAir');
 
   // ---------- The same rules, for the rest ----------
   const salts = all.filter((s) => s.category === 'salt');
@@ -105,6 +164,31 @@ export function buildMixes(chem) {
       const made = chem.ionic(cationOf(base), anionOf(salt));
       if (made) make('ammonia', [salt.formula, base.formula], [made.formula, 'NH3', 'H2O'], { reason: { type: 'gas', species: 'NH3' } });
     }
+  }
+  // Basic oxide + the acids the quizzes leave out.
+  for (const oxide of all.filter((s) => s.category === 'oxide' && s.kind === 'ionic' && !['Cu^+', 'Sn^4+', 'Cr^3+'].includes(cationOf(s)))) {
+    for (const acid of ['HBr', 'HI', 'H3PO4']) {
+      const made = chem.ionic(cationOf(oxide), anionOf(chem.get(acid)));
+      if (made) make('oxideAcidMore', [oxide.formula, acid], [made.formula, 'H2O']);
+    }
+  }
+  // Soluble base + soluble salt, and salt + salt, with Ca(OH)₂ and the anions the quizzes leave out.
+  const swappable = salts.filter((s) => soluble(s) && !SLIGHTLY_SOLUBLE.includes(s.formula) && [...PLAIN_ANIONS, 'SO3^2-', 'S^2-', 'F^-'].includes(anionOf(s))
+    && !(anionOf(s) === 'S^2-' && ['Mg^2+', 'Ca^2+', 'Ba^2+'].includes(cationOf(s))));
+  const swap = (type, a, b) => {
+    const made = [chem.ionic(cationOf(b), anionOf(a)), chem.ionic(cationOf(a), anionOf(b))];
+    if (!made[0] || !made[1] || cationOf(a) === cationOf(b) || anionOf(a) === anionOf(b)) return;
+    const solid = made.find((s) => !soluble(s) && !SLIGHTLY_SOLUBLE.includes(s.formula));
+    if (solid) make(type, [a.formula, b.formula], made.map((s) => s.formula), { reason: { type: 'precipitate', species: solid.formula } });
+  };
+  for (const base of solubleBases.filter((b) => b.formula !== 'LiOH')) {
+    for (const salt of swappable.filter((s) => cationOf(s) !== 'NH4^+' && anionOf(s) !== 'S^2-')) swap('baseSalt', base, salt);
+  }
+  for (const a of swappable.filter((s) => ['SO3^2-', 'S^2-', 'F^-'].includes(anionOf(s)))) {
+    // Al³⁺, Fe³⁺ and Cr³⁺ react with the water instead, and some ions are oxidised or reduced.
+    const unsure = anionOf(a) === 'F^-' ? ['Al^3+', 'Fe^3+', 'Cr^3+', 'Sn^4+'] : ['Al^3+', 'Fe^3+', 'Cr^3+', ...(anionOf(a) === 'SO3^2-' ? ['Cu^2+', 'Hg^2+', 'Sn^4+'] : [])];
+    const reactive = anionOf(a) === 'F^-' ? ['S^2-', 'SO3^2-'] : []; // handled with the sulfide or sulfite as `a`
+    for (const b of swappable.filter((s) => !unsure.includes(cationOf(s)) && !reactive.includes(anionOf(s)))) swap('saltSalt', a, b);
   }
   // Hydrogen carbonates break down when heated.
   for (const salt of salts.filter((s) => anionOf(s) === 'HCO3^-' && cationOf(s) !== 'NH4^+')) {
@@ -147,8 +231,12 @@ export function mix(mixes, formulas, { heated = false } = {}) {
   const key = keyOf(...formulas);
   const options = [...(mixes.none.get(key) ?? []), ...(mixes.reactions.get(key) ?? [])];
   if (!options.length) return { outcome: 'unknown' };
-  if (options.length > 1) return { outcome: 'choose', options };
-  return settle(options[0], heated);
+  if (options.length > 1 && options.every((o) => STRENGTHS.includes(optionLabel(o)))) {
+    const order = (o) => STRENGTHS.indexOf(optionLabel(o));
+    return { outcome: 'choose', options: options.sort((a, b) => order(a) - order(b)) };
+  }
+  // Different products hot and cold, e.g. Cl₂ + KOH.
+  return settle(options.find((o) => Boolean(o.condition) === heated) ?? options[0], heated);
 }
 
 /** The outcome of one option, e.g. after the player picked it. */
@@ -162,43 +250,56 @@ export const optionLabel = (option) => Object.values(option.labels ?? {})[0] ?? 
 
 const find = (groups, item) => Object.keys(groups ?? {}).find((k) => groups[k].includes(item)) ?? null;
 
-/** Colour of a substance as a solid, or null when it isn't a well-known one. */
-export const solidLook = (appearance, formula) =>
-  find(appearance.solids, formula) ?? find(appearance.drySolids, formula) ?? find(appearance.metals, formula);
+/** Colour of a substance as a solid, or null when it isn't a well-known one. `dry`: it formed without water. */
+export const solidLook = (appearance, formula, dry = false) => {
+  const groups = [appearance.solids, appearance.labSolids, appearance.drySolids];
+  return (dry ? groups.reverse() : groups).map((g) => find(g, formula)).find(Boolean) ?? find(appearance.metals, formula);
+};
 
 /**
  * What can be seen: the liquid before and after, solids, gases, and whether it was heated.
- * @returns {{ wet, heat, from, to, solids: [{ formula, kind, color, texture }], gases: [{ formula, color }] }}
- *   kind: 'precipitate' (from a solution), 'metal' or 'solid'; from/to: colour of the liquid, null = colourless
+ * @returns {{ wet, heat, from, to, solids: [{ formula, kind, color, texture }], gases: [{ formula, color }], liquids: formula[], dissolved: formula[], gasIn }}
+ *   kind: 'precipitate' (from a solution), 'metal' or 'solid'; from/to: colour of the liquid, null = colourless;
+ *   liquids: products that are a liquid of their own; gasIn: a gas went in;
+ *   dissolved: solids that went in and are gone
  */
 export function effectsOf(chem, appearance, reaction) {
   const { reactants, products, condition } = reaction;
   const get = (f) => chem.get(f);
   const heat = Boolean(condition);
-  const isGas = (f) => appearance.gases.all.includes(f);
+  const isGas = (f) => appearance.gases.all.includes(f) || reaction.gas === f;
   const dissolves = (f) => {
     const s = get(f);
+    if (s.extra) return s.state === 'aq';
     return s.kind === 'acid' ? !isGas(f) : s.kind === 'ionic' && s.category !== 'oxide' && soluble(s) && !DECOMPOSES_IN_WATER.includes(f);
   };
   // Something has to be in water: water itself, or a dissolved substance.
-  const wet = !heat && (reactants.some((f) => ['H2O', 'Ca(OH)2'].includes(f) || dissolves(f))); // Ca(OH)₂: limewater
-  const tint = (list) => list.filter(dissolves).map((f) => find(appearance.solutions, cationOf(get(f)))).find(Boolean) ?? null;
+  const wet = reaction.wet ?? (!heat && reactants.some((f) => ['H2O', 'Ca(OH)2'].includes(f) || dissolves(f))); // Ca(OH)₂: limewater
+  const tint = (list) => {
+    const inWater = list.filter(dissolves).map(get);
+    return inWater.find((s) => s.tint)?.tint ?? inWater.map((s) => find(appearance.solutions, cationOf(s))).find(Boolean) ?? null;
+  };
   const solids = [];
   const gases = [];
+  const liquids = [];
   for (const formula of products) {
     if (formula === 'H2O') {
-      if (heat) gases.push({ formula, color: null });
-    } else if (isGas(formula)) gases.push({ formula, color: find(appearance.gases.colors, formula) });
+      if (heat && !wet) gases.push({ formula, color: null });
+    } else if (isGas(formula) || (!wet && ['HCl', 'HBr', 'HI', 'HF'].includes(formula))) gases.push({ formula, color: find(appearance.gases.colors, formula) });
+    else if (get(formula).state === 'l' || (!wet && get(formula).kind === 'acid')) liquids.push(formula);
     else if (!wet || !dissolves(formula)) {
       const kind = get(formula).kind === 'element' ? 'metal' : wet ? 'precipitate' : 'solid';
-      solids.push({ formula, kind, color: solidLook(appearance, formula), texture: find(appearance.textures, formula) });
+      solids.push({ formula, kind, color: solidLook(appearance, formula, !wet), texture: find(appearance.textures, formula) });
     }
   }
-  return { wet, heat, from: wet ? tint(reactants) : null, to: wet ? tint(products) : null, solids, gases };
+  // A solid that went into the water and left no other solid behind.
+  const dissolved = wet && !solids.length
+    ? reactants.filter((f) => f !== 'H2O' && !dissolves(f) && !isGas(f) && get(f).state !== 'l' && get(f).kind !== 'acid') : [];
+  return { wet, heat, dissolved, from: wet ? tint(reactants) : null, to: wet ? tint(products) : null, solids, gases, liquids, gasIn: reactants.some(isGas) };
 }
 
 /**
- * The balanced equation with ↓ and ↑, as parts: [{ text } | { arrow: conditionKey|null }].
+ * The balanced equation with ↓ and ↑, as parts: [{ text } | { arrow: conditionKey|null, catalyst }].
  * @param label (key) → text for "dilute", "conc"…
  */
 export function equationParts(reaction, effects, label) {
@@ -206,12 +307,11 @@ export function equationParts(reaction, effects, label) {
   const n = (i) => (coefficients[i] > 1 ? coefficients[i] : '');
   const left = reactants.map((f, i) => `${n(i)}${display(f)}${labels[f] && labels[f] !== 'solution' ? ` (${label(labels[f])})` : ''}`);
   // ↑ only when no gas went in; ↓ only for solids leaving a solution.
-  const gasIn = reactants.some((f) => ['H2', 'O2', 'Cl2', 'CO', 'CO2', 'SO2', 'SO3'].includes(f));
   const onlySlaking = ['oxideWater', 'metalWater'].includes(reaction.type); // Ca(OH)₂ here is written without ↓
   const mark = (f) => {
     if (effects.wet && !onlySlaking && effects.solids.some((s) => s.formula === f)) return '↓';
-    return !gasIn && f !== 'H2O' && effects.gases.some((g) => g.formula === f) ? '↑' : '';
+    return !effects.gasIn && f !== 'H2O' && effects.gases.some((g) => g.formula === f) ? '↑' : '';
   };
   const right = products.map((f, i) => `${n(reactants.length + i)}${display(f)}${mark(f)}`);
-  return [{ text: left.join(' + ') }, { arrow: reaction.condition ?? null }, { text: right.join(' + ') }];
+  return [{ text: left.join(' + ') }, { arrow: reaction.condition ?? null, catalyst: reaction.catalyst ?? null }, { text: right.join(' + ') }];
 }

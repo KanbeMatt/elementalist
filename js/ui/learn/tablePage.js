@@ -30,8 +30,9 @@ export function renderTablePage(env) {
   const wideRow = (label, items) => [h('dt', { class: 'is-wide' }, t(label)), h('dd', { class: 'is-wide' }, list(items))];
   const signed = (n) => (n > 0 ? `+${n}` : `−${-n}`);
 
+  const inLab = (formula) => app.chem.get(formula) || app.labData.substances.some((s) => s.formula === formula);
   /** A formula that opens in the lab, when the lab has that substance (SPEC §O3). */
-  const labLink = (formula, text = display(formula)) => (app.chem.get(formula)
+  const labLink = (formula, text = display(formula)) => (inLab(formula)
     ? h('button', { type: 'button', class: 'to-lab', title: t('learn.openLab', { formula: display(formula) }), onclick: () => env.go(`lab/${formula}`) }, text)
     : text);
 
@@ -69,6 +70,7 @@ export function renderTablePage(env) {
           : t('learn.el.typeState', { type: t(`learn.type.${info.type}`), state: t(`learn.state.${info.state}`).toLocaleLowerCase(app.i18n.locale) })),
         info.forms.length > 0 && row('learn.el.substance', info.forms.map((f, i) => [i > 0 && ', ', labLink(f.formula), f.form && ` (${t(`form.${f.form}`)})`]).flat()),
         info.valences.length > 0 && row('learn.el.valences', info.valences.join(', ')),
+        app.i18n.has(`learn.el.valenceNote.${el.symbol}`) && h('dd', { class: 'is-wide el-note' }, t(`learn.el.valenceNote.${el.symbol}`)),
         info.ox.length > 0 && row('learn.el.ox', info.ox.map(signed).join(', ')),
         info.ions.length > 0 && row('learn.el.ions', info.ions.map((i) => displayIon(i.formula, i.charge)).join(', ')),
         info.oxides.length > 0 && wideRow('learn.el.oxides', info.oxides),

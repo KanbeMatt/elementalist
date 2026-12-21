@@ -23,6 +23,7 @@ const app = {
   elements: [],
   chem: null,
   appearance: null, // colours of solids (SPEC §O6)
+  labData: null, // the lab's own substances and reactions (SPEC §O5)
   school: null, // valences, oxides and hydroxides per element (SPEC §O3)
   i18n: null,
   locales: {}, // every language: the lab accepts names in all of them (SPEC §O4)
@@ -840,14 +841,15 @@ document.addEventListener('keydown', (e) => {
 
 async function init() {
   try {
-    const [elements, ions, compounds, reactions, appearance, school, ...locales] = await Promise.all([
+    const [elements, ions, compounds, reactions, appearance, school, labData, ...locales] = await Promise.all([
       loadJson('data/elements.json'), loadJson('data/ions.json'), loadJson('data/compounds.json'), loadJson('data/reactions.json'),
-      loadJson('data/appearance.json'), loadJson('data/school.json'),
+      loadJson('data/appearance.json'), loadJson('data/school.json'), loadJson('data/labReactions.json'),
       ...config.LANGUAGES.map((l) => loadJson(`locales/${l}.json`)),
     ]);
     app.elements = elements;
     app.appearance = appearance;
     app.school = school;
+    app.labData = labData;
     app.chem = buildChem({ ions, compounds, reactions });
     app.locales = Object.fromEntries(config.LANGUAGES.map((l, i) => [l, locales[i]]));
     app.fallbackLocale = app.locales.en;

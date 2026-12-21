@@ -7,13 +7,15 @@ import { buildChem } from '../js/core/chem/chem.js';
 import { atomCounts } from '../js/core/chem/formula.js';
 import { createI18n } from '../js/core/i18n.js';
 import { createProgress } from '../js/core/progress.js';
+import { findSubstance } from '../js/core/learn/lab.js';
 import { reactionRuleText } from '../js/core/modes/compounds.js';
-import { buildMixes, effectsOf, equationParts, labChem, mix, optionLabel, settle } from '../js/core/learn/mix.js';
+import { buildMixes, effectsOf, equationParts, labChem, mix, optionLabel, parseEquation, settle } from '../js/core/learn/mix.js';
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
 const game = buildChem({ ions: read('data/ions.json'), compounds: read('data/compounds.json'), reactions: read('data/reactions.json') });
-const chem = labChem(game);
-const mixes = buildMixes(chem);
+const extra = read('data/labReactions.json');
+const chem = labChem(game, extra);
+const mixes = buildMixes(chem, extra);
 const appearance = read('data/appearance.json');
 const put = (...f) => mix(mixes, f);
 const heat = (...f) => mix(mixes, f, { heated: true });
@@ -71,10 +73,10 @@ test('the outcomes that are not a reaction', () => {
 });
 
 test('no data means unknown, never "no reaction"', () => {
-  for (const pair of [['Al', 'NaOH'], ['HCl', 'HNO3'], ['AgCl', 'NaNO3'], ['Fe(NO3)2', 'HCl'], ['H2SO4', 'NaCl'], ['Mg', 'H2O']]) {
+  for (const pair of [['HCl', 'HNO3'], ['AgCl', 'NaNO3'], ['Fe(NO3)2', 'HCl'], ['Cu', 'NH3'], ['KMnO4', 'NaCl'], ['CH4', 'H2SO4']]) {
     assert.equal(put(...pair).outcome, 'unknown', pair.join(' + '));
   }
-  assert.equal(heat('KNO3').outcome, 'unknown');
+  assert.equal(heat('K3PO4').outcome, 'unknown');
 });
 
 test("the acid's strength is the player's choice", () => {
@@ -99,7 +101,7 @@ test('what it looks like', () => {
   assert.deepEqual([iron.from, iron.to, iron.solids[0].kind, iron.solids[0].color], ['blue', 'paleGreen', 'metal', 'red']);
   assert.deepEqual(effects(put('HNO3', 'Cu').options.find((o) => o.gas === 'NO2')).gases, [{ formula: 'NO2', color: 'brown' }]);
   assert.equal(effects(heat('Cu(OH)2').reaction).solids[0].color, 'black');
-  for (const groups of [appearance.solids, appearance.drySolids, appearance.metals, appearance.solutions, appearance.gases.colors]) {
+  for (const groups of [appearance.solids, appearance.labSolids, appearance.drySolids, appearance.metals, appearance.solutions, appearance.gases.colors]) {
     for (const key of Object.keys(groups)) assert.match(appearance.colors[key], /^#[0-9a-f]{6}$/);
   }
 });
@@ -109,14 +111,14 @@ test('everything has its words, in both languages', () => {
   for (const key of Object.keys(appearance.colors)) used.add(`color.${key}`);
   for (const key of Object.keys(appearance.textures)) used.add(`lab.texture.${key}`);
   for (const r of mixes.byId.values()) for (const g of effects(r).gases) used.add(`lab.gas.${g.formula}`);
-  for (const [n] of mixes.none.values()) if (!['metalAcid', 'metalSalt', 'neutralOxide'].includes(n.why)) used.add(`lab.none.${n.why}`);
+  for (const list of mixes.none.values()) for (const n of list) if (!['metalAcid', 'metalSalt', 'neutralOxide'].includes(n.why)) used.add(`lab.none.${n.why}`);
   for (const kind of ['precipitate', 'metal', 'solid']) used.add(`lab.see.${kind}`);
   for (const locale of [en, vi]) {
     for (const key of used) assert.ok(locale.messages[key], `${locale.locale} ${key}`);
     const i18n = createI18n(locale, en);
     const elementName = (s) => i18n.elementName(elements.find((e) => e.symbol === s).number);
     for (const r of mixes.byId.values()) {
-      const text = i18n.has(`lab.rx.${r.type}`) ? i18n.t(`lab.rx.${r.type}`, { species: '' }) : reactionRuleText(r, { i18n, chem, elementName });
+      const text = i18n.has(`lab.rx.${r.type}`) ? i18n.t(`lab.rx.${r.type}`, { species: 'x', ox: r.oxidiser ?? '{ox}', red: r.reducer ?? '{red}' }) : reactionRuleText(r, { i18n, chem, elementName });
       assert.ok(text && !/\{|undefined/.test(text), `${r.id}: ${text}`);
     }
   }
@@ -128,4 +130,83 @@ test('the notebook keeps each reaction once, between visits', () => {
   assert.equal(progress.addToNotebook('a'), true);
   assert.equal(progress.addToNotebook('a'), false);
   assert.deepEqual(createProgress(storage).notebook, ['a']);
+});
+
+// ---------- The lab's own list (data/labReactions.json) ----------
+
+test('every extra reaction can be made, with exactly its products', () => {
+  const ids = new Set();
+  for (const { condition, list } of extra.groups) {
+    for (const line of list) {
+      const { reactants, products, flags } = parseEquation(line);
+      const r = [...mixes.byId.values()].find((x) => x.extra && x.reactants.join() === reactants.join() && x.products.join() === products.join());
+      assert.ok(r, line);
+      assert.ok(!ids.has(r.id), `twice: ${line}`);
+      ids.add(r.id);
+      const hot = Boolean(flags.heat || (condition && !flags.cold));
+      const result = mix(mixes, r.inputs, { heated: hot });
+      const made = result.outcome === 'choose' ? result.options : [result.reaction];
+      assert.ok(made.includes(r), `hidden by another entry: ${line}`);
+      assert.ok(r.inputs.length <= 2, line);
+      for (const f of [flags.ox, flags.red].filter(Boolean)) assert.ok(reactants.includes(f), line);
+    }
+  }
+  assert.ok(ids.size > 700);
+});
+
+test('each pair has one entry per condition', () => {
+  for (const [key, options] of mixes.reactions) {
+    const all = [...options, ...(mixes.none.get(key) ?? [])];
+    const kinds = all.map((o) => `${optionLabel(o)}/${o.condition ?? ''}`);
+    assert.equal(new Set(kinds).size, kinds.length, `${key}: ${kinds}`);
+    if (all.length > 1) assert.ok(all.every((o) => optionLabel(o)) || all.every((o) => !optionLabel(o)), key);
+  }
+});
+
+test('extra substances: used, named once, and unknown to the quizzes', () => {
+  const inUse = new Set([...mixes.byId.values()].flatMap((r) => [...r.reactants, ...r.products]));
+  const names = new Map();
+  for (const s of extra.substances) {
+    assert.equal(game.get(s.formula), undefined, s.formula);
+    assert.ok(inUse.has(s.formula), `${s.formula} is never used`);
+    if (s.tint) assert.ok(appearance.colors[s.tint], s.formula);
+    for (const n of s.names ?? []) {
+      assert.ok(!names.has(n), n);
+      names.set(n, s.formula);
+    }
+  }
+  const language = { chem: createI18n(vi, en).chem, elementNames: () => [] };
+  for (const [typed, formula] of [['thuốc tím', 'KMnO4'], ['thuoc tim', 'KMnO4'], ['KMnO4', 'KMnO4'], ['giấm', 'CH3COOH'], ['đất đèn', 'CaC2']]) {
+    assert.equal(findSubstance(typed, chem, [language])?.species?.formula, formula, typed);
+  }
+});
+
+test('hot and cold, strong and weak, give different products', () => {
+  assert.deepEqual(put('Cl2', 'KOH').reaction.products, ['KCl', 'KClO', 'H2O']);
+  assert.deepEqual(heat('Cl2', 'KOH').reaction.products, ['KCl', 'KClO3', 'H2O']);
+  assert.deepEqual(put('Fe', 'HNO3').options.map(optionLabel), ['dilute', 'concHot', 'concCold']);
+  assert.equal(put('Fe', 'HNO3').options[2].why, 'passive');
+  assert.deepEqual(put('FeO', 'H2SO4').options.map(optionLabel), ['dilute', 'concHot']);
+  assert.equal(put('Fe', 'H2O').outcome, 'needsHeat'); // steam
+  assert.equal(put('Au', 'HNO3').none.why, 'noble');
+});
+
+test('HNO₃ never leaves iron as Fe²⁺, in the quizzes either', () => {
+  for (const r of mixes.byId.values()) if (r.reactants.includes('HNO3')) assert.ok(!r.products.includes('Fe(NO3)2'), r.id);
+});
+
+test('extra reactions look right', () => {
+  const red = effects(put('FeCl3', 'KSCN').reaction);
+  assert.deepEqual([red.from, red.to], ['yellowBrown', 'bloodRed']);
+  assert.equal(effects(put('KMnO4', 'HCl').reaction).gases[0].color, 'yellowGreen');
+  assert.equal(effects(put('SO2', 'KMnO4').reaction).to, null); // purple fades
+  assert.equal(written(put('CaC2', 'H2O').reaction), 'CaC₂ + 2H₂O → Ca(OH)₂↓ + C₂H₂↑');
+  assert.equal(written(heat('KMnO4').reaction), '2KMnO₄ -heat-> K₂MnO₄ + MnO₂ + O₂↑');
+  assert.equal(written(put('Al', 'NaOH').reaction), '2Al + 2NaOH + 2H₂O → 2NaAlO₂ + 3H₂↑');
+  assert.deepEqual(effects(put('AgCl', 'NH3').reaction).dissolved, ['AgCl']);
+  assert.deepEqual(effects(put('CuO', 'H2SO4').reaction).dissolved, ['CuO']);
+  assert.deepEqual(effects(put('CaC2', 'H2O').reaction).dissolved, []);
+  for (const r of mixes.byId.values()) assert.ok(!(r.type === 'saltSalt' && r.products.some((f) => ['Al2S3', 'Cr2S3', 'Fe2S3'].includes(f))), r.id);
+  const smoke = effects(put('NH3', 'HCl').reaction);
+  assert.deepEqual([smoke.wet, smoke.solids[0].color], [false, 'white']);
 });
