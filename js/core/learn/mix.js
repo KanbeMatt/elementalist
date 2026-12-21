@@ -30,7 +30,9 @@ const NOBLE = ['Au', 'Pt'];
 const PASSIVE = ['Al', 'Fe', 'Cr'];
 export const STRENGTHS = ['dilute', 'conc', 'concHot', 'concCold'];
 /** Other ways one substance can go, e.g. glucose: ferment it, or heat it strongly. */
-const WAYS = ['yeast', 'strongHeat', 'burn', 'platinum'];
+const WAYS = ['yeast', 'strongHeat', 'burn', 'platinum', 'dissolve', 'photosynthesis', 't140', 't170', 'catalytic'];
+/** Electrolysis: of the molten substance, or of its solution in water. Never by just heating. */
+export const ELECTRO = ['electroMolten', 'electroSolution'];
 
 /**
  * The game's substances plus the ones only the lab needs. The quizzes keep using the original.
@@ -67,11 +69,17 @@ export function buildMixes(chem, extra = { groups: [] }) {
   const reactions = new Map(); // key → reactions (several when the acid's strength decides)
   const none = new Map(); // key → [{ none: true, why, … }]
   const byId = new Map();
+  const electro = new Map(); // key → electrolysis reactions, kept apart from mixing
   const all = [...chem.species.values()];
 
   function add(r, inputs = r.promptReactants ?? r.reactants) {
     const key = keyOf(...inputs);
     const reaction = { ...r, inputs };
+    if (ELECTRO.includes(r.condition)) {
+      electro.set(key, [...(electro.get(key) ?? []), reaction]);
+      byId.set(reaction.id, reaction);
+      return;
+    }
     // Metals burn or combine with Cl₂ and S only when heated, except the very reactive ones in air.
     if (r.type === 'metalNonmetal' && !(VERY_REACTIVE.includes(r.reactants[0]) && r.reactants[1] === 'O2')) reaction.condition = 'heat';
     reactions.set(key, [...(reactions.get(key) ?? []), reaction]);
@@ -86,8 +94,9 @@ export function buildMixes(chem, extra = { groups: [] }) {
   function refuse(reactants, why, extra = {}) {
     const key = keyOf(...reactants);
     if (none.has(key)) return;
-    const only = reactions.get(key);
-    if (!only) none.set(key, [{ none: true, why, ...extra }]);
+    // Reactions that need a third substance don't count: without it, there's no reaction.
+    const only = reactions.get(key)?.filter((r) => !r.medium);
+    if (!only?.length) none.set(key, [{ none: true, why, ...extra }]);
     // Only the concentrated acid reacts, e.g. CuSO₄ + HCl: the dilute one is "no reaction".
     else if (only.every((r) => ['conc', 'concHot'].includes(optionLabel(r)))) {
       none.set(key, [{ none: true, why, ...extra, labels: { [Object.keys(only[0].labels)[0]]: 'dilute' } }]);
@@ -107,20 +116,26 @@ export function buildMixes(chem, extra = { groups: [] }) {
   for (const { type, condition = null, list } of extra.groups) {
     for (const line of list) {
       const { flags, ...equation } = parseEquation(line);
-      const inputs = inputsOf(equation.reactants);
+      // with:X — a third substance the mixture needs, e.g. H₂SO₄ for KMnO₄ + FeSO₄; added with a button.
+      const medium = flags.with ?? null;
+      const inputs = inputsOf(medium ? equation.reactants.filter((f) => f !== medium) : equation.reactants);
       const key = keyOf(...inputs);
       const strength = STRENGTHS.find((s) => flags[s]);
-      const heat = flags.heat ? 'heat' : flags.light ? 'light' : flags.cold ? null : condition;
+      const electrolysis = flags.molten ? 'electroMolten' : flags.electro ? 'electroSolution' : null;
+      const heat = electrolysis ?? (flags.heat ? 'heat' : flags.light ? 'light' : flags.cold ? null : condition);
+      // else:Y — what to call the reactions already there, when this one is another way (by:X) to go.
+      if (flags.else) for (const r of reactions.get(key) ?? []) r.labels ??= { [inputs[0]]: flags.else };
       if (strength) {
         // The entry that was there, if it says nothing, is about the dilute acid.
         for (const r of [...(reactions.get(key) ?? []), ...(none.get(key) ?? [])]) r.labels ??= { [flags[strength]]: 'dilute' };
-      } else none.delete(key);
+      } else if (!medium && !electrolysis) none.delete(key);
       add({
-        id: `lab:${type}:${inputs.join('+')}${strength ? `:${strength}` : heat && inputs.length > 1 ? ':heat' : ''}`,
+        id: `lab:${type}:${inputs.join('+')}${strength ? `:${strength}` : heat && inputs.length > 1 ? `:${heat}` : ''}${medium ? `:${medium}` : ''}${flags.by && byId.has(`lab:${type}:${inputs.join('+')}`) ? `:${flags.by}` : ''}`,
         type, ...equation, extra: true,
         ...(heat && { condition: heat }),
         ...(strength && { labels: { [flags[strength]]: strength } }),
         ...(flags.by && { labels: { [inputs[0]]: flags.by } }),
+        ...(medium && { medium }),
         ...((flags.wet || flags.dry) && { wet: Boolean(flags.wet) }),
         catalyst: flags.cat ?? null, gas: flags.gas ?? null, oxidiser: flags.ox ?? null, reducer: flags.red ?? null,
       }, inputs);
@@ -226,7 +241,7 @@ export function buildMixes(chem, extra = { groups: [] }) {
   for (const s of all.filter((x) => x.oxideType === 'neutral')) {
     for (const other of ['H2O', 'HCl', 'H2SO4', ...solubleBases.map((b) => b.formula)]) refuse([s.formula, other], 'neutralOxide', { oxide: s.formula });
   }
-  return { reactions, none, byId };
+  return { reactions, none, byId, electro };
 }
 
 /**
@@ -236,11 +251,21 @@ export function buildMixes(chem, extra = { groups: [] }) {
  *   | { outcome: 'needsHeat', reaction } | { outcome: 'none', none } | { outcome: 'unknown' } | { outcome: 'same' }}
  *   choose: the acid's strength decides, so the player picks; options are reactions or "no reaction" entries
  */
-export function mix(mixes, formulas, { heated = false } = {}) {
+export function mix(mixes, formulas, { heated = false, medium = false } = {}) {
   if (formulas.length === 2 && formulas[0] === formulas[1]) return { outcome: 'same' };
   const key = keyOf(...formulas);
-  const options = [...(mixes.none.get(key) ?? []), ...(mixes.reactions.get(key) ?? [])];
-  if (!options.length) return { outcome: 'unknown' };
+  const all = [...(mixes.none.get(key) ?? []), ...(mixes.reactions.get(key) ?? [])];
+  // Reactions that need a third substance (H₂SO₄, NH₃…) happen only once it is added.
+  const needing = all.filter((o) => o.medium);
+  const plain = all.filter((o) => !o.medium);
+  if (medium && needing.length) return { ...pick(needing, heated), added: needing[0].medium };
+  if (!plain.length) return needing.length ? { outcome: 'needsMedium', reaction: needing[0] } : { outcome: 'unknown' };
+  // It reacts one way as it is and another with the third substance, e.g. glucose + Cu(OH)₂ (+ NaOH, hot): let the player pick.
+  if (needing.length && plain.every((o) => !o.none && !optionLabel(o))) return { outcome: 'choose', options: [...plain, ...needing], withMedium: true };
+  return { ...pick(plain, heated), ...(needing.length && { medium: needing[0] }) };
+}
+
+function pick(options, heated) {
   if (options.length > 1 && (options.every((o) => STRENGTHS.includes(optionLabel(o))) || options.every((o) => WAYS.includes(optionLabel(o))))) {
     const order = (o) => [...STRENGTHS, ...WAYS].indexOf(optionLabel(o));
     return { outcome: 'choose', options: options.sort((a, b) => order(a) - order(b)) };
@@ -276,7 +301,7 @@ export const solidLook = (appearance, formula, dry = false) => {
 export function effectsOf(chem, appearance, reaction) {
   const { reactants, products, condition } = reaction;
   const get = (f) => chem.get(f);
-  const heat = Boolean(condition) && condition !== 'light'; // light: CH₄ + Cl₂
+  const heat = condition === 'heat' || condition === 'electroMolten'; // not light (CH₄ + Cl₂) or a solution's electrolysis
   const isGas = (f) => appearance.gases.all.includes(f) || reaction.gas === f;
   const dissolves = (f) => {
     const s = get(f);

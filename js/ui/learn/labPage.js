@@ -5,7 +5,7 @@ import { compoundNames } from '../../core/chem/names.js';
 import { LEVELS } from '../../core/chem/chem.js';
 import { chartCell } from '../../core/learn/solubilityChart.js';
 import { BENCH_LIMIT, chargeSum, combine, findSubstance, formulaParts, ionById, labIons, partsOf, suggest, suggestionIndex } from '../../core/learn/lab.js';
-import { STRENGTHS, buildMixes, effectsOf, equationParts, labChem, mix, optionLabel, settle, solidLook } from '../../core/learn/mix.js';
+import { ELECTRO, STRENGTHS, buildMixes, effectsOf, equationParts, labChem, mix, optionLabel, settle, solidLook } from '../../core/learn/mix.js';
 import { reactionRuleText } from '../../core/modes/compounds.js';
 import { beyondSeries, textbookRefs } from '../../core/learn/textbook.js';
 import { blockSvg, ionSvg } from './pieces.js';
@@ -204,11 +204,28 @@ export function renderLabPage(env) {
     return reaction.extra && line(t('lab.extra'), 'muted lab-extra');
   }
 
-  function showNone(formulas, none) {
+  /** @param more a third substance that would make it react: { formula, button } */
+  function showNone(formulas, none, more = null) {
     const params = { metal: none.metal, other: none.other, products: none.products?.map(display).join(' + '), oxide: none.oxide && display(none.oxide) };
     const rule = { metalAcid: 'explain.rx.noReaction.acid', metalSalt: 'explain.rx.noReaction.salt', neutralOxide: 'explain.oxide.neutral' }[none.why];
     say(formulasText(formulas), line(t(none.why === 'dissolves' ? 'lab.onlyDissolves' : 'lab.noReaction'), 'lab-warn'),
-      line(t(rule ?? `lab.none.${none.why}`, { ...params, formula: params.oxide ?? display(formulas.find((f) => f !== 'H2O')) })));
+      line(t(rule ?? `lab.none.${none.why}`, { ...params, formula: params.oxide ?? display(formulas.find((f) => f !== 'H2O')) })),
+      more && line(t('lab.mediumTip', { formula: display(more.formula) }), 'muted'), more?.button);
+  }
+
+  // ---------- Electrolysis ----------
+  /** Electrolysis of a substance: molten on its own, or its solution in water. */
+  const electrolysesOf = (formula) => [...(mixes.electro.get(formula) ?? []), ...(mixes.electro.get([formula, 'H2O'].sort().join('+')) ?? [])];
+
+  function electrolyse(id) {
+    const item = itemById(id);
+    if (!item) return;
+    const options = electrolysesOf(item.formula);
+    if (options.length === 1) perform([item], options[0]);
+    else if (options.length) {
+      say(formulasText([item.formula]), line(t('lab.chooseElectro')), h('div', { class: 'lab-near is-row' }, options.map((o) =>
+        h('button', { type: 'button', onclick: () => { if (itemById(id)) perform([item], o); } }, condition(o.condition)))));
+    }
   }
 
   // ---------- Notebook ----------
@@ -239,6 +256,7 @@ export function renderLabPage(env) {
   const removeButton = h('button', { type: 'button', onclick: () => remove(view.selected) }, t('lab.remove'));
   const heatButton = h('button', { type: 'button', class: 'lab-heat', onclick: () => react([view.selected], { heated: true }) }, t('lab.heat'));
   const againButton = h('button', { type: 'button', onclick: () => rebuild(view.selected) }, t('lab.again'));
+  const electroButton = h('button', { type: 'button', class: 'lab-heat', onclick: () => electrolyse(view.selected) }, t('lab.electro'));
 
   /** Every change to the bench goes through here, so it can be undone. */
   function change(items) {
@@ -284,6 +302,7 @@ export function renderLabPage(env) {
     clearButton.disabled = !view.items.length;
     removeButton.disabled = !item;
     heatButton.disabled = !item?.formula;
+    electroButton.disabled = !item?.formula || !electrolysesOf(item.formula).length;
     againButton.disabled = !item || Boolean(item.ion) || !madeOf(item);
   }
 
@@ -443,11 +462,14 @@ export function renderLabPage(env) {
    * Mixes two substances, or heats one.
    * @param option the player's pick when the acid's strength decides
    */
-  function react(ids, { heated = false, option = null } = {}) {
+  function react(ids, { heated = false, option = null, medium = false } = {}) {
     const items = ids.map(itemById);
     if (items.some((i) => !i)) return; // taken away while the panel was asking
     const formulas = items.map((i) => i.formula);
-    const result = option ? settle(option, heated) : mix(mixes, formulas, { heated });
+    const result = option ? settle(option, heated) : mix(mixes, formulas, { heated, medium });
+    // "Add H₂SO₄": the third substance some mixtures need.
+    const addButton = (r) => h('button', { type: 'button', class: 'lab-heat', onclick: () => react(ids, { heated, medium: true }) },
+      t('lab.addMedium', { formula: display(r.medium) }));
     if (result.outcome === 'reacts') {
       perform(items, result.reaction);
       return;
@@ -455,14 +477,18 @@ export function renderLabPage(env) {
     select(null);
     if (items.length === 2) bounce(...items);
     else env.sfx('lab.fire');
-    if (result.outcome === 'none') showNone(formulas, result.none);
+    if (result.outcome === 'none') showNone(formulas, result.none, result.medium && { formula: result.medium.medium, button: addButton(result.medium) });
     else if (result.outcome === 'needsHeat') {
       const light = result.reaction.condition === 'light'; // the same step, with a lamp instead of a flame
       say(formulasText(formulas), line(t(light ? 'lab.needsLight' : 'lab.needsHeat'), 'lab-warn'),
-        h('button', { type: 'button', class: 'lab-heat', onclick: () => react(ids, { heated: true, option }) }, t(light ? 'lab.light' : 'lab.heat')));
+        h('button', { type: 'button', class: 'lab-heat', onclick: () => react(ids, { heated: true, option: option ?? result.reaction }) }, t(light ? 'lab.light' : 'lab.heat')));
+    } else if (result.outcome === 'needsMedium') {
+      say(formulasText(formulas), line(t('lab.needsMedium', { formula: display(result.reaction.medium) }), 'lab-warn'), addButton(result.reaction));
     } else if (result.outcome === 'choose') {
-      say(formulasText(formulas), line(t(STRENGTHS.includes(optionLabel(result.options[0])) ? 'lab.choose' : 'lab.chooseWay')), h('div', { class: 'lab-near is-row' }, result.options.map((o) =>
-        h('button', { type: 'button', onclick: () => react(ids, { heated, option: o }) }, condition(optionLabel(o))))));
+      const prompt = result.withMedium ? 'lab.chooseMedium' : STRENGTHS.includes(optionLabel(result.options[0])) ? 'lab.choose' : 'lab.chooseWay';
+      const label = (o) => (o.medium ? t('lab.addMedium', { formula: display(o.medium) }) : result.withMedium ? t('lab.asItIs') : condition(optionLabel(o)));
+      say(formulasText(formulas), line(t(prompt)), h('div', { class: 'lab-near is-row' }, result.options.map((o) =>
+        h('button', { type: 'button', onclick: () => react(ids, { heated, option: o }) }, label(o)))));
     } else if (result.outcome === 'same') say(formulasText(formulas), line(t('lab.same')));
     else {
       say(formulasText(formulas), line(t(items.length === 1 ? 'lab.unknownHeat' : 'lab.unknownMix'), 'lab-warn'),
@@ -516,18 +542,20 @@ export function renderLabPage(env) {
     const missing = [...mixes.byId.values()].filter((r) => !app.progress.notebook.includes(r.id));
     const extra = missing.filter((r) => r.extra);
     const pool = extra.length ? extra : missing.length ? missing : [...mixes.byId.values()];
-    const { inputs, condition: needed } = pool[Math.floor(Math.random() * pool.length)];
-    tryExample(inputs, Boolean(needed));
+    const r = pool[Math.floor(Math.random() * pool.length)];
+    if (ELECTRO.includes(r.condition)) tryExample([r.inputs.find((f) => f !== 'H2O') ?? r.inputs[0]], false, { electro: true });
+    else tryExample(r.inputs, Boolean(r.condition), { medium: Boolean(r.medium) });
   }
 
-  function tryExample(formulas, heated = formulas.length === 1) {
+  function tryExample(formulas, heated = formulas.length === 1, { medium = false, electro = false } = {}) {
     const ids = [];
     for (const [i, formula] of formulas.entries()) {
       const added = add({ formula }, formulas.length === 2 ? { x: i ? 0.65 : 0.35, y: 0.5 } : { x: 0.5, y: 0.5 });
       if (!added) return;
       ids.push(added.id);
     }
-    react(ids, { heated });
+    if (electro) electrolyse(ids[0]);
+    else react(ids, { heated, medium });
   }
 
   // ---------- Clicking and dragging ----------
@@ -757,7 +785,7 @@ export function renderLabPage(env) {
             h('button', { type: 'button', class: 'primary', onclick: () => env.practise('compounds') }, t('learn.practise')))),
         bench),
       h('aside', { class: 'lab-aside' },
-        h('div', { class: 'card lab-side' }, details, h('div', { class: 'lab-tools' }, heatButton, againButton, removeButton)),
+        h('div', { class: 'card lab-side' }, details, h('div', { class: 'lab-tools' }, heatButton, electroButton, againButton, removeButton)),
         notebook)));
   clear(env.main()).append(page);
   bench.append(empty, motionSwitch);

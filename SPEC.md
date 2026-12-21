@@ -1878,6 +1878,13 @@ Each step is played and committed before the next one starts.
 - Found by matching scans, then checked by hand for the important ones: metals with HNO₃ (old Hóa học 11 p. 40, 11 nâng cao p. 50, Hóa học 12 nâng cao p. 172, 197, 199, 214) and Al with NaOH → NaAlO₂ (old Hóa học 12 p. 123, 126, 127). The scans lose many equations, so some reactions in these books may still say "Extension".
 - Al and Zn with dilute HNO₃ give N₂O or NH₄NO₃ in the old book, not the lab's NO, so those are not labelled. Zincates are in none of the books.
 - **Light as a condition:** alkanes with Cl₂ or Br₂ react only in light (Chemistry 11 p. 86). The lab says the mix needs light and offers "Shine light", which works like heating but without a flame, and writes "ánh sáng" over the arrow. Added: CH₄ → CH₃Cl → CH₂Cl₂ → CHCl₃ → CCl₄ with Cl₂, CH₄ + Br₂, and C₂H₆ with Cl₂ and Br₂.
+- **The full check of the books (exercises included):** every "A + B" line in all 17 books was pulled out and compared with the lab. What was missing is now in, each with its pages:
+  - **A third substance:** some mixtures react only with H₂SO₄, HCl, NaOH or NH₃ added (KMnO₄ or K₂Cr₂O₇ in acid, the lead–acid battery, aqua regia, Tollens' and Cu(OH)₂ tests, iodoform). The two cards alone say "this mixture also needs H₂SO₄" with an "Add H₂SO₄" button, and the equation shows all three. When a pair also reacts without it (glucose + Cu(OH)₂), the player chooses "As it is" or "Add NaOH". When it doesn't react at all without it (Au + HNO₃), "no reaction" stays, with a tip and the button.
+  - **Electrolysis:** a card's own "Electrolyse" button, enabled only when there is something to electrolyse; molten (đpnc) or in solution (đpdd), with a choice when both exist (NaCl). NaCl, MgCl₂, Al₂O₃ (cryolite), and solutions of NaCl (with a membrane), CuCl₂, CuSO₄, ZnSO₄ and water. Heating alone never electrolyses.
+  - **More ways one mix can go:** ethanol with H₂SO₄ at 140 °C or 170 °C; C₂H₄ or C₄H₁₀ with O₂, burnt or with a catalyst; CO₂ + H₂O, dissolving or photosynthesis (with light).
+  - **Organic chemistry of Chemistry 11–12 and KHTN 9:** benzene and toluene, alkenes and alkynes (HBr, KMnO₄, AgNO₃/NH₃), phenol, aldehydes and ketones, carboxylic acids and esters, fats and soap, glucose, sucrose, glycerol, amines, aniline and glycine, and industrial routes (CH₃OH + CO, CH₄ at 1500 °C, urea).
+  - **Inorganic leftovers from the advanced books:** Zn + CrCl₃, CrO₃ + NH₃, NH₄Cl + NaNO₂, F₂ + NaOH, K₂MnO₄ in water, SO₂ + HNO₃.
+  - Still left out: reactions that need three or more substances of the player's choosing (black powder), Al/Zn/Mg giving N₂O, NH₄NO₃ or H₂S, and zincates.
 
 ---
 

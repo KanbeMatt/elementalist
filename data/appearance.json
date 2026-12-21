@@ -25,8 +25,9 @@
   },
   "labSolidsNote": "Precipitates that aren't on the solubility chart (lab only).",
   "labSolids": {
-    "white": ["H2SiO3", "CaSiO3", "BaSiO3"],
-    "yellow": ["BaCrO4", "PbCrO4", "HgO"],
+    "white": ["H2SiO3", "CaSiO3", "BaSiO3", "C6H2Br3OH", "C6H2Br3NH2"],
+    "yellow": ["BaCrO4", "PbCrO4", "HgO", "CHI3", "C6H2(NO2)3OH"],
+    "paleYellow": ["Ag2C2"],
     "black": ["Ag2O", "MnO2"],
     "redBrown": ["Ag2CrO4"]
   },
@@ -54,7 +55,7 @@
   "solutions": { "blue": ["Cu^2+"], "paleGreen": ["Fe^2+"], "yellowBrown": ["Fe^3+"], "green": ["Ni^2+", "Cr^3+"] },
   "gases": {
     "all": ["H2", "O2", "Cl2", "CO2", "CO", "SO2", "SO3", "NO", "NO2", "NH3", "H2S",
-      "N2", "N2O", "O3", "F2", "CH4", "C2H2", "C2H4", "C2H6", "C3H8", "C4H10", "PH3", "SiF4", "SF6", "CF4", "COCl2", "CH3Cl", "CH3Br", "C2H5Cl"],
+      "N2", "N2O", "O3", "F2", "CH4", "C2H2", "C2H4", "C2H6", "C3H8", "C4H10", "PH3", "SiF4", "SF6", "CF4", "COCl2", "CH3Cl", "CH3Br", "C2H5Cl", "OF2", "C2H3Br", "CH3NH2"],
     "colors": { "brown": ["NO2"], "yellowGreen": ["Cl2"], "paleYellow": ["F2"] }
   }
 }

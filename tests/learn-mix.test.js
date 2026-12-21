@@ -9,7 +9,7 @@ import { createI18n } from '../js/core/i18n.js';
 import { createProgress } from '../js/core/progress.js';
 import { findSubstance } from '../js/core/learn/lab.js';
 import { reactionRuleText } from '../js/core/modes/compounds.js';
-import { buildMixes, effectsOf, equationParts, labChem, mix, optionLabel, parseEquation, settle } from '../js/core/learn/mix.js';
+import { ELECTRO, buildMixes, effectsOf, equationParts, labChem, mix, optionLabel, parseEquation, settle } from '../js/core/learn/mix.js';
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
 const game = buildChem({ ions: read('data/ions.json'), compounds: read('data/compounds.json'), reactions: read('data/reactions.json') });
@@ -143,8 +143,12 @@ test('every extra reaction can be made, with exactly its products', () => {
       assert.ok(r, line);
       assert.ok(!ids.has(r.id), `twice: ${line}`);
       ids.add(r.id);
-      const hot = Boolean(flags.heat || (condition && !flags.cold));
-      const result = mix(mixes, r.inputs, { heated: hot });
+      if (ELECTRO.includes(r.condition)) { // electrolysis: its own button, never by mixing or heating
+        assert.ok([...mixes.electro.values()].flat().includes(r), line);
+        continue;
+      }
+      const hot = Boolean(flags.heat || flags.light || (condition && !flags.cold));
+      const result = mix(mixes, r.inputs, { heated: hot, medium: Boolean(r.medium) });
       const made = result.outcome === 'choose' ? result.options : [result.reaction];
       assert.ok(made.includes(r), `hidden by another entry: ${line}`);
       assert.ok(r.inputs.length <= 2, line);
@@ -156,7 +160,10 @@ test('every extra reaction can be made, with exactly its products', () => {
 
 test('each pair has one entry per condition', () => {
   for (const [key, options] of mixes.reactions) {
-    const all = [...options, ...(mixes.none.get(key) ?? [])];
+    // Reactions that need a third substance are a separate set: they happen only once it is added.
+    for (const set of [options.filter((o) => o.medium), [...options.filter((o) => !o.medium), ...(mixes.none.get(key) ?? [])]]) check(key, set);
+  }
+  function check(key, all) {
     const kinds = all.map((o) => `${optionLabel(o)}/${o.condition ?? ''}`);
     assert.equal(new Set(kinds).size, kinds.length, `${key}: ${kinds}`);
     if (all.length > 1) assert.ok(all.every((o) => optionLabel(o)) || all.every((o) => !optionLabel(o)), key);

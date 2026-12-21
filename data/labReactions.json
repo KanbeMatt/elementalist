@@ -142,6 +142,46 @@
     {"formula": "C2H5OK", "state": "aq", "names": ["potassium ethoxide"]},
     {"formula": "CH3ONa", "state": "aq", "names": ["sodium methoxide"]},
     {"formula": "C2H5Br", "state": "l", "names": ["bromoethane"]},
+    {"formula": "OF2", "state": "g", "names": ["oxygen difluoride"]},
+    {"formula": "C6H12", "state": "l", "names": ["cyclohexane", "xiclohexan"]},
+    {"formula": "C6H5OH", "state": "s", "names": ["phenol"]},
+    {"formula": "C6H5ONa", "state": "aq", "names": ["sodium phenoxide", "natri phenolat"]},
+    {"formula": "C6H2Br3OH", "state": "s", "names": ["2,4,6-tribromophenol"]},
+    {"formula": "C6H2(NO2)3OH", "state": "s", "names": ["picric acid", "axit picric"]},
+    {"formula": "C6H5NO2", "state": "l", "names": ["nitrobenzene", "nitrobenzen"]},
+    {"formula": "C6H5Br", "state": "l", "names": ["bromobenzene", "brombenzen"]},
+    {"formula": "C6H6Cl6", "state": "s", "names": ["hexachlorocyclohexane", "666"]},
+    {"formula": "C6H5CH3", "state": "l", "names": ["toluene", "toluen"]},
+    {"formula": "C6H5COOK", "state": "aq", "names": ["potassium benzoate"]},
+    {"formula": "C6H5COOH", "state": "s", "names": ["benzoic acid", "axit benzoic"]},
+    {"formula": "C6H5NH2", "state": "l", "names": ["aniline", "anilin"]},
+    {"formula": "C6H5NH3Cl", "state": "aq", "names": ["anilinium chloride", "phenylammonium chloride"]},
+    {"formula": "C6H2Br3NH2", "state": "s", "names": ["2,4,6-tribromoaniline"]},
+    {"formula": "CH3NH2", "state": "g", "names": ["methylamine", "metylamin"]},
+    {"formula": "CH3NH3Cl", "state": "aq", "names": ["methylammonium chloride"]},
+    {"formula": "CH3COCH3", "state": "l", "names": ["acetone", "propanone", "axeton"]},
+    {"formula": "CHI3", "state": "s", "names": ["iodoform", "iođofom"]},
+    {"formula": "HCOONa", "state": "aq", "names": ["sodium formate"]},
+    {"formula": "CH3COOCH3", "state": "l", "names": ["methyl acetate", "metyl axetat"]},
+    {"formula": "HCOOCH3", "state": "l", "names": ["methyl formate", "metyl fomat"]},
+    {"formula": "C2H4(OH)2", "state": "l", "names": ["ethylene glycol", "etylen glicol"]},
+    {"formula": "C3H5(OH)3", "state": "l", "names": ["glycerol", "glixerol"]},
+    {"formula": "[C3H5(OH)2O]2Cu", "state": "aq", "names": ["copper(II) glycerate"], "tint": "deepBlue"},
+    {"formula": "(C6H11O6)2Cu", "state": "aq", "names": ["copper(II) glucose complex"], "tint": "deepBlue"},
+    {"formula": "(C12H21O11)2Cu", "state": "aq", "names": ["copper(II) sucrose complex"], "tint": "deepBlue"},
+    {"formula": "C6H12O7", "state": "aq", "names": ["gluconic acid", "axit gluconic"]},
+    {"formula": "C6H11O7NH4", "state": "aq", "names": ["ammonium gluconate"]},
+    {"formula": "C6H11O7Na", "state": "aq", "names": ["sodium gluconate"]},
+    {"formula": "C6H14O6", "state": "aq", "names": ["sorbitol"]},
+    {"formula": "(C17H35COO)3C3H5", "state": "s", "names": ["tristearin", "fat", "chất béo"]},
+    {"formula": "C17H35COONa", "state": "s", "names": ["sodium stearate", "soap", "xà phòng"]},
+    {"formula": "(C2H5)2O", "state": "l", "names": ["diethyl ether", "ete"]},
+    {"formula": "C2H3Br", "state": "g", "names": ["vinyl bromide", "bromoethene"]},
+    {"formula": "Ag2C2", "state": "s", "names": ["silver acetylide", "bạc axetilua"]},
+    {"formula": "(NH2)2CO", "state": "s", "names": ["urea", "urê", "phân đạm urê"]},
+    {"formula": "H2NCH2COOH", "state": "s", "names": ["glycine", "glyxin"]},
+    {"formula": "ClH3NCH2COOH", "state": "aq", "names": ["glycine hydrochloride"]},
+    {"formula": "H2NCH2COONa", "state": "aq", "names": ["sodium glycinate"]},
     {"formula": "CH3Cl", "state": "g", "names": ["chloromethane", "methyl chloride", "metyl clorua"]},
     {"formula": "CH2Cl2", "state": "l", "names": ["dichloromethane", "metylen clorua"]},
     {"formula": "CHCl3", "state": "l", "names": ["trichloromethane", "chloroform", "clorofom"]},
@@ -1034,6 +1074,118 @@
       "CH4 + Br2 = CH3Br + HBr",
       "C2H6 + Cl2 = C2H5Cl + HCl",
       "C2H6 + Br2 = C2H5Br + HBr"
+    ] },
+    { "type": "acidifiedRedox", "list": [
+      "10FeSO4 + 2KMnO4 + 8H2SO4 = 5Fe2(SO4)3 + K2SO4 + 2MnSO4 + 8H2O | with:H2SO4 ox:KMnO4 red:FeSO4",
+      "5H2O2 + 2KMnO4 + 3H2SO4 = 5O2 + K2SO4 + 2MnSO4 + 8H2O | with:H2SO4 ox:KMnO4 red:H2O2",
+      "6FeSO4 + K2Cr2O7 + 7H2SO4 = 3Fe2(SO4)3 + Cr2(SO4)3 + K2SO4 + 7H2O | with:H2SO4 ox:K2Cr2O7 red:FeSO4",
+      "6KI + K2Cr2O7 + 7H2SO4 = 3I2 + Cr2(SO4)3 + 4K2SO4 + 7H2O | with:H2SO4 ox:K2Cr2O7 red:KI",
+      "3H2S + K2Cr2O7 + 4H2SO4 = 3S + Cr2(SO4)3 + K2SO4 + 7H2O | with:H2SO4 ox:K2Cr2O7 red:H2S",
+      "3SO2 + K2Cr2O7 + H2SO4 = Cr2(SO4)3 + K2SO4 + H2O | with:H2SO4 ox:K2Cr2O7 red:SO2",
+      "2KI + NaClO + H2SO4 = I2 + NaCl + K2SO4 + H2O | with:H2SO4 ox:NaClO red:KI",
+      "2NaI + 2NaNO2 + 2H2SO4 = I2 + 2NO + 2Na2SO4 + 2H2O | with:H2SO4 ox:NaNO2 red:NaI"
+    ] },
+    { "type": "battery", "list": [
+      "Pb + PbO2 + 2H2SO4 = 2PbSO4 + 2H2O | with:H2SO4 ox:PbO2 red:Pb"
+    ] },
+    { "type": "aquaRegia", "list": [
+      "Au + HNO3 + 3HCl = AuCl3 + NO + 2H2O | with:HCl ox:HNO3 red:Au"
+    ] },
+    { "type": "tollens", "list": [
+      "C2H2 + 2AgNO3 + 2NH3 = Ag2C2 + 2NH4NO3 | with:NH3",
+      "CH3CHO + 2[Ag(NH3)2]OH = CH3COONH4 + 2Ag + 3NH3 + H2O | heat wet ox:[Ag(NH3)2]OH red:CH3CHO",
+      "C6H12O6 + 2[Ag(NH3)2]OH = C6H11O7NH4 + 2Ag + 3NH3 + H2O | heat wet ox:[Ag(NH3)2]OH red:C6H12O6",
+      "C6H12O6 + Ag2O = C6H12O7 + 2Ag | heat wet with:NH3 ox:Ag2O red:C6H12O6"
+    ] },
+    { "type": "copperHydroxide", "list": [
+      "CH3CHO + 2Cu(OH)2 + NaOH = CH3COONa + Cu2O + 3H2O | heat wet with:NaOH ox:Cu(OH)2 red:CH3CHO",
+      "C6H12O6 + 2Cu(OH)2 + NaOH = C6H11O7Na + Cu2O + 3H2O | heat wet with:NaOH ox:Cu(OH)2 red:C6H12O6"
+    ] },
+    { "type": "polyol", "list": [
+      "2C6H12O6 + Cu(OH)2 = (C6H11O6)2Cu + 2H2O",
+      "2C12H22O11 + Cu(OH)2 = (C12H21O11)2Cu + 2H2O",
+      "2C3H5(OH)3 + Cu(OH)2 = [C3H5(OH)2O]2Cu + 2H2O"
+    ] },
+    { "type": "iodoform", "list": [
+      "CH3CHO + 3I2 + 4NaOH = HCOONa + CHI3 + 3NaI + 3H2O | with:NaOH",
+      "CH3COCH3 + 3I2 + 4NaOH = CH3COONa + CHI3 + 3NaI + 3H2O | with:NaOH"
+    ] },
+    { "type": "bromineWater", "list": [
+      "CH3CHO + Br2 + H2O = CH3COOH + 2HBr | ox:Br2 red:CH3CHO",
+      "C6H12O6 + Br2 + H2O = C6H12O7 + 2HBr | ox:Br2 red:C6H12O6"
+    ] },
+    { "type": "phenol", "list": [
+      "C6H5OH + NaOH = C6H5ONa + H2O",
+      "C6H5OH + Na2CO3 = C6H5ONa + NaHCO3",
+      "2C6H5OH + 2Na = 2C6H5ONa + H2",
+      "C6H5ONa + CO2 + H2O = C6H5OH + NaHCO3",
+      "C6H5OH + 3Br2 = C6H2Br3OH + 3HBr",
+      "C6H5OH + 3HNO3 = C6H2(NO2)3OH + 3H2O | heat cat:H2SO4 conc:HNO3"
+    ] },
+    { "type": "arene", "list": [
+      "C6H6 + Br2 = C6H5Br + HBr | heat cat:FeBr3",
+      "C6H6 + HNO3 = C6H5NO2 + H2O | heat cat:H2SO4 conc:HNO3",
+      "C6H6 + 3H2 = C6H12 | heat cat:Ni",
+      "C6H6 + 3Cl2 = C6H6Cl6 | light",
+      "C6H5CH3 + 2KMnO4 = C6H5COOK + 2MnO2 + KOH + H2O | heat wet",
+      "C6H5COOK + HCl = C6H5COOH + KCl",
+      "C6H5CH3 + 9O2 = 7CO2 + 4H2O | heat"
+    ] },
+    { "type": "unsaturated", "list": [
+      "C2H2 + HBr = C2H3Br",
+      "3C2H4 + 2KMnO4 + 4H2O = 3C2H4(OH)2 + 2MnO2 + 2KOH"
+    ] },
+    { "type": "dehydration", "list": [
+      "C2H5OH = C2H4 + H2O | heat by:t170 cat:H2SO4",
+      "2C2H5OH = (C2H5)2O + H2O | heat by:t140 cat:H2SO4"
+    ] },
+    { "type": "halideSubstitution", "list": [
+      "C2H5Br + NaOH = C2H5OH + NaBr | heat wet",
+      "C2H5Cl + NaOH = C2H5OH + NaCl | heat wet"
+    ] },
+    { "type": "organicIndustry", "list": [
+      "2C2H4 + O2 = 2CH3CHO | heat by:catalytic else:burn cat:PdCl2",
+      "2C4H10 + 5O2 = 4CH3COOH + 2H2O | heat by:catalytic else:burn cat:Mn",
+      "CH3OH + CO = CH3COOH | heat",
+      "2CH4 = C2H2 + 3H2 | heat",
+      "C6H12O6 + H2 = C6H14O6 | heat cat:Ni",
+      "2NH3 + CO2 = (NH2)2CO + H2O | heat"
+    ] },
+    { "type": "photosynthesis", "list": [
+      "6CO2 + 6H2O = C6H12O6 + 6O2 | light by:photosynthesis else:dissolve cat:chlorophyll"
+    ] },
+    { "type": "esterMore", "list": [
+      "CH3COOH + CH3OH = CH3COOCH3 + H2O | heat wet cat:H2SO4",
+      "CH3COOCH3 + NaOH = CH3COONa + CH3OH | heat wet",
+      "HCOOCH3 + NaOH = HCOONa + CH3OH | heat wet",
+      "(C17H35COO)3C3H5 + 3NaOH = 3C17H35COONa + C3H5(OH)3 | heat wet"
+    ] },
+    { "type": "amine", "list": [
+      "CH3NH2 + HCl = CH3NH3Cl",
+      "FeCl3 + 3CH3NH2 + 3H2O = Fe(OH)3 + 3CH3NH3Cl",
+      "CuCl2 + 2CH3NH2 + 2H2O = Cu(OH)2 + 2CH3NH3Cl",
+      "C6H5NH2 + HCl = C6H5NH3Cl",
+      "C6H5NH2 + 3Br2 = C6H2Br3NH2 + 3HBr",
+      "H2NCH2COOH + HCl = ClH3NCH2COOH",
+      "H2NCH2COOH + NaOH = H2NCH2COONa + H2O"
+    ] },
+    { "type": "bookRedox", "list": [
+      "Zn + 2CrCl3 = ZnCl2 + 2CrCl2 | ox:CrCl3 red:Zn",
+      "2CrO3 + 2NH3 = Cr2O3 + N2 + 3H2O | ox:CrO3 red:NH3",
+      "NH4Cl + NaNO2 = N2 + NaCl + 2H2O | heat wet ox:NaNO2 red:NH4Cl",
+      "2F2 + 2NaOH = 2NaF + OF2 + H2O | ox:F2 red:NaOH",
+      "3K2MnO4 + 2H2O = 2KMnO4 + MnO2 + 4KOH | ox:K2MnO4 red:K2MnO4",
+      "3SO2 + 2HNO3 + 2H2O = 3H2SO4 + 2NO | ox:HNO3 red:SO2"
+    ] },
+    { "type": "electrolysis", "list": [
+      "2NaCl = 2Na + Cl2 | molten",
+      "MgCl2 = Mg + Cl2 | molten",
+      "2Al2O3 = 4Al + 3O2 | molten cat:Na3AlF6",
+      "2NaCl + 2H2O = 2NaOH + H2 + Cl2 | electro cat:membrane",
+      "CuCl2 = Cu + Cl2 | electro",
+      "2CuSO4 + 2H2O = 2Cu + O2 + 2H2SO4 | electro",
+      "2ZnSO4 + 2H2O = 2Zn + O2 + 2H2SO4 | electro",
+      "2H2O = 2H2 + O2 | electro"
     ] },
     { "type": "solvay", "list": [
       "NaCl + NH4HCO3 = NaHCO3 + NH4Cl | wet"
