@@ -18,14 +18,17 @@ function fits(ref, reaction) {
   }
 }
 
+const SERIES = ['KNTT', 'CD', 'old'];
+
 /**
- * The pages that show this reaction, earliest grade first.
+ * The pages that show this reaction: the current books (KNTT) first, then their special topics (CD), then the old programme.
  * @param textbook data/textbook.json
- * @returns {{ book, page }[]}
+ * @returns {{ book, page, series }[]}
  */
 export function textbookRefs(textbook, reaction) {
   if (!textbook || reaction.none) return [];
-  return textbook.refs.filter((ref) => fits(ref, reaction)).map(({ book, page }) => ({ book, page }));
+  const refs = textbook.refs.filter((ref) => fits(ref, reaction)).map(({ book, page }) => ({ book, page, series: textbook.books?.[book] ?? null }));
+  return refs.sort((a, b) => SERIES.indexOf(a.series) - SERIES.indexOf(b.series));
 }
 
 /**

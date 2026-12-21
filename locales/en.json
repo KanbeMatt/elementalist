@@ -855,7 +855,7 @@
     "lab.book.H10": "Chemistry 10",
     "lab.book.H11": "Chemistry 11",
     "lab.book.H12": "Chemistry 12",
-    "lab.book.beyond": "Not in the Kết nối tri thức books: they don't show metals with nitric acid. Older textbooks did.",
+    "lab.book.beyond": "Not in the Kết nối tri thức books: they don't show metals with nitric acid.",
     "cond.yeast": "ferment with yeast",
     "cond.strongHeat": "heat strongly",
     "lab.cat.yeast": "yeast, 30–35 °C",
@@ -866,7 +866,19 @@
     "cond.platinum": "over a Pt catalyst",
     "lab.rx.ammoniaPt": "Over hot platinum, ammonia is oxidised only as far as NO instead of burning to N₂. This is the first step in making nitric acid.",
     "lab.rx.acidRain": "Acid rain: SO₂ and NO₂ in the air react with oxygen and rain water, making H₂SO₄ and HNO₃.",
-    "lab.chooseWay": "There is more than one way. Which do you want?"
+    "lab.chooseWay": "There is more than one way. Which do you want?",
+    "lab.book.elsewhere": "Not in the Kết nối tri thức books, but in: {pages}",
+    "lab.book.C10": "Chemistry 10 Special Topics",
+    "lab.book.C11": "Chemistry 11 Special Topics",
+    "lab.book.C12": "Chemistry 12 Special Topics",
+    "lab.book.O8": "old Chemistry 8",
+    "lab.book.O9": "old Chemistry 9",
+    "lab.book.O10": "old Chemistry 10",
+    "lab.book.O11": "old Chemistry 11",
+    "lab.book.O12": "old Chemistry 12",
+    "lab.book.N10": "old Chemistry 10 (advanced)",
+    "lab.book.N11": "old Chemistry 11 (advanced)",
+    "lab.book.N12": "old Chemistry 12 (advanced)"
   },
   "chem": {
     "templates": {

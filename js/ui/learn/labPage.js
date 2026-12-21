@@ -196,10 +196,10 @@ export function renderLabPage(env) {
   /** Where it is in the textbooks, or that it goes beyond them (SPEC §O9). */
   function source(reaction) {
     const refs = textbookRefs(app.textbook, reaction);
-    if (refs.length) {
-      const pages = refs.slice(0, 3).map(({ book, page }) => t('lab.book.page', { book: t(`lab.book.${book}`), page }));
-      return line(`📖 ${t('lab.book.in', { pages: pages.join(' · ') })}`, 'muted lab-book');
-    }
+    const pages = (list) => list.slice(0, 3).map(({ book, page }) => t('lab.book.page', { book: t(`lab.book.${book}`), page })).join(' · ');
+    const current = refs.filter((r) => r.series === 'KNTT');
+    if (current.length) return line(`📖 ${t('lab.book.in', { pages: pages(current) })}`, 'muted lab-book');
+    if (refs.length) return line(`📖 ${t('lab.book.elsewhere', { pages: pages(refs) })}`, 'muted lab-book');
     if (beyondSeries(app.textbook, chem, reaction)) return line(t('lab.book.beyond'), 'muted lab-extra');
     return reaction.extra && line(t('lab.extra'), 'muted lab-extra');
   }

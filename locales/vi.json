@@ -855,7 +855,7 @@
     "lab.book.H10": "Hóa học 10",
     "lab.book.H11": "Hóa học 11",
     "lab.book.H12": "Hóa học 12",
-    "lab.book.beyond": "Không có trong SGK Kết nối tri thức: bộ sách này không viết phản ứng của kim loại với nitric acid. SGK cũ thì có.",
+    "lab.book.beyond": "Không có trong SGK Kết nối tri thức: bộ sách này không viết phản ứng của kim loại với nitric acid.",
     "cond.yeast": "lên men rượu",
     "cond.strongHeat": "đun nóng mạnh",
     "lab.cat.yeast": "men rượu, 30–35 °C",
@@ -866,7 +866,19 @@
     "cond.platinum": "xúc tác Pt",
     "lab.rx.ammoniaPt": "Có xúc tác platinum nóng, ammonia chỉ bị oxi hóa đến NO chứ không cháy thành N₂. Đây là bước đầu tiên để sản xuất nitric acid.",
     "lab.rx.acidRain": "Mưa acid: SO₂ và NO₂ trong không khí tác dụng với oxygen và nước mưa, tạo thành H₂SO₄ và HNO₃.",
-    "lab.chooseWay": "Có nhiều cách làm. Bạn muốn làm cách nào?"
+    "lab.chooseWay": "Có nhiều cách làm. Bạn muốn làm cách nào?",
+    "lab.book.elsewhere": "Không có trong SGK Kết nối tri thức, nhưng có trong: {pages}",
+    "lab.book.C10": "Chuyên đề Hóa học 10",
+    "lab.book.C11": "Chuyên đề Hóa học 11",
+    "lab.book.C12": "Chuyên đề Hóa học 12",
+    "lab.book.O8": "SGK cũ Hóa học 8",
+    "lab.book.O9": "SGK cũ Hóa học 9",
+    "lab.book.O10": "SGK cũ Hóa học 10",
+    "lab.book.O11": "SGK cũ Hóa học 11",
+    "lab.book.O12": "SGK cũ Hóa học 12",
+    "lab.book.N10": "SGK cũ Hóa học 10 nâng cao",
+    "lab.book.N11": "SGK cũ Hóa học 11 nâng cao",
+    "lab.book.N12": "SGK cũ Hóa học 12 nâng cao"
   },
   "chem": {
     "templates": {

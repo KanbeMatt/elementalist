@@ -1872,6 +1872,12 @@ Each step is played and committed before the next one starts.
 - **One substance, several ways:** glucose can ferment or char, and NH₃ can burn or go over Pt, so the lab asks which, as it does for the acid's strength.
 - **Not yet:** the lead–acid battery (Pb + PbO₂ + H₂SO₄) needs three cards; electrolysis, aqua regia and the KMnO₄ titration are left for later.
 
+**The old books and the special topics:**
+- Also read: the old programme's Hóa học 8–12 and Hóa học 10–12 nâng cao, and KNTT's Chuyên đề học tập Hóa học 10–12. 114 more page entries, for reactions the KNTT books leave out (286 in all).
+- A reaction found only there shows "📖 Not in the Kết nối tri thức books, but in: old Chemistry 11, p. 40 · …". The KNTT books always come first, and up to three pages are shown.
+- Found by matching scans, then checked by hand for the important ones: metals with HNO₃ (old Hóa học 11 p. 40, 11 nâng cao p. 50, Hóa học 12 nâng cao p. 172, 197, 199, 214) and Al with NaOH → NaAlO₂ (old Hóa học 12 p. 123, 126, 127). The scans lose many equations, so some reactions in these books may still say "Extension".
+- Al and Zn with dilute HNO₃ give N₂O or NH₄NO₃ in the old book, not the lab's NO, so those are not labelled. Zincates are in none of the books.
+
 ---
 
 # Part C — Later ideas

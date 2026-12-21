@@ -20,13 +20,13 @@ const pick = (label, ...f) => {
 
 test('every textbook entry points at a reaction the lab has', () => {
   for (const ref of textbook.refs) {
-    assert.ok(textbook.books.includes(ref.book), ref.book);
+    assert.ok(ref.book in textbook.books, ref.book);
     assert.ok(all.some((r) => textbookRefs({ refs: [ref] }, r).length), JSON.stringify(ref));
   }
 });
 
 test('the book page is given only for the outcome the book shows', () => {
-  const pages = (r) => textbookRefs(textbook, r).map((p) => `${p.book} ${p.page}`);
+  const pages = (r) => textbookRefs(textbook, r).filter((p) => p.series === 'KNTT').map((p) => `${p.book} ${p.page}`);
   assert.deepEqual(pages(pick('conc', 'Cu', 'H2SO4').reaction), ['H11 51', 'H12 93']);
   // Ammonia: over Pt it gives NO (Chemistry 10 and 11); burning gives N₂ (Chemistry 11).
   assert.deepEqual(pages(pick('platinum', 'NH3', 'O2').reaction), ['H10 74', 'H11 35']);
@@ -45,7 +45,7 @@ test('the book page is given only for the outcome the book shows', () => {
 test('metals with HNO₃ are marked as beyond the series', () => {
   const copper = pick('dilute', 'Cu', 'HNO3').reaction;
   assert.equal(beyondSeries(textbook, chem, copper), true);
-  assert.equal(textbookRefs(textbook, copper).length, 0);
+  assert.equal(textbookRefs(textbook, copper).filter((p) => p.series === 'KNTT').length, 0);
   assert.equal(beyondSeries(textbook, chem, mix(mixes, ['CaCO3', 'HNO3']).reaction), false);
 });
 
@@ -60,4 +60,12 @@ test('complexes are written with square brackets, as in Chemistry 12', () => {
   const formulas = extra.substances.map((s) => s.formula);
   for (const f of ['[Ag(NH3)2]Cl', '[Cu(NH3)4](OH)2', 'K2[HgI4]', 'H2[CuCl4]']) assert.ok(formulas.includes(f), f);
   assert.ok(!formulas.includes('Ag(NH3)2Cl'));
+});
+
+test('reactions left out of KNTT point to the old books or the special topics', () => {
+  const where = (r) => textbookRefs(textbook, r).map((p) => `${p.series} ${p.book} ${p.page}`);
+  assert.deepEqual(where(pick('dilute', 'Cu', 'HNO3').reaction).slice(0, 2), ['old O11 40', 'old N11 50']);
+  assert.ok(where(mix(mixes, ['Al', 'NaOH']).reaction).includes('old O12 123'));
+  // The current books come first.
+  assert.equal(textbookRefs(textbook, mix(mixes, ['Fe', 'CuSO4']).reaction)[0].series, 'KNTT');
 });
