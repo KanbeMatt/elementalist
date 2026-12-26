@@ -1970,6 +1970,17 @@ Only what KHTN 8 teaches, with the book's own words, names and conditions.
 - P₂O₅ is left out of the fill-in equations: its phosphates go beyond the book's examples.
 - Marks are saved as `k8-hk1` (best and the last 5).
 
+## P9. Upgrade: fewer repeats, harder last question
+Asked for after 4 replays showed many repeats. Measured before: by the 5th test, 51% of the multiple-choice questions were exact repeats and 78% were a kind already seen.
+
+- **More questions:** 115 hand-written multiple-choice questions (was 36), 34 sentences (was 16), and about 45 more generated kinds: lists ("Dãy nào gồm toàn acid?"), counting, name → formula, choosing an equation, litmus, comparing pH, masses, moles, solubility, yield and more. Bài 6 now has multiple-choice questions too.
+- **Memory:** the question keys of the last 8 tests are saved when a test starts, even if it is left early. A new test takes the questions not seen for longest. A generated kind may return after two tests with new content.
+- **Last question:** the test no longer shows the equation. Part a) is to write and balance it (0,5): substances in any order, any arrow; right formulas but not balanced gets 0,25. Parts b) and c) are the moles of the given substance and the final amount. The products are never named by formula, so the equation isn't given away.
+- **10 kinds of problem:** metal + acid (gas, salt, or backwards from the gas), neutralising a solution, insoluble base + acid, oxide + acid, CO₂/SO₂ + limewater, burning in oxygen (gas used, oxide made), carbonate + acid.
+- Reactions of concentrated acids never appear.
+
+**Acceptance:** over five tests in a row no multiple-choice question comes back and under 15% repeat a kind; `2HCl+Mg->H2+MgCl2` is right; `Mg + HCl → MgCl2 + H2` gets half marks; `2Mg + 4HCl → 2MgCl2 + 2H2` is right with a note.
+
 # Part C — Later ideas
 
 - **Identify mode:** specced in Part H.

@@ -793,6 +793,12 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .exam-blank.is-wide { width: 14rem; }
 .exam-blank:focus { border-bottom-color: var(--accent); outline: none; }
 .exam-eq { white-space: nowrap; }
+.exam-preview { color: var(--accent); margin-left: .4rem; }
+.exam-write-row { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.exam-blank.is-side { flex: 1 1 11rem; min-width: 0; max-width: 20rem; }
+.exam-write .exam-preview { display: block; min-height: 1.6em; line-height: 1.6; margin-left: .2rem; }
+.exam-blanks > li.is-half { border-left: 3px solid var(--muted); padding-left: .6rem; }
+.exam-tick.is-half { color: var(--muted); }
 .exam-gap { color: var(--accent); }
 .exam-foot { margin-top: 1.4rem; display: grid; gap: .6rem; }
 .exam-confirm { border: 1px solid var(--hot); border-radius: var(--radius); padding: .6rem .9rem; }
@@ -811,4 +817,7 @@ button.cell:hover { box-shadow: 0 0 0 1px var(--fam), 0 0 12px var(--fam); trans
 .exam-page { margin: .3rem 0 0; font-size: .88rem; }
 @media print {
   .exam-foot .actions, .exam-results .actions { display: none; }
+}
+@media (max-width: 600px) {
+  .exam-eq { white-space: normal; }
 }

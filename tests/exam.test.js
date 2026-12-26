@@ -3,10 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { elements, en, vi } from './helpers.js';
-import { buildChem } from '../js/core/chem/chem.js';
+import { buildChem, equationText } from '../js/core/chem/chem.js';
+import { checkEquation, firstUnbalanced } from '../js/core/chem/equation.js';
+import { isSoluble } from '../js/core/chem/solubility.js';
+import { CALCULATION_KINDS, calculation } from '../js/core/exam/calculations.js';
 import { massTable } from '../js/core/chem/moles.js';
 import { createI18n } from '../js/core/i18n.js';
 import { createProgress } from '../js/core/progress.js';
+import { createRng } from '../js/core/random.js';
 import { EXAM, checkBlank, generateExam, markExam, weakLessons } from '../js/core/exam/grade8.js';
 import { memoryStorage } from './helpers.js';
 import { compoundNames } from '../js/core/chem/names.js';
@@ -146,6 +150,7 @@ test('marking: all right is 10, nothing is 0, and weak lessons are named', () =>
     fill: e.fill.map((q) => q.blanks.map((b) => {
       const a = b.answer;
       if (a.type === 'formula') return a.formula;
+      if (a.type === 'equation') return equationText(a.reaction);
       if (a.type === 'coef') return String(a.value);
       if (a.type === 'number') return String(a.value);
       if (a.type === 'name') return compoundNames(chem.get(a.formula), i18n.chem, ctx.elementName).display;
@@ -195,4 +200,149 @@ test('marks are saved: best and the last five', () => {
   assert.equal(progress.recordExam('k8-hk1', 5), false);
   for (const m of [7, 8, 4, 9]) progress.recordExam('k8-hk1', m);
   assert.deepEqual(progress.examRecord('k8-hk1'), { best: 9, last: [9, 4, 8, 7, 5] });
+});
+
+test('five tests in a row: no question comes back, and few of the same kind', () => {
+  let same = 0;
+  let total = 0;
+  for (let run = 0; run < 25; run++) {
+    const recent = [];
+    const exact = new Set();
+    const kinds = new Set();
+    for (let k = 0; k < 5; k++) {
+      const e = generateExam({ chem, masses, bank, seed: run * 50 + k, recent });
+      recent.unshift(e.keys);
+      for (const q of e.choice) {
+        const id = JSON.stringify([q.id, q.prompt, q.options[q.answer]]);
+        assert.ok(!exact.has(id), `run ${run}, test ${k + 1}: ${q.id} again`);
+        exact.add(id);
+        total++;
+        if (kinds.has(q.id)) same++;
+        kinds.add(q.id);
+      }
+    }
+  }
+  assert.ok(same / total < 0.15, `${same} of ${total} repeat a kind`);
+  // The last question is a different kind of problem each time, and sentences don't repeat.
+  const recent = [];
+  const problems = new Set();
+  const sentences = [];
+  for (let k = 0; k < 5; k++) {
+    const e = generateExam({ chem, masses, bank, seed: 900 + k, recent });
+    recent.unshift(e.keys);
+    problems.add(e.fill[3].kind);
+    sentences.push(...e.fill[1].blanks.map((b) => b.bankId));
+  }
+  assert.equal(problems.size, 5);
+  assert.equal(new Set(sentences).size, sentences.length);
+});
+
+test('typed equations: any order, arrows and small numbers; half marks when only unbalanced', () => {
+  const r = chem.reactions.find((x) => x.id === 'metalAcid:Mg+HCl');
+  for (const ok of ['Mg + 2HCl → MgCl2 + H2', '2HCl+Mg->H2+MgCl2', 'Mg + 2 HCl = MgCl₂ + H₂↑', 'Mg + 2HCl --> MgCl2 + H2', 'Mg + 2HCl(aq) => MgCl2 + H2(g)', 'Mg + 2HCl —t°→ MgCl2 + H2']) {
+    const res = checkEquation(ok, r, chem);
+    assert.ok(res.correct, ok);
+    assert.deepEqual(res.warnings, [], ok);
+  }
+  const doubled = checkEquation('2Mg + 4HCl → 2MgCl2 + 2H2', r, chem);
+  assert.equal(doubled.correct, true);
+  assert.equal(doubled.warnings[0].key, 'exam.eq.simplest');
+  const half = checkEquation('Mg + HCl → MgCl2 + H2', r, chem);
+  assert.equal(half.correct, false);
+  assert.equal(half.credit, 0.5);
+  assert.equal(half.problem.key, 'exam.eq.unbalanced');
+  for (const [bad, key] of [['Mg + HCl → MgCl + H2', 'exam.eq.products'], ['MgCl2 + H2 → Mg + 2HCl', 'exam.eq.reactants'], ['Mg + 2HCl', 'exam.eq.twoSides'], ['Mg + 2HCl → MgCl2', 'exam.eq.products'], ['Mg + 2HCl → MgCl2 + H2 + H2O', 'exam.eq.products'], ['Mg + 0HCl → MgCl2 + H2', 'exam.eq.unbalanced']]) {
+    const res = checkEquation(bad, r, chem);
+    assert.equal(res.correct, false, bad);
+    assert.equal(res.problem.key, key, bad);
+  }
+});
+
+test('an unbalanced equation is worth half a blank', () => {
+  const e = exam(3);
+  const reaction = e.fill[3].blanks[0].answer.reaction;
+  const answers = { choice: e.choice.map(() => null), fill: e.fill.map((q) => q.blanks.map(() => '')) };
+  const wrong = [...reaction.coefficients];
+  wrong[0] += 1;
+  answers.fill[3][0] = equationText({ ...reaction, coefficients: wrong });
+  const result = markExam(e, answers, ctx);
+  assert.equal(result.mark, 0.25);
+  assert.equal(result.parts.fill, 0.25);
+});
+
+test('the calculation never shows the equation or the product, and its numbers follow from it', () => {
+  const kinds = new Set();
+  for (let seed = 1; seed <= 300; seed++) {
+    const q = exam(seed).fill[3];
+    kinds.add(q.kind);
+    const [equation, first, last] = q.blanks;
+    const { reaction } = equation.answer;
+    assert.equal(firstUnbalanced(reaction, reaction.coefficients), null, reaction.id);
+    for (const product of reaction.products) assert.ok(product === 'H2' || !JSON.stringify([q.prompt, ...q.blanks.map((b) => b.shown)]).includes(`"${product}"`), `${q.kind}: ${product}`);
+    assert.ok(!JSON.stringify([q.prompt, first.shown, last.shown]).includes('"eq"'));
+    assert.ok(checkEquation(equationText(reaction), reaction, chem).correct, reaction.id);
+    assert.ok(first.answer.value > 0 && last.answer.value > 0);
+  }
+  assert.equal(kinds.size, CALCULATION_KINDS.length);
+  // Checked by hand: 5.4 g Al (0.2 mol) gives 0.3 mol H2 = 7.437 L.
+  const rng = createRng(1);
+  const al = Array.from({ length: 1000 }, () => calculation('metalGas', { chem, masses, rng })).find((q) => q.prompt.params.m === 5.4 && q.prompt.params.a.name === 'Al');
+  assert.equal(al.blanks[2].answer.value, 7.437);
+});
+
+test('only one option is right in the generated lists, equations and gases', () => {
+  const is = {
+    acid: (f) => chem.get(f).category === 'acid', base: (f) => chem.get(f).category === 'base', oxide: (f) => chem.get(f).category === 'oxide', salt: (f) => chem.get(f).category === 'salt',
+    alkali: (f) => ['NaOH', 'KOH', 'Ba(OH)2', 'LiOH'].includes(f), hMetal: (f) => ['Mg', 'Zn', 'Fe', 'Al'].includes(f),
+    acidicOxide: (f) => chem.get(f).oxideType === 'acidic', basicOxide: (f) => chem.get(f).oxideType === 'basic',
+  };
+  const M = { H2: 2, N2: 28, CO: 28, NH3: 17, CH4: 16, O2: 32, CO2: 44, SO2: 64, Cl2: 71, NO2: 46 };
+  const checked = new Set();
+  for (let seed = 1; seed <= 400; seed++) {
+    for (const q of exam(seed).choice) {
+      const [id, kind] = q.id.split(':');
+      const only = (test) => {
+        checked.add(q.id);
+        assert.deepEqual(q.options.map(test), q.options.map((_, i) => i === q.answer), `${seed} ${q.id} ${JSON.stringify(q.options)}`);
+      };
+      if (id === 'series') only((o) => o.list.every(is[kind]));
+      if (id === 'count') only((o) => o === q.prompt.params.list.list.filter(is[kind]).length);
+      if (id === 'balancedEquation') only((o) => !firstUnbalanced(o.eq, o.eq.coefficients));
+      if (id === 'whichEquation' && kind !== 'oxideBase') only((o) => o.eq.type === kind);
+      if (id === 'versusAir') only((o) => (M[o.f] < 29) === (q.prompt.key === 'exam.q.lighterAir'));
+      if (id === 'solubleSalt') only((o) => { const [c, a] = chem.get(o.f).ions; return isSoluble(c.ion.id, a.ion.id) === (q.prompt.key === 'exam.q.solubleSalt'); });
+      if (id === 'reactsWith') {
+        const reagent = q.prompt.params.reagent.f;
+        only((o) => chem.reactions.some((r) => !r.oxidising && r.reactants.length === 2 && r.reactants.includes(o.f) && r.reactants.includes(reagent)));
+      }
+      if (id === 'formulaOf') only((o) => o.f === q.prompt.params.name.name);
+    }
+  }
+  assert.ok(checked.size >= 20, [...checked].join());
+});
+
+test('every {gap} in the test texts is filled', () => {
+  const walk = (p, seen) => {
+    if (!p || typeof p !== 'object') return;
+    if (typeof p.key === 'string' && p.key.includes('.')) {
+      for (const locale of [en, vi]) {
+        for (const [, gap] of (locale.messages[p.key] ?? '').matchAll(/\{(\w+)\}/g)) {
+          assert.ok(p.params && gap in p.params && p.params[gap] !== undefined && !Number.isNaN(p.params[gap]), `${p.key}: {${gap}}`);
+        }
+      }
+    }
+    for (const v of Object.values(p)) if (typeof v === 'object') walk(v, seen);
+  };
+  for (let seed = 1; seed <= 200; seed++) { const e = exam(seed); walk(e.choice); walk(e.fill); }
+});
+
+test('questions seen are remembered without counting as a mark', () => {
+  const progress = createProgress(memoryStorage());
+  for (let i = 0; i < 10; i++) progress.addExamSeen('k8-hk1', [`k${i}`]);
+  assert.equal(progress.examSeen('k8-hk1').length, 8);
+  assert.deepEqual(progress.examSeen('k8-hk1')[0], ['k9']);
+  assert.equal(progress.examRecord('k8-hk1'), null);
+  progress.recordExam('k8-hk1', 7);
+  assert.equal(progress.examSeen('k8-hk1').length, 8);
+  assert.deepEqual(progress.examRecord('k8-hk1'), { best: 7, last: [7] });
 });

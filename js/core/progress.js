@@ -106,14 +106,25 @@ export function createProgress(storage, { missedWeight = 3 } = {}) {
 
     /** Mock test marks (SPEC §P5): { best, last: newest first, at most 5 }, or null before the first test. */
     examRecord(id) {
-      return data.exams?.[id] ?? null;
+      const record = data.exams?.[id];
+      return record?.last.length ? { best: record.best, last: record.last } : null;
+    },
+
+    /** The question keys of the last tests, newest first, so a new test can avoid them (SPEC §P9). */
+    examSeen(id) {
+      return data.exams?.[id]?.seen ?? [];
+    },
+    addExamSeen(id, keys, keep = 8) {
+      const prev = data.exams?.[id] ?? { best: null, last: [] };
+      data.exams = { ...data.exams, [id]: { ...prev, seen: [keys, ...(prev.seen ?? [])].slice(0, keep) } };
+      save();
     },
 
     /** Saves a mark out of 10; returns whether it is a new best. */
     recordExam(id, mark) {
       const prev = data.exams?.[id] ?? { best: null, last: [] };
       const newBest = prev.best === null || mark > prev.best;
-      data.exams = { ...data.exams, [id]: { best: newBest ? mark : prev.best, last: [mark, ...prev.last].slice(0, 5) } };
+      data.exams = { ...data.exams, [id]: { ...prev, best: newBest ? mark : prev.best, last: [mark, ...prev.last].slice(0, 5) } };
       save();
       return newBest;
     },

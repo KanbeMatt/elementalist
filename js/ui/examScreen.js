@@ -5,6 +5,7 @@ import { display, displayIon } from '../core/chem/formula.js';
 import { compoundNames } from '../core/chem/names.js';
 import { breakdown } from '../core/chem/explain.js';
 import { massTable } from '../core/chem/moles.js';
+import { prettyEquation } from '../core/chem/equation.js';
 import { EXAM, generateExam, markExam, weakLessons } from '../core/exam/grade8.js';
 
 const EXAM_ID = 'k8-hk1';
@@ -19,7 +20,8 @@ export function startExam(env, { seed = Date.now() } = {}) {
   const c = env.ctx();
   const lang = app.i18n.locale;
   const untimed = app.settings.timer === false;
-  const exam = generateExam({ chem: app.chem, masses: massTable(app.elements), bank: app.exam8, seed });
+  const exam = generateExam({ chem: app.chem, masses: massTable(app.elements), bank: app.exam8, seed, recent: app.progress.examSeen(EXAM_ID) });
+  app.progress.addExamSeen(EXAM_ID, exam.keys); // even if the test is left early
   const answers = { choice: exam.choice.map(() => null), fill: exam.fill.map((q) => q.blanks.map(() => '')) };
   app.round = { exam }; // locks the language and the Learn tab while the test runs
   env.renderHeader();
@@ -29,6 +31,7 @@ export function startExam(env, { seed = Date.now() } = {}) {
     const s = app.chem.get(f);
     return s ? compoundNames(s, app.i18n.chem, c.elementName).display : display(f);
   };
+  const lowerFirst = (s) => s.charAt(0).toLocaleLowerCase(lang) + s.slice(1); // element names start with a capital
   const number = (n) => app.i18n.formatExact(n);
   const local = (text) => text[lang] ?? text.vi;
 
@@ -57,7 +60,8 @@ export function startExam(env, { seed = Date.now() } = {}) {
     if (typeof p === 'number') return number(p);
     if (typeof p === 'string') return p;
     if (p.f) return display(p.f);
-    if (p.name) return nameOf(p.name);
+    if (p.name) return p.lower ? lowerFirst(nameOf(p.name)) : nameOf(p.name);
+    if (p.list) return p.list.map(display).join(', ');
     if (p.ion) return displayIon(p.ion[0], p.ion[1]);
     if (p.text) return local(p.text);
     if (p.eq) return equationText(p.eq);
@@ -96,9 +100,32 @@ export function startExam(env, { seed = Date.now() } = {}) {
     oninput: (e) => { answers.fill[i][j] = e.target.value; updateStatus(); },
   });
 
+  /** Shows typed formulas with small numbers, so slips are easy to spot. */
+  const previewed = (node, input, pretty) => {
+    const preview = h('span', { class: 'exam-preview', 'aria-hidden': 'true' });
+    input.forEach((el) => el.addEventListener('input', () => { preview.textContent = pretty(); }));
+    return [node, preview];
+  };
+  const formulaBlank = (i, j) => {
+    const input = blankInput(i, j);
+    return previewed(input, [input], () => (/\d/.test(input.value) ? display(input.value) : ''));
+  };
+  /** Two boxes with an arrow between them; saved as one line of text. */
+  function equationBlank(i, j) {
+    const side = (key) => h('input', {
+      type: 'text', class: 'exam-blank is-side', autocomplete: 'off', spellcheck: false, 'aria-label': t(key), placeholder: t(key),
+      oninput: () => { answers.fill[i][j] = left.value.trim() || right.value.trim() ? `${left.value} → ${right.value}` : ''; updateStatus(); },
+    });
+    const left = side('exam.eq.left');
+    const right = side('exam.eq.right');
+    return h('div', { class: 'exam-write' }, previewed(h('span', { class: 'exam-write-row' }, left, ' → ', right), [left, right],
+      () => (answers.fill[i][j] ? prettyEquation(answers.fill[i][j]) : '')));
+  }
+
   function fillQuestion(q, i) {
     const items = q.blanks.map((b, j) => {
       const label = h('span', { class: 'exam-sub' }, `${String.fromCharCode(97 + j)}) `);
+      if (b.answer.type === 'equation') return h('li', {}, label, text(b.shown), equationBlank(i, j));
       if (b.shown.eq) return h('li', {}, label, h('span', { class: 'exam-eq' }, equation(b.shown.eq, blankInput(i, j))));
       if (b.shown.text) {
         const [before, after = ''] = local(b.shown.text).split('___');
@@ -108,7 +135,7 @@ export function startExam(env, { seed = Date.now() } = {}) {
         const unit = { n: 'mol', m: 'g', V: 'L' }[b.answer.unit];
         return h('li', {}, label, text(b.shown), ' = ', blankInput(i, j), ` ${unit}`);
       }
-      return h('li', {}, label, text(b.shown), ' ', blankInput(i, j, b.answer.type === 'name'));
+      return h('li', {}, label, text(b.shown), ' ', b.answer.type === 'name' ? blankInput(i, j, true) : formulaBlank(i, j));
     });
     return h('li', { class: 'exam-q' },
       h('p', { class: 'exam-prompt' }, h('strong', {}, t('exam.fillQuestion', { n: i + 1, marks: number(q.blanks.length * EXAM.blankMark) })), ' ', nodes(q.prompt)),
@@ -202,6 +229,7 @@ export function startExam(env, { seed = Date.now() } = {}) {
 
   function rightAnswer(b) {
     const a = b.answer;
+    if (a.type === 'equation') return equationText(a.reaction);
     if (a.type === 'formula') return display(a.formula);
     if (a.type === 'name') return nameOf(a.formula);
     if (a.type === 'coef') return String(a.value);
@@ -213,7 +241,7 @@ export function startExam(env, { seed = Date.now() } = {}) {
     const record = app.progress.examRecord(EXAM_ID);
     const weak = weakLessons(result);
     const optionText = (o) => (o?.name ? nameOf(o.name) : text(o));
-    const mark = (ok) => h('span', { class: `exam-tick ${ok ? 'is-right' : 'is-wrong'}` }, ok ? '✓' : '✗');
+    const mark = (ok, credit = 0) => h('span', { class: `exam-tick ${ok ? 'is-right' : credit ? 'is-half' : 'is-wrong'}` }, ok ? '✓' : credit ? '½' : '✗');
 
     const choiceReview = exam.choice.map((q, i) => {
       const mine = answers.choice[i];
@@ -231,9 +259,10 @@ export function startExam(env, { seed = Date.now() } = {}) {
         const r = result.fill[i][j];
         const typed = answers.fill[i][j].trim();
         const shown = b.shown.eq ? h('span', { class: 'exam-eq' }, equation(b.shown.eq)) : b.shown.text ? local(b.shown.text).replace('___', '…') : text(b.shown);
-        return h('li', { class: r.correct ? 'is-right' : 'is-wrong' },
-          mark(r.correct), ' ', h('span', { class: 'exam-sub' }, `${String.fromCharCode(97 + j)}) `), shown,
-          h('p', {}, t('exam.yours'), ' ', typed ? typed : h('em', {}, t('exam.none'))),
+        return h('li', { class: r.correct ? 'is-right' : r.credit ? 'is-half' : 'is-wrong' },
+          mark(r.correct, r.credit), ' ', h('span', { class: 'exam-sub' }, `${String.fromCharCode(97 + j)}) `), shown,
+          h('p', {}, t('exam.yours'), ' ', typed ? (b.answer.type === 'equation' ? prettyEquation(typed) : typed) : h('em', {}, t('exam.none'))),
+          r.problem && h('p', { class: 'fb fb-warning' }, t(r.problem.key, r.problem.params)),
           r.warnings.map((w) => h('p', { class: 'fb fb-warning' }, t(w.key, w.params))),
           !r.correct && h('p', { class: 'exam-right' }, t('exam.right'), ' ', rightAnswer(b)),
           h('div', { class: 'exam-explain' }, explanation(b)));
