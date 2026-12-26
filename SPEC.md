@@ -1888,6 +1888,88 @@ Each step is played and committed before the next one starts.
 
 ---
 
+# Part P — Mock test: Grade 8, semester I final (approved)
+
+## P1. Goal
+A practice exam like the real end-of-semester-I test (kiểm tra cuối học kì I) for KHTN 8 (KNTT), chemistry part. It focuses on **Bài 8 Acid, Bài 9 Base and the pH scale, Bài 10 Oxide**. The player sits it like a real test, then gets a mark out of 10 and every answer explained.
+
+## P2. What it covers
+Only what KHTN 8 teaches, with the book's own words, names and conditions.
+- **Focus, about 70% of the marks:**
+  - Bài 8 (pp. 35–38): acids make H⁺; formula = H + acid radical; litmus turns red; acid + metal → salt + H₂ (Mg, Zn, Fe; not Cu); uses of H₂SO₄, HCl and CH₃COOH; safety when diluting H₂SO₄.
+  - Bài 9 (pp. 39–43): bases make OH⁻; naming (metal (valency) + hydroxide); alkalis vs insoluble bases from the solubility table; litmus turns blue, phenolphthalein turns pink; neutralisation; uses of NaOH; lime on acidic soil and on insect stings; pH < 7, = 7, > 7, and comparing acids by pH.
+  - Bài 10 (pp. 44–47): what an oxide is; metal and non-metal oxides from O₂; naming, with prefixes; the four types (acidic, basic, amphoteric: Al₂O₃ and ZnO, neutral: CO and NO); acidic oxide + alkali, basic oxide + acid; CO₂ + Ca(OH)₂ (cloudy limewater); rust removal with HCl; greenhouse gas and acid rain.
+- **The rest of semester I, about 30%:**
+  - Bài 2: physical vs chemical change.
+  - Bài 3: moles; gas volume at 25 °C, 1 bar (24.79 L/mol); gas density ratio.
+  - Bài 4: solubility, C% and C_M.
+  - Bài 5: conservation of mass and balancing.
+  - Bài 6: calculations from an equation, and yield.
+  - Bài 7: reaction rate and catalysts.
+  - Bài 11: salts.
+  - Bài 12: fertilisers.
+
+## P3. The test
+| Part | What | Marks |
+|---|---|---|
+| I. Trắc nghiệm | 16 multiple-choice questions, A–D, one right answer | 4 (0.25 each) |
+| II. Điền khuyết | 4 questions, 12 blanks in all | 6 (0.5 per blank) |
+
+- **Part I** mixes question kinds:
+  - Concept: "Which is a base?", or which ion an acid makes in water.
+  - Indicator colours and pH.
+  - Classifying, e.g. what kind of oxide SO₂ is, or alkali vs insoluble base.
+  - Naming: formula → name and name → formula.
+  - "Which substance reacts with…?"
+  - Uses and safety.
+  - Short sums: the mass of 0.5 mol of CaO.
+- **Part II** is fill in the blanks, typed. Each question has 3 blanks:
+  1. **Complete the equations** (focus lessons): a missing formula or coefficient, e.g. `Fe₂O₃ + 6HCl → 2____ + 3H₂O` or `CO₂ + ____ → CaCO₃↓ + H₂O`.
+  2. **Complete the sentences** with a word or number, e.g. "Bases turn phenolphthalein ____" or "A solution with pH = 3 is ____".
+  3. **Name ↔ formula**, e.g. sulfur trioxide → ____, and Fe(OH)₃ → ____.
+  4. **A short calculation** in steps, e.g. 6.5 g Zn + HCl: n(Zn) = ____ mol; n(H₂) = ____ mol; V(H₂) at 25 °C, 1 bar = ____ L.
+- **Checking blanks:** the app's own checkers are reused:
+  - Formulas use §B3.1, with the same warnings.
+  - Names use §B3.2: lenient on spelling and accents, never on chemistry.
+  - Numbers accept a comma or a point as the decimal mark and allow ±1% for rounding.
+  - Word answers accept listed synonyms: "đỏ" and "màu đỏ" are both right.
+- **A new test each time:** questions are drawn from templates over the game's data and from a short hand-written bank (`data/exam8.json`) for facts the data can't make: uses, safety, pH in the body, fertilisers. Each question carries its book and page. A test never asks the same thing twice.
+
+## P4. Taking the test
+- Started from the Play menu as **"Đề kiểm tra"** (Mock test), "KHTN 8 – Cuối học kì I".
+- **45 minutes**, with a visible countdown. When time runs out the test is submitted as it stands. There's an untimed option, as in Part L.
+- Questions are on one scrolling page, grouped by part. Answers can be changed until the test is submitted.
+- **Nothing is marked before submitting:** no right/wrong, no hints, no power-ups. This is a test, not a game round.
+- An unanswered question shows a warning when submitting ("3 questions are unanswered"), but can still be submitted.
+
+## P5. After submitting
+- **Mark out of 10**, rounded to 0.25 as on Vietnamese tests, plus marks for each part and each lesson. Weak lessons are named: "Ôn lại Bài 10 Oxide".
+- Every question shows the player's answer, the right one, and the explanation. Compounds are broken into highlighted ions (Na⁺ sodium, Cl⁻ chloride), with "📖 KHTN 8, tr. 46".
+- Buttons: "Làm đề mới" (new test) and "Xem lại" (review).
+- The best mark and the last five marks are saved, like other progress.
+
+## P6. Acceptance examples (planned tests)
+- A generated test has 16 MC questions and 12 blanks, totalling 10 marks, with at least 70% of the marks from Bài 8–10.
+- Every MC question has exactly one correct option and four different options.
+- `fe2o3` in a formula blank counts as correct with the capitalisation warning. `FeO` for Fe₂O₃ is wrong.
+- `2,48` and `2.48` are both right for 2.479 (within 1%). `24,79` for 2.479 is wrong.
+- Every question has a book page from KHTN 8, and every page exists in the book.
+- Same seed, same test.
+
+## P7. Decisions (all defaults accepted)
+1. **Lessons:** chemistry Bài 2–12. Physics (Chương III, IV) and biology are left out.
+2. **Marks split:** 4 marks multiple choice + 6 marks fill-in.
+3. **Time:** 45 minutes, or untimed when the timer is off.
+4. **Fill-in style:** typed answers.
+5. **Language:** follows the app's language (Vietnamese or English).
+6. **Print or PDF:** not now.
+
+## P8. Built
+- Questions are made by `js/core/exam/grade8.js` from the game's substances and reactions, plus the hand-written bank `data/exam8.json`. The two take turns, and an idea (for example pH) is asked only once per test.
+- A lesson counts as weak only when it is worth at least 0,5 marks and under half of it was got.
+- P₂O₅ is left out of the fill-in equations: its phosphates go beyond the book's examples.
+- Marks are saved as `k8-hk1` (best and the last 5).
+
 # Part C — Later ideas
 
 - **Identify mode:** specced in Part H.
@@ -1898,4 +1980,5 @@ Each step is played and committed before the next one starts.
 - **Chain Reactions mode:** specced in Part M.
 - **Mole calculations:** specced in Part N.
 - **Learn (table, lab, solubility chart):** specced in Part O.
+- **Mock test (Grade 8, semester I):** built, see Part P.
 - Mixed mode (Locate + Compounds), ionic equations, electron configurations, leaderboards.

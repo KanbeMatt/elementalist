@@ -3,7 +3,7 @@
 
 const STORAGE_KEY = 'elementalist.progress.v1';
 
-const empty = () => ({ best: {}, missed: {}, language: null, settings: null, sound: null, notebook: [], motion: null });
+const empty = () => ({ best: {}, missed: {}, language: null, settings: null, sound: null, notebook: [], motion: null, exams: {} });
 
 /** Best scores are kept per mode + difficulty + length (+ categories, + power-ups off). */
 export function bestKey({ mode, difficulty, length, optionsKey, powerupsOff, untimed }) {
@@ -102,6 +102,20 @@ export function createProgress(storage, { missedWeight = 3 } = {}) {
     set motion(value) {
       data.motion = value;
       save();
+    },
+
+    /** Mock test marks (SPEC §P5): { best, last: newest first, at most 5 }, or null before the first test. */
+    examRecord(id) {
+      return data.exams?.[id] ?? null;
+    },
+
+    /** Saves a mark out of 10; returns whether it is a new best. */
+    recordExam(id, mark) {
+      const prev = data.exams?.[id] ?? { best: null, last: [] };
+      const newBest = prev.best === null || mark > prev.best;
+      data.exams = { ...data.exams, [id]: { best: newBest ? mark : prev.best, last: [mark, ...prev.last].slice(0, 5) } };
+      save();
+      return newBest;
     },
 
     /** Ids of the reactions found in the lab, oldest first (SPEC §O5). */

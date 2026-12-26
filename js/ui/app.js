@@ -15,6 +15,7 @@ import { createSound } from './sound.js';
 import { withoutTimer } from '../core/powerups.js';
 import { soundsFor, tickFor } from '../core/sfx.js';
 import { startChain } from './chainScreen.js';
+import { startExam } from './examScreen.js';
 import { renderSolubilityPage } from './learn/solubilityPage.js';
 import { renderTablePage } from './learn/tablePage.js';
 import { renderLabPage } from './learn/labPage.js';
@@ -25,6 +26,7 @@ const app = {
   appearance: null, // colours of solids (SPEC §O6)
   labData: null, // the lab's own substances and reactions (SPEC §O5)
   textbook: null, // which textbook pages show which reactions (SPEC §O9)
+  exam8: null, // the mock test's own questions (SPEC Part P)
   school: null, // valences, oxides and hydroxides per element (SPEC §O3)
   i18n: null,
   locales: {}, // every language: the lab accepts names in all of them (SPEC §O4)
@@ -101,7 +103,7 @@ function setLanguage(lang) {
 
 const LEARN_PAGES = { table: renderTablePage, lab: renderLabPage, solubility: renderSolubilityPage };
 // The page that helps with each mode.
-const PAGE_FOR_MODE = { locate: 'table', identify: 'table', compounds: 'lab', chain: 'solubility' };
+const PAGE_FOR_MODE = { locate: 'table', identify: 'table', compounds: 'lab', chain: 'solubility', exam: 'solubility' };
 // Categories the solubility chart helps with.
 const NEEDS_SOLUBILITY = ['cl.solubility', 'cl.react', 'rx.acidSalt', 'rx.baseSalt'];
 
@@ -369,19 +371,20 @@ function renderSetup() {
     optionGroup(t('setup.mode'), MODES.map((m) => ({ value: m.id, title: t(`mode.${m.id}.name`), desc: t(`mode.${m.id}.desc`) })), s.mode, (mode) => update({ mode })),
     mode.styles && optionGroup(t('setup.style'), mode.styles.map((st) => ({ value: st, title: t(`mode.${mode.id}.style.${st}`), desc: t(`mode.${mode.id}.style.${st}.desc`) })), s.chainStyle ?? 'normal', (chainStyle) => update({ chainStyle })),
     switchGroups(mode, opts, setOptions),
-    optionGroup(t('setup.difficulty'), difficulties.map((d) => ({ value: d, title: t(`difficulty.${d}`), desc: t(descKey(d)) })), s.difficulty, (difficulty) => update({ difficulty })),
+    !mode.noDifficulty && optionGroup(t('setup.difficulty'), difficulties.map((d) => ({ value: d, title: t(`difficulty.${d}`), desc: t(descKey(d)) })), s.difficulty, (difficulty) => update({ difficulty })),
     !problem && !mode.noLength && optionGroup(t('setup.length'), lengths.map((l) => ({ value: l, title: l === 'all' ? t('setup.lengthAll', { count: poolSize }) : String(l) })), s.length, (length) => update({ length })),
     h('fieldset', { class: 'options' },
       h('legend', {}, t('setup.group.timer')),
       h('div', { class: 'toggle-row' }, h('label', { class: 'toggle' },
         h('input', { type: 'checkbox', checked: s.timer !== false, onchange: (e) => update({ timer: e.target.checked }) }),
         h('span', {}, h('span', { class: 'option-title' }, t('setup.timer')), h('span', { class: 'option-desc' }, t('setup.timer.desc')))))),
-    h('fieldset', { class: 'options' },
+    !mode.noPowerups && h('fieldset', { class: 'options' },
       h('legend', {}, t('setup.group.powerups')),
       h('div', { class: 'toggle-row' }, h('label', { class: 'toggle' },
         h('input', { type: 'checkbox', checked: s.powerups !== false, onchange: (e) => update({ powerups: e.target.checked }) }),
         h('span', {}, h('span', { class: 'option-title' }, t('setup.powerups')), h('span', { class: 'option-desc' }, t('setup.powerups.desc')))))),
-    !problem && h('p', { class: 'muted' }, !best ? t('setup.bestNone')
+    !problem && mode.ui === 'exam' && h('p', { class: 'muted' }, examRecordText()),
+    !problem && mode.ui !== 'exam' && h('p', { class: 'muted' }, !best ? t('setup.bestNone')
       : mode.styles && s.chainStyle === 'endless'
         ? t('chain.best.endless', { points: app.i18n.formatNumber(best.points ?? 0), length: best.score })
         : t('setup.best', { points: app.i18n.formatNumber(best.points ?? 0), score: best.score, total: best.total })),
@@ -393,6 +396,14 @@ function renderSetup() {
   ));
 }
 
+/** Mock test: best and latest marks out of 10 (SPEC §P5). */
+function examRecordText() {
+  const record = app.progress.examRecord('k8-hk1');
+  if (!record) return t('exam.recordNone');
+  const n = (x) => app.i18n.formatNumber(x);
+  return t('exam.record', { best: n(record.best), last: record.last.map(n).join(' · ') });
+}
+
 // ---------- Play ----------
 
 function startRound() {
@@ -400,6 +411,10 @@ function startRound() {
   const mode = getMode(app.settings.mode);
   if (mode.ui === 'chain') {
     startChain({ app, t, sfx, ctx, renderHeader, renderSetup, main, bestSettings: () => bestSettings(mode) });
+    return;
+  }
+  if (mode.ui === 'exam') {
+    startExam({ app, t, sfx, ctx, renderHeader, renderSetup, main });
     return;
   }
   const length = app.settings.length;
@@ -842,9 +857,10 @@ document.addEventListener('keydown', (e) => {
 
 async function init() {
   try {
-    const [elements, ions, compounds, reactions, appearance, school, labData, textbook, ...locales] = await Promise.all([
+    const [elements, ions, compounds, reactions, appearance, school, labData, textbook, exam8, ...locales] = await Promise.all([
       loadJson('data/elements.json'), loadJson('data/ions.json'), loadJson('data/compounds.json'), loadJson('data/reactions.json'),
       loadJson('data/appearance.json'), loadJson('data/school.json'), loadJson('data/labReactions.json'), loadJson('data/textbook.json'),
+      loadJson('data/exam8.json'),
       ...config.LANGUAGES.map((l) => loadJson(`locales/${l}.json`)),
     ]);
     app.elements = elements;
@@ -852,6 +868,7 @@ async function init() {
     app.school = school;
     app.labData = labData;
     app.textbook = textbook;
+    app.exam8 = exam8;
     app.chem = buildChem({ ions, compounds, reactions });
     app.locales = Object.fromEntries(config.LANGUAGES.map((l, i) => [l, locales[i]]));
     app.fallbackLocale = app.locales.en;
